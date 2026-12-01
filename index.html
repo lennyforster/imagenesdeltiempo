@@ -4304,7 +4304,7 @@ const AYUDA=[
   [{chip:"Historial de cambios"},"En Archivo. Cada vez que el guion se guarda queda un punto en el historial: lo ves, volvés a él o lo abrís como una versión nueva."],
   [null,"Si el mismo guion está abierto en dos lados y uno queda viejo, la web no deja que pise al otro: te avisa y elegís qué hacer."],
   [{chip:"Compartir"},"Link para leer o para editar juntos en vivo. Archivo: PDF, Final Draft, Fountain y todos tus guiones."],
-  [{chip:"Exportar PDF…"},"En Archivo (o Ctrl+P, ⌘+P en Mac). Elegís todo el guion, la página donde estás o algunas páginas: 10-15, 23-28, o 20- para ir hasta el final. Cada página sale con su número de siempre."]]},
+  [{chip:"Exportar PDF…"},"En Archivo (o Ctrl+P, ⌘+P en Mac). Elegís todo el guion, la página donde estás o algunas páginas: 10-15, 23-28, o 20- para ir hasta el final. El PDF se baja directo, liviano y con texto de verdad (se puede buscar y copiar). Cada página sale con su número de siempre."]]},
  {t:"Compartir",it:[
   [null,"Trabajás un post-it con otra gente, como en Miro o Google Docs. Cada uno desde su compu o su celu. Si están los dos adentro a la vez, se ve al instante."],
   [{h:'<span class="ay-chip" style="background:#1f9d6b;color:#fff">● Compartir</span>'},"Adentro de una idea, en •••. Se crea un link para ese post-it."],
@@ -4404,6 +4404,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:135,f:"1 de diciembre",it:[
+  ["Guion: *el PDF ahora pesa muchísimo menos.* Antes se armaba imprimiendo y cada página salía casi como una foto. Ahora se baja directo con el texto de verdad: un guion entero pesa unos pocos KB, se puede buscar y copiar adentro, y las páginas y los cortes son exactamente los de la hoja.",null,2]]},
  {n:134,f:"26 de noviembre",it:[
   ["*Rehice el mitad y mitad (◧) adentro de los post-its.* Ahora el post-it en el que estás queda fijo a la izquierda y la plancha general se abre a la derecha. En la derecha te podés mover como siempre: entrás a otros post-its, volvés, abrís pilas, y el de la izquierda queda quieto. Lo que copiás de un lado lo pegás en el otro, y lo que cambiás en uno aparece al toque en el otro.",null,1]]},
  {n:133,f:"26 de noviembre",it:[
@@ -6995,7 +6997,69 @@ function exportarPDF(){if(!G)return;maquetar();const N=lay?lay.N:1,pa=(()=>{cons
     const ir=()=>{let set=null;if(modo==="actual")set=new Set([pa]);else if(modo==="rango"){const r=leerPaginas(inp.value,N);if(r.err){err.textContent=r.err;inp.focus();return}set=r.set}
       cerrarModal();pdf(set,opc.portada!==false&&pc.checked)};
     const a=mk("div","acc");a.append(btn(null,"Cancelar",cerrarModal),btn("si","Exportar",ir));m.append(a)})}
-async function pdf(sel,conPortada){if(!G)return;if(conPortada===undefined)conPortada=true;await guardarYa();maquetar();const pg=PAGINAS[opc.pagina]||PAGINAS.a4,H=lay.H;
+/* PDF de texto: el archivo se arma acá mismo con letras de verdad (no una foto de cada página), copiando renglón por renglón lo que se ve en la hoja.
+   Así un guion de 100 páginas pesa unos pocos KB, el texto se puede buscar y copiar, y las páginas y cortes son exactamente los del editor.
+   Si no carga la librería (sin internet), se cae a la impresión de siempre. */
+let PDFLIB=null;
+function cargarScript(src){return new Promise((ok,mal)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>mal(new Error("no cargó "+src));document.head.append(s)})}
+async function libPDF(conPrime){
+  if(!window.PDFLib)await cargarScript("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js");
+  if(!conPrime)return {};
+  if(!window.fontkit)await cargarScript("https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js");
+  if(!PDFLIB)PDFLIB=Promise.all(["Regular","Bold","Italic","BoldItalic"].map(n=>fetch("fuentes/CourierPrime-"+n+".ttf").then(r=>{if(!r.ok)throw new Error("fuente "+n);return r.arrayBuffer()}))).catch(e=>{PDFLIB=null;throw e});
+  return {fuentes:await PDFLIB}}
+/* lee de la hoja dónde cae cada letra: así los renglones cortan igual que en pantalla */
+function renglonesPDF(){const out=[];const er=ed.getBoundingClientRect(),s=er.height/(ed.offsetHeight||1)||1,rg=document.createRange(),H=lay.H,est=new Map();
+  const estilo=(el,p)=>{if(est.has(el))return est.get(el);const cs=getComputedStyle(el);let u=false;for(let e=el;e;e=e.parentElement){if((getComputedStyle(e).textDecorationLine||"").includes("underline")){u=true;break}if(e===p)break}
+    const v=(parseInt(cs.fontWeight)>=600?"b":"")+(/italic|oblique/.test(cs.fontStyle)?"i":"")+(u?"u":"");est.set(el,v);return v};
+  const ubic=(r,k)=>{const yy=r.y+k*LH,n=Math.floor(yy/H);return {pag:r.pag+n,y:MT+yy-n*H}};
+  const num=["izq","der","ambos"].includes(opc.numEscenas);let nEsc=0;
+  lay.ps.forEach((p,i)=>{const r=lay.res[i];if(!r)return;const t=p.dataset.t,pr=p.getBoundingClientRect(),up=getComputedStyle(p).textTransform==="uppercase";
+    const runs=[];let cur=null,fin=null;const tw=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
+    for(let n;(n=tw.nextNode());){const st=estilo(n.parentElement,p),d=n.data;
+      for(let j=0;j<d.length;j++){const ch=d[j];if(ch==="\n"||ch==="\r")continue;rg.setStart(n,j);rg.setEnd(n,j+1);const q=rg.getClientRects()[0];if(!q)continue;
+        const k=Math.max(0,Math.round((q.top-pr.top)/s/LH)),x=(q.left-er.left)/s,c=ch==="\t"||ch===" "?" ":(up?ch.toUpperCase():ch);
+        if(cur&&cur.k===k&&cur.st===st&&Math.abs(cur.x+cur.n*9.6-x)<3){cur.txt+=c;cur.n++}else{cur={k,x,st,txt:c,n:1};runs.push(cur)}
+        fin={k,x:x+9.6}}}
+    if(t==="escena")nEsc++;
+    for(const u of runs){if(!u.txt.trim()&&!u.st.includes("u"))continue;out.push({...ubic(r,u.k),x:u.x,txt:u.txt,st:u.st})}
+    if(p.dataset.cont&&fin){const c=" "+p.dataset.cont,pl=(pr.left-er.left)/s,pR=(pr.right-er.left)/s;
+      if(fin.x+c.length*9.6>pR+1)out.push({...ubic(r,fin.k+1),x:pl,txt:c.trim(),st:""});else out.push({...ubic(r,fin.k),x:fin.x,txt:c,st:""})}
+    if(t==="escena"&&num&&runs.length){const ec=!!p.dataset.ec,pl=(pr.left-er.left)/s,pR=(pr.right-er.left)/s,ns=String(nEsc),y0=ubic(r,0);
+      if(opc.numEscenas!=="der")out.push({...y0,x:pl-(ec?26:40)-ns.length*9.6,txt:ns,st:""});
+      if(opc.numEscenas!=="izq")out.push({...y0,x:pR+(ec?18:24),txt:ns,st:""})}});
+  return out}
+/* texto suelto (portada), cortado por palabras a un ancho de columna */
+function cortarTexto(t,cols){const res=[];for(const l of String(t).split("\n")){if(l.length<=cols){res.push(l);continue}let a="";for(const w of l.split(" ")){if(!a)a=w;else if((a+" "+w).length<=cols)a+=" "+w;else{res.push(a);a=w}while(a.length>cols){res.push(a.slice(0,cols));a=a.slice(cols)}}res.push(a)}return res}
+async function pdf(sel,conPortada){if(!G)return;if(conPortada===undefined)conPortada=true;await guardarYa();maquetar();
+  const prime=opc.fuente!=="new";let L;toast("Armando el PDF…");
+  try{L=await libPDF(prime)}catch(e){console.warn("PDF de texto: no cargó la librería, uso la impresión",e);toast("Sin conexión para armar el PDF: se abre la impresión.");return pdfImpresion(sel,conPortada)}
+  maquetar();const pg=PAGINAS[opc.pagina]||PAGINAS.a4,K=.75,W=pg.w*K,Hp=pg.h*K,BASE=11.6;
+  const {PDFDocument,StandardFonts,rgb}=window.PDFLib;const doc=await PDFDocument.create();const tit=Q("gu-titulo").value.trim()||"Sin título";
+  doc.setTitle(tit);doc.setCreator("Imágenes del tiempo");doc.setProducer("imagenesdeltiempo.app");if(G.doc.portada&&G.doc.portada.autor)doc.setAuthor(G.doc.portada.autor);
+  let F;if(prime){doc.registerFontkit(window.fontkit);const [r,b,i,bi]=await Promise.all(L.fuentes.map(f=>doc.embedFont(f,{subset:true})));F={"":r,b,i,bi}}
+  else{const [r,b,i,bi]=await Promise.all([StandardFonts.Courier,StandardFonts.CourierBold,StandardFonts.CourierOblique,StandardFonts.CourierBoldOblique].map(f=>doc.embedFont(f)));F={"":r,b,i,bi}}
+  const cs=new Map();const limpio=(f,t)=>{if(!cs.has(f))cs.set(f,new Set(f.getCharacterSet()));const ok=cs.get(f);let o="";
+    for(const ch of t){const c=ch.codePointAt(0);if(ok.has(c)){o+=ch;continue}const s=ch.normalize("NFD").replace(/[̀-ͯ]/g,"");o+=s&&[...s].every(x=>ok.has(x.codePointAt(0)))?s:(ch==="’"||ch==="‘"?"'":ch==="“"||ch==="”"?'"':ch==="—"||ch==="–"?"-":ch==="…"?"...":"?")}return o};
+  const negro=rgb(0,0,0);
+  const escribir=(page,x,y,txt,st)=>{const f=F[st.replace("u","")]||F[""],t=limpio(f,txt);if(!t)return;const yb=Hp-(y+BASE)*K;page.drawText(t,{x:x*K,y:yb,size:12,font:f,color:negro});
+    if(st.includes("u"))page.drawLine({start:{x:x*K,y:yb-1.6},end:{x:x*K+t.length*7.2,y:yb-1.6},thickness:.6,color:negro})};
+  /* portada */
+  if(opc.portada!==false&&conPortada){const pp=G.doc.portada||{},page=doc.addPage([W,Hp]),cols=Math.floor((pg.w-ML-MR)/9.6);let y=Math.round(pg.h*.36);
+    const centro=(t,st)=>{for(const l of cortarTexto(t,cols)){escribir(page,ML+(pg.w-ML-MR-l.length*9.6)/2,y,l,st);y+=LH}};
+    centro(may(tit),"b");if(pp.autor){y+=LH;centro("Escrito por","");y+=LH;centro(pp.autor,"")}if(pp.basado){y+=LH;centro(pp.basado,"")}
+    if(pp.contacto){const ls=cortarTexto(pp.contacto,Math.floor(cols/2)+10);let yc=pg.h-MB-LH*ls.length;for(const l of ls){escribir(page,ML,yc,l,"");yc+=LH}}
+    if(pp.borrador){const ls=cortarTexto(pp.borrador,Math.floor(cols/2));let yc=pg.h-MB-LH*ls.length;for(const l of ls){escribir(page,pg.w-MR-l.length*9.6,yc,l,"");yc+=LH}}}
+  /* páginas del guion */
+  const rs=renglonesPDF(),porPag=new Map();for(const r of rs){if(!porPag.has(r.pag))porPag.set(r.pag,[]);porPag.get(r.pag).push(r)}
+  for(let n=0;n<lay.N;n++){if(sel&&!sel.has(n+1))continue;const page=doc.addPage([W,Hp]);
+    if(opc.numPaginas&&(n>0||esConv())){const t=(n+1)+".";escribir(page,pg.w-MR-t.length*9.6,48,t,"")}
+    for(const r of porPag.get(n)||[])escribir(page,r.x,r.y,r.txt,r.st)}
+  const bytes=await doc.save();
+  bajar(nombreArchivo("pdf").replace(/\.pdf$/,"")+(sel?" - pág "+textoRangos(sel).replace(/, /g," y "):"")+".pdf",bytes,"application/pdf");
+  toast("PDF listo ("+(bytes.length<1048576?Math.max(1,Math.round(bytes.length/1024))+" KB":(bytes.length/1048576).toFixed(1)+" MB")+").")}
+/* la impresión de antes (queda de respaldo si no hay conexión) */
+async function pdfImpresion(sel,conPortada){if(!G)return;if(conPortada===undefined)conPortada=true;await guardarYa();maquetar();const pg=PAGINAS[opc.pagina]||PAGINAS.a4,H=lay.H;
   document.getElementById("gu-print")?.remove();document.getElementById("gu-page")?.remove();
   const st=document.createElement("style");st.id="gu-page";st.textContent=`@page{size:${pg.css};margin:0}`;document.head.append(st);
   const pr=mk("div");pr.id="gu-print";varsPagina(pr);
