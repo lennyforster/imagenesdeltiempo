@@ -320,6 +320,21 @@ textarea::placeholder,input::placeholder{color:rgba(43,37,32,.45)}
 .tr-item.hecha .tr-tag{opacity:.45}
 .tr-item.urgente:not(.hecha) .tr-ok{border-color:#c8372d}
 .tareas.destino,.pieza.btar.destino{box-shadow:0 0 0 3px var(--link),0 12px 18px -10px rgba(20,10,0,.55)}
+.tr-pi{display:inline-flex;align-items:center;gap:4px;max-width:170px;border:1px solid rgba(43,37,32,.22);border-radius:999px;padding:0 7px 0 5px;background:none;color:var(--ink);font:500 10.5px/16px var(--ui);cursor:pointer;white-space:nowrap}
+.tr-pis{grid-column:1/-1;display:flex;min-width:0;padding-top:1px}
+.tr-pi span{overflow:hidden;text-overflow:ellipsis}
+.tr-pi i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 1px rgba(43,37,32,.25)}
+.tr-pi:hover{border-color:var(--ink)}.tr-pi:disabled{cursor:default;opacity:.6}
+.tr-item.hecha .tr-pi{opacity:.45}
+.etq-sep{height:1px;background:rgba(43,37,32,.15);margin:3px 4px}
+.etq-res{display:grid;gap:1px;max-height:240px;overflow:auto}
+.etq-pt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.etq-vacio{font:500 .8rem var(--ui);color:var(--soft);padding:6px 10px}
+.etq-ck{width:14px;height:14px;border:1.5px solid currentColor;border-radius:4px;flex:none;font:700 10px/12px var(--ui);text-align:center}
+.etq-ls{margin-left:auto;padding-left:10px;font:500 .72rem var(--ui);color:var(--soft)}
+.etq-op.hecha .etq-pt{text-decoration:line-through;opacity:.55}
+.h-tar{margin-left:10px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:600 11px/20px var(--ui);padding:0 9px;cursor:pointer;opacity:.85}
+.h-tar:hover{opacity:1}
 .etq-menu{position:fixed;z-index:60;min-width:190px;max-width:260px;display:grid;gap:2px;padding:6px;background:var(--chip-bg);border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .etq-op,.etq-crear{border:0;background:none;border-radius:9px;padding:7px 10px;font:600 .85rem var(--ui);color:var(--ink);cursor:pointer;white-space:nowrap}
 .etq-op:hover,.etq-crear:hover,.etq-nueva:hover{background:rgba(43,37,32,.1)}
@@ -3133,6 +3148,7 @@ function aplicarRemoto(nuevo){if(!abierto)return;abierto.doc=nuevo;abierto.remot
 document.addEventListener("focusout",()=>setTimeout(()=>{if(abierto&&abierto.remoto&&!escribiendo())aplicarRemoto(abierto.remoto)},80));
 function pintarCabecera(){
   const {k,doc}=abierto;$("h-titulo").textContent=k==="diario"?"Diario · "+fechaLarga(abierto.id,{day:"numeric",month:"short"}):`${k==="ideas"?"Idea":"Frase"} #${doc.numero||"?"}`;$("mas-cat").hidden=k!=="ideas";$("mas-est").hidden=k!=="ideas";$("h-vivo").hidden=k!=="ideas";$("h-vivo").setAttribute("aria-pressed",String(!!(k==="ideas"&&doc.vivo)));if(k==="ideas")estadosUI();
+  try{pintarTareasPostit()}catch(_){}
   if(k==="ideas")coloresUI($("h-colores"),doc.tipo||"otro",v=>{doc.tipo=v;if(doc.colorPropio){doc.colorPropio="";guardarHoja("colorPropio","")}pintarCabecera();const p=$("capa-hoja").querySelector(".principal");if(p)p.style.setProperty("--c",colorDe(k,doc));guardarHoja("tipo",v)});
 }
 /* las «Listas de links» de antes pasan a ser Listas comunes (con renglones que son links) */
@@ -4350,6 +4366,7 @@ const AYUDA=[
   [{chip:"$"},"Para las listas de compras: tocás el $ al lado del nombre de la lista y cada renglón tiene su precio. Abajo ves el total y cuánto falta comprar (lo tachado ya está comprado). Si un renglón es una opción que no querés sumar, tocá la Σ al lado del precio."],
   [{chip:"Etiquetas"},"Pasá por un renglón y tocá la etiquetita al lado de la ×: Urgente, Importante, Algún día, o creá las tuyas con nombre y color. Las tuyas sirven en todas tus listas."],
   [{chip:"!"},"Al lado del nombre de la lista: la ordena por importancia. Urgente arriba, después Importante, lo que no tiene etiqueta y al final Algún día. Queda prendido y se reacomoda sola cuando cambiás una etiqueta. En el celu, con «! Importancia» arriba de la lista, y tocando el puntito de cada renglón."],
+  [{chip:"↗ Post-it"},"Un renglón puede apuntar a un post-it: en la etiquetita del renglón, «↗ Linkear a un post-it» y lo buscás. Aparece chiquito en el renglón y tocándolo vas directo. Adentro del post-it, al lado del número, ves sus tareas y las podés tachar desde ahí."],
   [{chip:"Lista"},"Adentro de un post-it, en el «+»: armás una lista nueva ahí o, desde «O poné una que ya existe ▾», elegís una de las que ya tenés. Es la misma lista en los dos lados: si tachás o borrás algo adentro, cambia afuera también."],
   [{chip:"En la plancha"},"Para que una lista de adentro de un post-it se vea en la plancha principal, poné un vínculo a ese post-it en la plancha."]]},
  {t:"Atajos",it:[
@@ -4406,6 +4423,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:137,f:"1 de diciembre",it:[
+  ["*Ahora una tarea puede apuntar a un post-it.* En la etiquetita del renglón tocás «↗ Linkear a un post-it» y lo buscás. Queda chiquito en el renglón y con un toque te lleva. Y adentro del post-it, arriba al lado del número, te aparecen las tareas que tiene pendientes: las tachás desde ahí.",null,1]]},
  {n:136,f:"1 de diciembre",it:[
   ["*Hay un engranaje nuevo* al final del •••. Adentro están Google Calendar, el fondo cuadriculado, «Cómo se usa» y Salir, así la fila queda más limpia.",null,1],
   ["*Ahora tenés perfil:* en el engranaje, arriba de todo, ponés tu nombre y tu foto. Tocás el circulito y elegís una imagen.",null,1]]},
@@ -5360,7 +5379,7 @@ function asaOrden(h,f,L){h.addEventListener("pointerdown",e=>{if(e.button)return
   const up=()=>{document.removeEventListener("pointermove",mv,true);document.removeEventListener("pointerup",up,true);document.removeEventListener("pointercancel",up,true);f.classList.remove("tr-arr");document.body.classList.remove("tr-ordenando");
     if(movio)ordenarTareas(L,[...cont.querySelectorAll(":scope>.tr-item")].map(x=>x.dataset.id))};
   document.addEventListener("pointermove",mv,true);document.addEventListener("pointerup",up,true);document.addEventListener("pointercancel",up,true)})}
-const limpiarItems=l=>(l||[]).map(t=>{const r={id:t.id,v:t.v||"",hecho:t.hecho||null};if(t.dia)r.dia=t.dia;if(t.url){r.url=t.url;if(t.tt)r.tt=t.tt;if(t.img)r.img=t.img;if(t.meta)r.meta=t.meta}if(Array.isArray(t.tags)&&t.tags.length)r.tags=[...t.tags];if(typeof t.precio==="number"&&isFinite(t.precio))r.precio=t.precio;if(t.noSuma)r.noSuma=true;return r});
+const limpiarItems=l=>(l||[]).map(t=>{const r={id:t.id,v:t.v||"",hecho:t.hecho||null};if(t.dia)r.dia=t.dia;if(t.url){r.url=t.url;if(t.tt)r.tt=t.tt;if(t.img)r.img=t.img;if(t.meta)r.meta=t.meta}if(Array.isArray(t.tags)&&t.tags.length)r.tags=[...t.tags];if(typeof t.precio==="number"&&isFinite(t.precio))r.precio=t.precio;if(t.noSuma)r.noSuma=true;if(t.p)r.p=t.p;return r});
 /* precios en las listas de compras: «12.500», «$ 1.200,50», «3500» → número; y al revés, para mostrar */
 const leerPrecio=x=>{let s=String(x||"").replace(/[^\d.,]/g,"");if(!s)return null;if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,"").replace(",",".");else if(/\.\d{1,2}$/.test(s)&&!/\.\d{3}/.test(s))s=s.replace(/,/g,"");else s=s.replace(/[.,]/g,"");const n=parseFloat(s);return isFinite(n)?n:null};
 const fmtPrecio=n=>"$ "+(+n||0).toLocaleString("es-AR",{maximumFractionDigits:2});
@@ -5384,6 +5403,37 @@ const etqDe=id=>etiquetas().find(e=>e.id===id);
 /* las fijas se muestran como un iconito al costado del renglón (no abajo, para que la lista no se alargue); las propias, como una etiquetita chica */
 const ICO_ETQ={urgente:"!!",importante:"!",algundia:"…"};
 function guardarEtq(){if(!docEtq)return;clearTimeout(tEtq);tEtq=setTimeout(()=>docEtq.set({lista:etqPropias}).catch(()=>toast("No se guardaron las etiquetas.")),400)}
+/* un renglón puede apuntar a un post-it: se ve como chip en el renglón, lo abre, y adentro del post-it aparecen sus tareas arriba */
+const ideaDe=id=>(data.ideas||[]).find(x=>x.id===id)||null;
+const tituloPostit=i=>"#"+(i.numero||"?")+" "+((i.texto||"").replace(/\s+/g," ").trim().slice(0,24)||"(sin texto)");
+function abrirPostitDeTarea(id){document.getElementById("etq-menu")?.remove();if(!ideaDe(id)){toast("Ese post-it ya no existe.");return}if(abierto){if(abierto.id!==id)irARef(id)}else abrir("ideas",id)}
+function chipPostit(i,modo){const c=el("button","tr-pi");c.type="button";c.style.setProperty("--c",colorDe("ideas",i));c.append(el("i"),el("span",null,tituloPostit(i)));c.title="Abrir el post-it";c.setAttribute("aria-label","Abrir el post-it "+tituloPostit(i));
+  if(modo==="hoja"&&abierto&&abierto.id===i.id)c.disabled=true;c.onclick=e=>{e.stopPropagation();abrirPostitDeTarea(i.id)};return c}
+function menuPostit(m,L,id,repintar){const it=(L.lista||[]).find(z=>z.id===id);if(!it)return;m.append(el("div","etq-sep"));
+  const pi=it.p&&ideaDe(it.p);
+  if(pi){const f=el("div","etq-fila"),b=el("button","etq-op");b.type="button";const d=el("i");d.style.background=colorDe("ideas",pi);b.append(d,tituloPostit(pi),el("span","etq-ok","↗"));b.title="Abrir el post-it";b.onclick=()=>abrirPostitDeTarea(pi.id);
+    const x=el("button","etq-x","×");x.type="button";x.title="Deslinkear";x.setAttribute("aria-label",x.title);x.onclick=()=>{const t=(L.lista||[]).find(z=>z.id===id);if(!t)return;delete t.p;guardarLista(L);pintarTareas();repintar()};f.append(b,x);m.append(f);return}
+  const lk=el("button","etq-nueva","↗ Linkear a un post-it");lk.type="button";m.append(lk);
+  lk.onclick=()=>{const f=el("div","etq-form"),inp=el("input"),res=el("div","etq-res");inp.type="search";inp.placeholder="Buscalo por texto o número…";inp.setAttribute("aria-label","Buscar post-it");
+    const pint=()=>{const q=inp.value.trim().toLowerCase(),qn=q.replace(/^#/,"");res.replaceChildren();
+      const c=data.ideas.filter(i=>!q||(i.texto||"").toLowerCase().includes(q)||String(i.numero||"")===qn||(label(i.tipo)||"").toLowerCase().includes(q)).sort((a,b)=>(b.creado||0)-(a.creado||0)).slice(0,8);
+      if(!c.length){res.append(el("span","etq-vacio","No encontré ninguno"));return}
+      for(const i of c){const b=el("button","etq-op");b.type="button";const d=el("i");d.style.background=colorDe("ideas",i);b.append(d,el("span","etq-pt",tituloPostit(i)));
+        b.onclick=()=>{const t=(L.lista||[]).find(z=>z.id===id);if(!t)return;t.p=i.id;guardarLista(L);pintarTareas();repintar()};res.append(b)}};
+    inp.oninput=pint;inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==="Enter"){ev.preventDefault();res.querySelector("button")?.click()}else if(ev.key==="Escape"){ev.preventDefault();repintar()}};
+    f.append(inp,res);lk.replaceWith(f);pint();inp.focus()}}
+/* adentro del post-it: las tareas que apuntan a él, al lado del título */
+function tareasDePostit(id){const r=[];for(const L of listas)for(const t of (L.lista||[]))if(t.p===id)r.push({L,t});return r}
+function pintarTareasPostit(){const g=$("h-titulo").parentNode;let c=g.querySelector(".h-tar");const ts=abierto&&abierto.k==="ideas"?tareasDePostit(abierto.id):[];
+  if(!ts.length){c?.remove();return}if(!c){c=el("button","h-tar");c.type="button";c.onclick=e=>{e.stopPropagation();menuTareasPostit(c)};g.append(c)}
+  const pend=ts.filter(x=>!x.t.hecho).length;c.textContent=pend?(pend===1?"1 tarea":pend+" tareas"):"✓ tareas";c.title="Tareas de tus listas que apuntan a este post-it"}
+function menuTareasPostit(boton){const ya=document.getElementById("etq-menu");if(ya){ya.remove();return}const m=el("div","etq-menu");m.id="etq-menu";m.setAttribute("role","menu");document.body.append(m);
+  const cerrar=()=>{m.remove();document.removeEventListener("pointerdown",fuera,true)},fuera=e=>{if(!m.contains(e.target)&&e.target!==boton)cerrar()};
+  const pintar=()=>{const ts=abierto?tareasDePostit(abierto.id):[];if(!ts.length){cerrar();return}m.replaceChildren();
+    for(const {L,t} of ts){const b=el("button","etq-op"+(t.hecho?" hecha":""));b.type="button";b.append(el("span","etq-ck",t.hecho?"✓":""),el("span","etq-pt",txtItem(t)||"(vacía)"),el("span","etq-ls",nombreLista(L)));b.title=t.hecho?"Destachar":"Hecha: se tacha y queda anotada en el diario";
+      b.onclick=()=>{tildarTarea(L,t);pintar()};m.append(b)}
+    const r=boton.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.left))+"px";m.style.top=(r.bottom+6)+"px"};
+  pintar();setTimeout(()=>document.addEventListener("pointerdown",fuera,true),0);m.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();cerrar()}})}
 function menuEtiquetas(boton,L,id){document.getElementById("etq-menu")?.remove();const m=el("div","etq-menu");m.setAttribute("role","menu");m.id="etq-menu";document.body.append(m);
   const cerrar=()=>{m.remove();document.removeEventListener("pointerdown",fuera,true)},fuera=e=>{if(!m.contains(e.target)&&e.target!==boton)cerrar()};
   const pintar=()=>{const it=(L.lista||[]).find(z=>z.id===id);if(!it){cerrar();return}const tiene=new Set(it.tags||[]);m.replaceChildren();
@@ -5392,7 +5442,7 @@ function menuEtiquetas(boton,L,id){document.getElementById("etq-menu")?.remove()
       if(!ETQ_FIJAS.includes(e)){const x=el("button","etq-x","×");x.type="button";x.title="Borrar esta etiqueta (de todos lados)";x.setAttribute("aria-label",x.title);
         x.onclick=()=>{if(!x.classList.contains("sure")){x.classList.add("sure");x.textContent="¿Borrar?";return}etqPropias=etqPropias.filter(z=>z!==e);guardarEtq();pintarTareas();pintar()};f.append(x)}
       m.append(f)}
-    const nu=el("button","etq-nueva","+ Nueva etiqueta");nu.type="button";m.append(nu);
+    const nu=el("button","etq-nueva","+ Nueva etiqueta");nu.type="button";m.append(nu);menuPostit(m,L,id,pintar);
     nu.onclick=()=>{const f=el("div","etq-form"),inp=el("input");inp.type="text";inp.placeholder="Nombre";inp.maxLength=24;inp.setAttribute("aria-label","Nombre de la etiqueta");
       const usados=new Set(etiquetas().map(e=>e.color));let col=ETQ_COLORES.find(c=>!usados.has(c))||ETQ_COLORES[0];const cs=el("div","etq-cols");
       const bs=ETQ_COLORES.map(c=>{const b=el("button");b.type="button";b.style.background=c;b.setAttribute("aria-label","Color");b.classList.toggle("on",c===col);b.onclick=()=>{col=c;bs.forEach(z=>z.classList.toggle("on",z===b));inp.focus()};return b});cs.append(...bs);
@@ -5413,7 +5463,7 @@ function alternarImp(L){L.imp=!L.imp;guardarLista(L);try{pintarTareas(L.id)}catc
   const marcadas=(L.lista||[]).some(t=>rangoImp(t)!==2);
   toast(!L.imp?"Listo, ya no se ordena sola. Queda como está y la movés a mano.":marcadas?"Ordenada: lo urgente arriba, lo de algún día abajo. Se reacomoda sola cuando cambiás una etiqueta.":"Prendido. Ponele a cada renglón Urgente, Importante o Algún día y se ordena sola.")}
 const refsLista=id=>data.ideas.filter(i=>(i.bloques||[]).some(b=>b.t==="tar"&&b.ref===id));
-const firmaLista=(L,modo)=>JSON.stringify([etiquetas().map(e=>e.id+e.color+e.nombre).join(),L.titulo||"",!!L.precios,!!L.imp,limpiarItems(L.lista),!!L.enPlancha,modo==="hoja"?abierto&&abierto.id:"",refsLista(L.id).map(i=>i.id+":"+(i.numero||"")+":"+(i.texto||"").slice(0,30))]);
+const firmaLista=(L,modo)=>JSON.stringify([(L.lista||[]).map(t=>{const i=t.p&&ideaDe(t.p);return i?i.id+(i.numero||"")+(i.texto||"").slice(0,24)+colorDe("ideas",i):""}).join(),etiquetas().map(e=>e.id+e.color+e.nombre).join(),L.titulo||"",!!L.precios,!!L.imp,limpiarItems(L.lista),!!L.enPlancha,modo==="hoja"?abierto&&abierto.id:"",refsLista(L.id).map(i=>i.id+":"+(i.numero||"")+":"+(i.texto||"").slice(0,30))]);
 const editandoLista=id=>[...document.querySelectorAll('[data-lista="'+id+'"]')].some(tecleaEn);
 function guardarLista(L,remoto){if(!colTareas||!L||!L.id)return;if(!remoto)L.mod=Date.now();if(L.imp)ordenarPorImp(L);const o={titulo:L.titulo||"",tablero:"ideas",enPlancha:!!L.enPlancha,creado:L.creado||Date.now(),lista:limpiarItems(L.lista)};if(L.precios)o.precios=true;if(L.imp)o.imp=true;if(L.mod)o.mod=L.mod;if(!remoto)setTimeout(()=>empujarListaVivo(L.id),0);
   if(typeof L.x==="number"&&typeof L.y==="number"){o.x=L.x;o.y=L.y}if(L.w)o.w=L.w;colTareas.doc(L.id).set(o).catch(()=>toast("No se guardaron las tareas. Revisá la conexión."))}
@@ -5448,6 +5498,7 @@ function armarLista(cont,L,modo){cont.dataset.lista=L.id;cont._f=firmaLista(L,mo
       const tx=el("div","tr-lk-tx"),hl=el("a","tr-host",host+" ↗");hl.href=t.url;hl.target="_blank";hl.rel="noopener noreferrer";hl.title=t.url;tx.append(v,hl);cuerpo.append(mini,tx);completarItem(L,t)}
     const tg=(t.tags||[]).map(etqDe).filter(Boolean);if(tg.length){const w=el("div","tr-tags");for(const e of tg){const ic=ICO_ETQ[e.id],c=el("button","tr-tag"+(ic?" ic":""),ic||e.nombre);c.type="button";c.style.setProperty("--e",e.color);c.title=e.nombre+" · tocá para cambiar las etiquetas";c.setAttribute("aria-label",e.nombre);c.onclick=ev=>{ev.stopPropagation();menuEtiquetas(c,L,id)};w.append(c)}
       if(cuerpo===v){const cc=el("div","tr-cuerpo");cc.append(v,w);cuerpo=cc}else cuerpo.querySelector(".tr-lk-tx").append(w)}
+    {const pi=t.p&&ideaDe(t.p);if(pi){const c=chipPostit(pi,modo);if(cuerpo===v){const cc=el("div","tr-cuerpo");cc.append(v);cuerpo=cc}const w=el("div","tr-pis");w.append(c);(cuerpo.querySelector(".tr-lk-tx")||cuerpo).append(w)}}
     const eb=el("button","tr-eb");eb.type="button";eb.title="Etiquetas (Urgente, Importante…)";eb.setAttribute("aria-label",eb.title);eb.innerHTML='<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2 2h5.5L14 8.5 8.5 14 2 7.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="5" cy="5" r="1.1" fill="currentColor"/></svg>';eb.onclick=e=>{e.stopPropagation();menuEtiquetas(eb,L,id)};
     const acc=el("div","tr-acc");acc.append(eb,x);
     if(tg.some(e=>e.id==="urgente"))f.classList.add("urgente");
@@ -5496,7 +5547,7 @@ function pintarTareas(foco){const ver=vista==="ideas"&&tareasCargadas,vivos=new 
     if(foco===L.id||(!tecleaEn(n)&&n._f!==firmaLista(L,"plancha")))armarLista(n,L,"plancha");asaLista(n,L)}
   for(const [id,n] of nodosTar)if(!vivos.has(id)){n.remove();nodosTar.delete(id)}
   const box=$("lista-plana")&&$("lista-plana").querySelector(":scope>.tr-plana");if(box)pintarListasPlana(box,foco);
-  if(abierto)document.querySelectorAll("#capa-hoja .pieza.btar").forEach(n=>{const b=abierto.doc.bloques.find(x=>x.id===n.dataset.bid);if(b)pintarBloqueTar(n,b,foco)})}
+  if(abierto)document.querySelectorAll("#capa-hoja .pieza.btar").forEach(n=>{const b=abierto.doc.bloques.find(x=>x.id===n.dataset.bid);if(b)pintarBloqueTar(n,b,foco)});try{pintarTareasPostit()}catch(_){}}
 function tildarTarea(L,t){
   if(t.hecho){t.hecho=null;if(t.dia){quitarDeDiario(t.dia.k,t.dia.id);delete t.dia}}
   else{t.hecho=Date.now();const nom=(L.titulo||"").trim(),d=anotarEnDiario("Terminé: "+txtItem(t)+(nom&&!/^tareas$/i.test(nom)?` (${nom})`:""));if(d)t.dia=d;else toast("Tachada. El diario todavía no cargó, así que no quedó anotada.")}
