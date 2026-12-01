@@ -4226,15 +4226,17 @@ const AYUDA=[
  {t:"Menú •••",it:[
   [{chip:"•••"},"Arriba a la derecha: abre una fila con todo lo que sigue."],
   [{h:'<span class="ay-chip ay-busca">⌕ Buscar en todo…</span>'},"Busca en todo, también adentro de los post-its."],
-  [{h:'<span class="ay-chip">'+CAL_IC+' Google Calendar</span>'},"Tu Google Calendar adentro de la web. La primera vez te explica cómo traerlo (con tu mail, o con todos tus calendarios y sus colores). Con «📌 Ponerlo en la plancha» queda en la plancha: lo movés de la barra de arriba y lo agrandás de la esquina."],
   [{chip:"Mezclar"},"Junta dos ideas al azar para ver qué sale. Podés filtrar qué entra en la mezcla."],
   [{h:'<span class="ay-seg"><b>N.º</b><span>Categoría</span><span>Grilla</span></span>'},"Cómo se ordenan los post-its."],
-  [{chip:"Cómo se usa?"},"Esta guía."],
   [{chip:"Novedades"},"Cuando la web tiene cambios nuevos, al entrar te aparece un cartel que cuenta qué cambió. Sale una sola vez por cada tanda de cambios."],
   [{chip:"Tu cuenta"},"Te muestra con qué usuario entraste. Si todavía entrás con la clave larga, desde acá creás tu cuenta con usuario y contraseña."],
-  [{chip:"Salir"},"Cierra la sesión en este dispositivo. Para volver, entrás con tu usuario y tu contraseña."],
-  [{h:'<span class="ay-chip"><span class="ic-cuad"></span></span>'},"Al lado de la «A»: cambia el fondo de la plancha por uno de cuadritos, como el de adentro de las pilas. Lo volvés a tocar para el original."],
   [null,"Abajo, en «+ Nueva idea», están «Editar categorías» e «Importar de Google Keep»."]]},
+ {t:"Engranaje (al final del •••)",it:[
+  [{h:'<span class="ay-chip">⚙ Tu perfil</span>'},"Arriba de todo: tu nombre y tu foto. Tocás el circulito para elegir una imagen; el nombre lo escribís directo."],
+  [{h:'<span class="ay-chip">'+CAL_IC+' Google Calendar</span>'},"Tu Google Calendar adentro de la web. La primera vez te explica cómo traerlo (con tu mail, o con todos tus calendarios y sus colores). Con «📌 Ponerlo en la plancha» queda en la plancha: lo movés de la barra de arriba y lo agrandás de la esquina."],
+  [{h:'<span class="ay-chip"><span class="ic-cuad"></span> Fondo cuadriculado</span>'},"Cambia el fondo de la plancha por uno de cuadritos, como el de adentro de las pilas. Lo volvés a tocar para el original."],
+  [{chip:"Cómo se usa"},"Esta guía."],
+  [{chip:"Salir de esta cuenta"},"Cierra la sesión en este dispositivo (te pide que toques dos veces). Para volver, entrás con tu usuario y tu contraseña."]]},
  {t:"Adentro de un post-it",it:[
   [{chip:"+"},"El + de la barra de la izquierda (o doble clic en el fondo): sumás post-its, notas, texto, links, vínculos, listas de tareas, pilas, imágenes, calendarios y escaletas."],
   [{chip:"Escaleta"},"Lista de escenas, con bifurcaciones para probar caminos distintos."],
@@ -4404,6 +4406,9 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:136,f:"1 de diciembre",it:[
+  ["*Hay un engranaje nuevo* al final del •••. Adentro están Google Calendar, el fondo cuadriculado, «Cómo se usa» y Salir, así la fila queda más limpia.",null,1],
+  ["*Ahora tenés perfil:* en el engranaje, arriba de todo, ponés tu nombre y tu foto. Tocás el circulito y elegís una imagen.",null,1]]},
  {n:135,f:"1 de diciembre",it:[
   ["Guion: *el PDF ahora pesa muchísimo menos.* Antes se armaba imprimiendo y cada página salía casi como una foto. Ahora se baja directo con el texto de verdad: un guion entero pesa unos pocos KB, se puede buscar y copiar adentro, y las páginas y los cortes son exactamente los de la hoja.",null,2]]},
  {n:134,f:"26 de noviembre",it:[
@@ -7623,11 +7628,11 @@ if(window.__demo){(function(){
    {tit:"Tu diario",txt:"Un día por página. Escribís directo, sin abrir nada, y cada renglón queda con su hora. Con la barra de abajo pegás post-its, notas, imágenes o links, y arriba está el <b>Calendario</b> para saltar a otro día.<br><br>¿Ves «Terminé: …»? Eso lo anotó solo tu lista de tareas.",boton:"Seguir",libre:1},
    {tit:"Volvé a las ideas",txt:"Ya casi estamos.",hacer:"Tocá «Ideas»",objetivo:()=>$("tab-ideas"),listo:()=>vista==="ideas"&&!enDiario},
    {tit:"El •••",txt:"Arriba a la derecha está todo lo demás.",hacer:"Tocá el •••",objetivo:()=>$("btn-menu"),listo:()=>document.body.classList.contains("barra-abierta")},
-   {tit:"Lo que hay en el •••",txt:"<b>Buscar</b> en todo · <b>Línea de tiempo</b> de tus ideas · <b>Mezclar</b> ideas al azar · ordenar por <b>N.º, Categoría o Grilla</b> · el cuadradito cambia el fondo · y <b>Cómo se usa</b> tiene todo explicado.",boton:"Seguir",
+   {tit:"Lo que hay en el •••",txt:"<b>Buscar</b> en todo · <b>Línea de tiempo</b> de tus ideas · <b>Mezclar</b> ideas al azar · ordenar por <b>N.º, Categoría o Grilla</b> · y en el <b>engranaje</b> está tu perfil (nombre y foto), Google Calendar, el fondo y <b>Cómo se usa</b>, que tiene todo explicado.",boton:"Seguir",
     objetivo:()=>$("barra-extra")},
    {tit:"Algunos trucos más",txt:"<b>Shift + arrastrar</b> en el fondo: elegís varias cosas a la vez. <b>Ctrl+G</b>: las agrupás para que se muevan juntas. <b>Ctrl+Z</b>: deshacer. En la barra de la izquierda tenés flechas para unir post-its y un lápiz para dibujar.",boton:"Seguir",
     objetivo:()=>[...document.querySelectorAll(".lateral")].find(vis)},
-   {centro:1,tit:"¡Listo!",txt:"Eso es todo lo importante. Lo demás lo vas descubriendo, y si te perdés, «Cómo se usa» en el ••• tiene todo.<br><br>Cualquier cosa que no ande o que se te ocurra, escribime.",boton:"Salir del recorrido",fin:1}
+   {centro:1,tit:"¡Listo!",txt:"Eso es todo lo importante. Lo demás lo vas descubriendo, y si te perdés, «Cómo se usa» en el engranaje del ••• tiene todo.<br><br>Cualquier cosa que no ande o que se te ocurra, escribime.",boton:"Salir del recorrido",fin:1}
   ];
   const N=P.length-2;
   function enfocar(r,pad){if(!r){foco.className="rc-foco nada";return}foco.className="rc-foco";foco.style.left=(r.left-pad)+"px";foco.style.top=(r.top-pad)+"px";foco.style.width=(r.width+pad*2)+"px";foco.style.height=(r.height+pad*2)+"px"}
@@ -7667,6 +7672,98 @@ if(window.__demo){(function(){
     try{const r=await fetch(location.pathname+"?ver="+Date.now(),{cache:"no-store"});if(!r.ok)return;const t=await r.text();const m=/const NOVEDADES=\[\s*\{n:(\d+)/.exec(t);if(m&&+m[1]>VER){hayNueva=true;nueva=+m[1];recargar()}}catch(_){}finally{rev=false}}
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)revisar()});addEventListener("focus",revisar);setInterval(revisar,3*60*1000);setTimeout(revisar,8000);
   window.buscarActualizacion=revisar})();
+</script>
+<style>
+/* ---------- Engranaje: configuración y perfil (al final de la fila del •••) ---------- */
+#btn-conf{display:inline-flex;align-items:center;justify-content:center;padding:9px 11px}
+#btn-conf svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s ease}
+#btn-conf[aria-expanded="true"] svg{transform:rotate(60deg)}
+#panel-conf{position:fixed;z-index:40;width:280px;padding:6px;border-radius:14px;background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12),0 18px 40px -10px rgba(0,0,0,.45);display:grid;gap:1px;animation:confIn .16s ease-out}
+#panel-conf[hidden]{display:none}
+@keyframes confIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.pf{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:10px 10px 12px}
+.pf-foto{position:relative;width:54px;height:54px;border-radius:50%;border:0;padding:0;cursor:pointer;background:var(--ink);color:var(--paper);font:600 1.3rem var(--ui);display:grid;place-items:center;overflow:hidden;flex:none}
+.pf-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.pf-foto::after{content:"Cambiar";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;font:600 .66rem var(--ui);opacity:0;transition:opacity .15s}
+.pf-foto:hover::after,.pf-foto:focus-visible::after{opacity:1}
+.pf-txt{display:grid;gap:2px;min-width:0}
+.pf-nombre{border:0;background:none;padding:3px 6px;margin-left:-6px;border-radius:6px;font:600 1rem var(--ui);color:var(--ink);width:100%;min-width:0;outline:none}
+.pf-nombre:hover{background:rgba(43,37,32,.06)}
+.pf-nombre:focus{background:rgba(43,37,32,.08)}
+.pf-nombre::placeholder{color:var(--soft);font-weight:500}
+.pf-sub{font:500 .76rem var(--ui);color:var(--soft);display:flex;gap:8px;align-items:center;min-height:1em}
+.pf-sub button{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.pf-sub button:hover{color:var(--ink)}
+#panel-conf .menu-it{width:100%}
+#panel-conf .menu-it .tilde{margin-left:auto;width:28px;height:16px;border-radius:999px;background:rgba(43,37,32,.18);position:relative;transition:background .15s;flex:none}
+#panel-conf .menu-it .tilde::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+#panel-conf .menu-it[aria-checked="true"] .tilde{background:var(--ink)}
+#panel-conf .menu-it[aria-checked="true"] .tilde::after{transform:translateX(12px)}
+#panel-conf .menu-it.ojo{color:#b23a22}
+</style>
+<script>
+/* ---------- Engranaje: Google Calendar, fondo, Cómo se usa y Salir, con un perfil arriba (foto y nombre) ---------- */
+(function(){const $=id=>document.getElementById(id),ex=$("barra-extra");if(!ex||window.__guionInv)return;
+  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  const IC={
+    gear:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    cal:'<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>',
+    cuad:'<svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M6 2v12M10 2v12M2 6h12M2 10h12"/></svg>',
+    ayuda:'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.3 6.2a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.7.6-.7 1.1v.4"/><path d="M8 11.6v.1"/></svg>',
+    salir:'<svg viewBox="0 0 16 16"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10 5l3 3-3 3M13 8H6"/></svg>'};
+  /* lo que pasa al engranaje sale de la fila (los botones siguen existiendo, escondidos, para que todo lo demás los encuentre) */
+  for(const id of ["btn-gcal","btn-fondo","btn-ayuda","salir"]){const b=$(id);if(b)b.style.display="none"}
+  const bt=mk("button","btn");bt.type="button";bt.id="btn-conf";bt.innerHTML=IC.gear;bt.title="Configuración y perfil";bt.setAttribute("aria-label","Configuración y perfil");bt.setAttribute("aria-haspopup","true");bt.setAttribute("aria-expanded","false");ex.append(bt);
+  const p=mk("div","");p.id="panel-conf";p.hidden=true;p.setAttribute("role","menu");p.setAttribute("aria-label","Configuración");document.body.append(p);
+
+  /* ---- perfil: se guarda en config/perfil (anda igual con GitHub y con la nube) y queda copia en este navegador para que salga al toque ---- */
+  const LSK="perfil_cache";let perfil={};try{perfil=JSON.parse(localStorage.getItem(LSK)||"{}")||{}}catch(_){}
+  let usuario="";
+  const hayDb=()=>typeof dbRef!=="undefined"&&dbRef&&!window.__demo&&!document.body.classList.contains("invitado");
+  async function leer(){if(!hayDb())return;try{const s=await dbRef.doc("config/perfil").get();if(s.exists){perfil=s.data()||{};try{localStorage.setItem(LSK,JSON.stringify(perfil))}catch(_){}}}catch(_){}}
+  async function guardar(){try{localStorage.setItem(LSK,JSON.stringify(perfil))}catch(_){}
+    if(window.__demo)return;if(!hayDb()){toast("Todavía está cargando. Probá en un ratito.");return}
+    try{await dbRef.doc("config/perfil").set(perfil)}catch(_){toast("No se guardó el perfil. Probá de nuevo.")}}
+  async function quienSoy(){try{if(typeof haySesionCuenta==="function"&&haySesionCuenta()){const m=await (await modCuenta()).mail();if(m)usuario=deMail(m)}}catch(_){}}
+  /* la foto se achica a un cuadrado de 256 px (pesa poquito y se ve nítida en el circulito) */
+  function achicar(f){return new Promise((ok,mal)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const s=Math.min(im.naturalWidth,im.naturalHeight),L=256,c=document.createElement("canvas");c.width=c.height=L;
+      c.getContext("2d").drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,L,L);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.85))};im.onerror=()=>{URL.revokeObjectURL(u);mal()};im.src=u})}
+  const elegir=mk("input");elegir.type="file";elegir.accept="image/*";elegir.hidden=true;document.body.append(elegir);
+  elegir.onchange=async()=>{const f=elegir.files&&elegir.files[0];elegir.value="";if(!f)return;try{perfil={...perfil,foto:await achicar(f)};pintar();await guardar()}catch(_){toast("No pude abrir esa imagen. Probá con otra.")}};
+
+  let salirSeguro=false,tSalir=null;
+  function pintar(){p.replaceChildren();
+    const pf=mk("div","pf"),fo=mk("button","pf-foto");fo.type="button";fo.title=perfil.foto?"Cambiar la foto":"Poner una foto";fo.setAttribute("aria-label",fo.title);
+    if(perfil.foto){const im=mk("img");im.src=perfil.foto;im.alt="";fo.append(im)}else fo.textContent=((perfil.nombre||usuario||"?").trim()[0]||"?").toUpperCase();
+    fo.onclick=()=>elegir.click();
+    const tx=mk("div","pf-txt"),nm=mk("input","pf-nombre");nm.type="text";nm.maxLength=40;nm.placeholder="Tu nombre";nm.value=perfil.nombre||"";nm.setAttribute("aria-label","Tu nombre");
+    const fin=()=>{const v=nm.value.trim();if(v===(perfil.nombre||""))return;perfil={...perfil,nombre:v};if(!perfil.foto)fo.textContent=((v||usuario||"?")[0]||"?").toUpperCase();guardar()};
+    nm.onblur=fin;nm.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();nm.blur()}if(e.key==="Escape"){nm.value=perfil.nombre||"";nm.blur();e.stopPropagation()}};
+    const sub=mk("div","pf-sub");if(usuario)sub.append(mk("span",null,"@"+usuario));
+    if(perfil.foto){const q=mk("button",null,"Sacar foto");q.type="button";q.onclick=()=>{const {foto,...r}=perfil;perfil=r;pintar();guardar()};sub.append(q)}
+    else{const q=mk("button",null,"Poner foto");q.type="button";q.onclick=()=>elegir.click();sub.append(q)}
+    tx.append(nm,sub);pf.append(fo,tx);p.append(pf,mk("div","menu-sep"));
+    const it=(ic,t,fn,o={})=>{const b=mk("button","menu-it"+(o.c?" "+o.c:""));b.type="button";b.setAttribute("role",o.check!=null?"menuitemcheckbox":"menuitem");b.innerHTML=ic;b.append(t);
+      if(o.check!=null){b.setAttribute("aria-checked",String(o.check));b.append(mk("span","tilde"))}b.onclick=fn;p.append(b);return b};
+    if($("btn-gcal"))it(IC.cal,"Google Calendar",()=>{cerrar();$("btn-gcal").click()});
+    if($("btn-fondo")){const on=document.documentElement.classList.contains("fondo-cuad");it(IC.cuad,"Fondo cuadriculado",()=>{$("btn-fondo").click();pintar()},{check:on})}
+    it(IC.ayuda,"Cómo se usa",()=>{cerrar();$("btn-ayuda").click()});
+    p.append(mk("div","menu-sep"));
+    const s=it(IC.salir,salirSeguro?"¿Seguro? Tocá de nuevo":"Salir de esta cuenta",()=>{if(!salirSeguro){salirSeguro=true;clearTimeout(tSalir);tSalir=setTimeout(()=>{salirSeguro=false;if(!p.hidden)pintar()},4000);pintar();return}window.salirGH&&window.salirGH()},{c:salirSeguro?"ojo":"suave"})}
+
+  function ubicar(){const r=bt.getBoundingClientRect(),w=p.offsetWidth||280;p.style.top=(r.bottom+8)+"px";p.style.left=Math.max(10,Math.min(innerWidth-w-10,r.right-w))+"px"}
+  function abrir(){salirSeguro=false;pintar();p.hidden=false;ubicar();bt.setAttribute("aria-expanded","true");
+    if(!usuario)quienSoy().then(()=>{if(!p.hidden&&usuario&&document.activeElement?.className!=="pf-nombre")pintar()})}
+  function cerrar(){if(p.hidden)return;const a=document.activeElement;if(a&&a.classList&&a.classList.contains("pf-nombre"))a.blur();p.hidden=true;bt.setAttribute("aria-expanded","false")}
+  bt.onclick=()=>p.hidden?abrir():cerrar();
+  document.addEventListener("pointerdown",e=>{if(!p.hidden&&!p.contains(e.target)&&!bt.contains(e.target))cerrar()},true);
+  addEventListener("keydown",e=>{if(e.key==="Escape"&&!p.hidden){cerrar();e.stopPropagation()}},true);
+  addEventListener("resize",()=>{if(!p.hidden)ubicar()});
+  ex.addEventListener("scroll",()=>{if(!p.hidden)ubicar()});
+  /* si se cierra la fila del •••, se cierra también el engranaje */
+  new MutationObserver(()=>{if(!document.body.classList.contains("barra-abierta"))cerrar()}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  {let n=0;const t=setInterval(()=>{n++;if(hayDb()){clearInterval(t);leer();quienSoy()}else if(n>60)clearInterval(t)},500)}
+})();
 </script>
 <script src="dictado.js?v=1"></script>
 <script src="celu.js?v=15"></script>
