@@ -1873,7 +1873,8 @@ if(INV_VER){/* solo para mirar: se puede mover la vista, hacer zoom y entrar a l
   const libres=new Set(["Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Shift","Control","Meta","Alt","Tab","PageUp","PageDown","Home","End"]);
   addEventListener("keydown",e=>{if(libres.has(e.key)||((e.ctrlKey||e.metaKey)&&/^[ca0=+\-]$/i.test(e.key)))return;e.stopImmediatePropagation();e.preventDefault()},true);
   for(const t of ["paste","cut","drop","beforeinput","dblclick"])addEventListener(t,e=>{e.stopImmediatePropagation();e.preventDefault()},true);
-  addEventListener("dragover",e=>e.stopImmediatePropagation(),true)}
+  addEventListener("dragover",e=>e.stopImmediatePropagation(),true);
+  addEventListener("click",e=>{const t=e.target;if(t&&t.closest&&t.closest('input[type="checkbox"],input[type="radio"],select')){e.preventDefault();e.stopImmediatePropagation()}},true)}
 const docs=new Map();           // "ideas/abc" -> datos
 const pend=new Map();           // cambios sin subir: clave -> datos | null (borrar)
 const binPend=new Map();        // "img/x.png" -> sha del blob subido | null (borrar)
@@ -2627,6 +2628,8 @@ function arrastrable(nodo,lz,{inicio,mover,soltar,tocar:tocar0,solo}){
     if(e.target.closest("textarea,input,a,button,.asa"))return;
     if(solo&&!e.target.closest(solo)){tocar(e);return}
     if(lz.ptrs.size>1)return;
+    /* solo para mirar: no se mueve nada; arrastrar sobre una pieza mueve la plancha, y un toque la abre */
+    if(window.__invitadoVer){const x0=e.clientX,y0=e.clientY,up=ev=>{removeEventListener("pointerup",up,true);if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<6)tocar(ev)};addEventListener("pointerup",up,true);return}
     e.stopPropagation();if(escribiendo())document.activeElement.blur();
     const p0=lz.aMundo(e.clientX,e.clientY),base=inicio();let mov=false,adx=0,ady=0,fantasmas=null;
     /* Alt + arrastrar: el original se queda a la vista en su lugar mientras movés la copia */
@@ -4465,6 +4468,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:142,f:"3 de diciembre",it:[
+  ["En el post-it que va al lado de un guion para leer ya no se pueden mover las cosas ni tildar las listas: es solo para mirar. Si arrastrás, se mueve la plancha.",null,3]]},
  {n:141,f:"3 de diciembre",it:[
   ["Cuando abrís un guion compartido, el lugar donde trabaste la plancha les llega a los que lo leen aunque no escribas nada.",null,3]]},
  {n:140,f:"3 de diciembre",it:[
