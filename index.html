@@ -13,6 +13,21 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="robots" content="noindex">
+<meta name="description" content="Ideas, guiones y post-its, todo en una plancha.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Imágenes del tiempo">
+<meta property="og:title" content="Imágenes del tiempo">
+<meta property="og:description" content="Ideas, guiones y post-its, todo en una plancha.">
+<meta property="og:url" content="https://imagenesdeltiempo.app/">
+<meta property="og:image" content="https://imagenesdeltiempo.app/og.jpg">
+<meta property="og:image:secure_url" content="https://imagenesdeltiempo.app/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Imágenes del tiempo: post-its sobre una plancha verde">
+<meta property="og:locale" content="es_AR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://imagenesdeltiempo.app/og.jpg">
 <style>html,body{margin:0}body{font:14px/1.4 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}
 ::selection{background:#ffe066;color:#2b2520}
 
@@ -1065,7 +1080,7 @@ body.tr-ordenando{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .tr-pie{display:grid;gap:6px;justify-items:start}
 body.invitado.en-ref #volver{display:revert!important}
 body.invitado-ver #detalle .herramientas,body.invitado-ver #estado,body.invitado-ver #h-mitad,body.invitado-ver #mic-pc{display:none!important}
-body.invitado-ver #detalle .asa,body.invitado-ver #detalle .herr{display:none!important}
+body.invitado-ver #detalle .asa,body.invitado-ver #detalle .herr,body.invitado-ver .lateral{display:none!important}
 .adoptar-vivo{position:fixed;z-index:40;right:16px;top:16px;border:0;border-radius:999px;background:#1f6b4a;color:#fff;font:700 14px var(--ui);padding:10px 16px;box-shadow:0 8px 20px rgba(0,0,0,.3);cursor:pointer}
 @media (max-width:600px){.adoptar-vivo{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);right:50%;transform:translateX(50%)}}
 .tr-pesos{border:0;border-radius:999px;min-width:22px;width:22px;height:22px;padding:0;background:rgba(43,37,32,.08);color:var(--soft);font:700 12px/22px var(--ui);cursor:pointer;flex:none;white-space:nowrap}
@@ -1516,13 +1531,13 @@ body.gu-mitad .gu-pie span:not(:first-child):not(:nth-child(2)){display:none}
 /* guion compartido con el post-it de la película al lado */
 body.gu-inv-lado #guion{right:calc(100% - var(--gu-corte,50%))}
 body.gu-inv-lado .gu-corte{display:block}
-#gu-inv-postit{position:fixed;top:0;bottom:0;right:0;left:var(--gu-corte,50%);width:auto;height:100%;border:0;z-index:46;background:#1f6b4a;box-shadow:-6px 0 22px rgba(0,0,0,.35)}
+#gu-inv-postit{position:fixed;top:0;bottom:0;right:0;left:var(--gu-corte,50%);width:calc(100% - var(--gu-corte,50%));height:100%;border:0;z-index:46;background:#1f6b4a;box-shadow:-6px 0 22px rgba(0,0,0,.35)}
 body.gu-arrastrando #gu-inv-postit{pointer-events:none}
 @media (min-width:760px){body.gu-inv-lado .gu-top .solo-ancho:not(.gu-bmitad),body.gu-inv-lado .gu-estado,body.gu-inv-lado .gu-top .gu-lbl{display:none}body.gu-inv-lado .gu-titulo{width:150px;min-width:0;flex:1}body.gu-inv-lado .gu-top{flex-wrap:nowrap}}
 .gu-inv-alterna{display:none}
 @media (max-width:759px){
   body.gu-inv-lado #guion{right:0}body.gu-inv-lado .gu-corte{display:none!important}
-  #gu-inv-postit{left:0;visibility:hidden;box-shadow:none}body.gu-inv-ve-postit #gu-inv-postit{visibility:visible}
+  #gu-inv-postit{left:0;width:100%;visibility:hidden;box-shadow:none}body.gu-inv-ve-postit #gu-inv-postit{visibility:visible}
   .gu-inv-alterna{display:block;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:49;border:0;border-radius:999px;padding:10px 16px;font:600 14px var(--ui);background:#ffe76a;color:#1b1b1b;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}}
 .gu-conpi{display:flex;gap:10px;align-items:flex-start;margin:14px 0 2px;cursor:pointer;line-height:1.35}
 .gu-conpi input{margin-top:3px;flex:none;width:16px;height:16px;accent-color:#e0457b;cursor:pointer}
@@ -4446,6 +4461,9 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:139,f:"3 de diciembre",it:[
+  ["Arreglé el guion compartido con el post-it al lado: el post-it ahora ocupa toda su mitad (antes quedaba finito y se veía la plancha de atrás).",null,2],
+  ["Los links de la web ahora se ven lindos cuando los mandás por WhatsApp o donde sea: salen con imagen y nombre.",null,2]]},
  {n:138,f:"3 de diciembre",it:[
   ["*Ahora podés compartir el guion con su post-it al lado.* En «Compartir» del guion, tildás *Con el post-it al lado* y el link abre mitad y mitad: el guion a la izquierda y el post-it de la película a la derecha, con todas sus imágenes y lo que tenga adentro. Si el link es para leer, el post-it también es solo para mirar. Si es para editar, pueden tocar los dos.",null,1]]},
  {n:137,f:"1 de diciembre",it:[
