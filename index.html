@@ -4244,6 +4244,10 @@ $("vivo-copiar").onclick=async()=>{try{await navigator.clipboard.writeText($("vi
   const n=nodosNota.get("ideas:"+abierto.id);if(n)n._firma=null;toast("Ya no está compartido. El link deja de andar.")}}
 /* invitado: entra directo al post-it compartido y no puede salir a ninguna plancha */
 let invitadoAbierto=false;
+/* el guion compartido con el post-it al lado lleva la plancha a la altura de la escena que se está leyendo (como el candado del dueño) */
+window.__irAAltura=(c,g,inicial)=>{if(!abierto||abierto.id!==window.__invitado||!c||!isFinite(g))return false;
+  if(inicial){if(isFinite(c.s)&&c.s>0)lzHoja.s=c.s;if(isFinite(c.tx))lzHoja.tx=c.tx+(isFinite(c.vw)?(lzHoja.rect().width-c.vw)/2:0)}
+  const w=c.w0+(g-c.g0)*c.k;lzHoja.ty=lzHoja.rect().height/2-w*lzHoja.s;lzHoja.apply();return true};
 function abrirInvitado(){if(!window.__invitado||invitadoAbierto)return;const i=data.ideas.find(x=>x.id===window.__invitado);if(!i)return;invitadoAbierto=true;abrir("ideas",i.id)}
 /* al abrir la web, traigo lo último que escribieron los demás en los post-its en vivo */
 let vivoRevisado=false;
@@ -4461,6 +4465,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:140,f:"3 de diciembre",it:[
+  ["Guion compartido con el post-it al lado: si tenías el candadito puesto, al que lo lee la plancha le va siguiendo el guion, escena por escena, como a vos.",null,2]]},
  {n:139,f:"3 de diciembre",it:[
   ["Arreglé el guion compartido con el post-it al lado: el post-it ahora ocupa toda su mitad (antes quedaba finito y se veía la plancha de atrás).",null,2],
   ["Los links de la web ahora se ven lindos cuando los mandás por WhatsApp o donde sea: salen con imagen y nombre.",null,2]]},
@@ -6556,7 +6562,7 @@ const lockClave=()=>G&&abierto?"gu_lock:"+G.id+":"+abierto.id:null;
 const lockRef=()=>lzHoja.rect().height/2;/* la línea de referencia: la mitad de la plancha */
 const lockActivo=()=>!!(candado&&mitad&&abierto&&lockC);
 function lockLeer(){const k=lockClave();if(!k)return null;try{const v=JSON.parse(localStorage.getItem(k)||"null");return v&&isFinite(v.k)&&v.k>0&&isFinite(v.w0)&&isFinite(v.g0)?v:null}catch(_){return null}}
-function lockCalibrar(){const k=lockClave();if(!k||!zoom)return null;const c={g0:scroller.scrollTop/zoom,w0:(lockRef()-lzHoja.ty)/lzHoja.s,k:zoom/lzHoja.s,s:lzHoja.s,tx:lzHoja.tx};try{localStorage.setItem(k,JSON.stringify(c))}catch(_){}return c}
+function lockCalibrar(){const k=lockClave();if(!k||!zoom)return null;const c={g0:scroller.scrollTop/zoom,w0:(lockRef()-lzHoja.ty)/lzHoja.s,k:zoom/lzHoja.s,s:lzHoja.s,tx:lzHoja.tx,vw:lzHoja.rect().width};try{localStorage.setItem(k,JSON.stringify(c))}catch(_){}setTimeout(()=>{try{empujar()}catch(_){}},0);return c}
 let desdeGuion=false;
 function lockDesdeGuion(){if(!lockActivo()||!zoom)return;const w=lockC.w0+(scroller.scrollTop/zoom-lockC.g0)*lockC.k,ty=lockRef()-w*lzHoja.s;if(Math.abs(ty-lzHoja.ty)<.5)return;lzHoja.ty=ty;desdeGuion=true;try{lzHoja.apply()}finally{desdeGuion=false}}
 function lockDesdePlancha(){if(!lockActivo()||!zoom)return;const w=(lockRef()-lzHoja.ty)/lzHoja.s,g=lockC.g0+(w-lockC.w0)/lockC.k;scroller.scrollTop=Math.max(0,g*zoom);scrollPropio=scroller.scrollTop;scrollAntes=scrollPropio}
@@ -7250,7 +7256,8 @@ function volcar(doc,Y){/* pasa lo que hay en pantalla al documento compartido (s
   for(const k of [...pars.keys()])if(!vivos.has(k))pars.delete(k);
   const tit=Q("gu-titulo").value.trim();if(mt.get("titulo")!==tit)mt.set("titulo",tit);
   const pp=JSON.stringify(G.doc.portada||{});if(mt.get("portada")!==pp)mt.set("portada",pp);
-  const oo=JSON.stringify(opc);if(mt.get("opciones")!==oo)mt.set("opciones",oo);mt.set("ts",Date.now());const hh=JSON.stringify(G.doc.hilos||[]);if((mt.get("hilos")||"[]")!==hh)mt.set("hilos",hh);const nn=JSON.stringify(G.doc.dgNo||[]);if((mt.get("dgno")||"[]")!==nn)mt.set("dgno",nn)}
+  const oo=JSON.stringify(opc);if(mt.get("opciones")!==oo)mt.set("opciones",oo);
+  if(G.doc.postit&&!INV){let lk=null;try{lk=localStorage.getItem("gu_lock:"+G.id+":"+G.doc.postit)}catch(_){}if(lk&&mt.get("lock")!==lk)mt.set("lock",lk)}mt.set("ts",Date.now());const hh=JSON.stringify(G.doc.hilos||[]);if((mt.get("hilos")||"[]")!==hh)mt.set("hilos",hh);const nn=JSON.stringify(G.doc.dgNo||[]);if((mt.get("dgno")||"[]")!==nn)mt.set("dgno",nn)}
 function empujar(){if(!V||V.modo!=="e"||V.aplicando||!V.listo)return;V.doc.transact(()=>volcar(V.doc,V.Y),"local");guardarRel()}
 function guardarRel(){if(!V||!V.listo)return;const p=document.activeElement===ed?actual():null;if(!p){V.rel=null;return}const ym=V.doc.getMap("pars").get(p.dataset.id);if(!ym){V.rel=null;return}
   V.rel={id:p.dataset.id,rp:V.Y.createRelativePositionFromTypeIndex(ym.get("x"),Math.min(offCaret(p),ym.get("x").length))};avisarCursor()}
@@ -7268,7 +7275,7 @@ function aplicarRemoto(){if(!V)return;const {doc,Y}=V,orden=doc.getArray("orden"
     if(!ed.firstElementChild)ed.append(nuevoP("escena"));
     if(mt.has("titulo")&&document.activeElement!==Q("gu-titulo"))Q("gu-titulo").value=mt.get("titulo")||"";
     try{if(mt.has("portada"))G.doc.portada=JSON.parse(mt.get("portada"))}catch(_){}
-    try{if(mt.has("opciones"))opc={...OPC0,...JSON.parse(mt.get("opciones"))}}catch(_){}try{if(mt.has("hilos"))G.doc.hilos=JSON.parse(mt.get("hilos"))}catch(_){}try{if(mt.has("dgno"))G.doc.dgNo=JSON.parse(mt.get("dgno"))}catch(_){}
+    try{if(mt.has("opciones"))opc={...OPC0,...JSON.parse(mt.get("opciones"))}}catch(_){}try{if(mt.has("lock")){const nl=JSON.parse(mt.get("lock"));const cambio=JSON.stringify(nl)!==JSON.stringify(lockInv);lockInv=nl;if(cambio)sincPostit(true)}}catch(_){}try{if(mt.has("hilos"))G.doc.hilos=JSON.parse(mt.get("hilos"))}catch(_){}try{if(mt.has("dgno"))G.doc.dgNo=JSON.parse(mt.get("dgno"))}catch(_){}
     if(cr&&enfocado){const p=ed.querySelector(`p[data-id="${CSS.escape(cr.id)}"]`);const abs=Y.createAbsolutePositionFromRelativePosition(cr.rp,doc);if(p&&abs)caret(p,Math.min(abs.index,p.textContent.length))}}
   finally{V.aplicando=false}
   if(V.modo==="e"&&G&&!INV){sucio=true;pintarEstado();guardarPronto(2500)}
@@ -7366,8 +7373,12 @@ async function arrancarInvitado(){document.body.classList.add("gu-inv");if(INV.m
   for(let intento=0;;intento++){try{await conectarVivo(INV.id,INV.modo,nombre);break}catch(e){if(String(e&&e.message).includes("no existe")){ed.innerHTML="";ed.append(nuevoP("accion","Este guion ya no está compartido (o el link está mal)."));maquetar();return}
     toast("No pude conectar. Reintento en unos segundos…");await new Promise(r=>setTimeout(r,4000))}}
   document.title=(Q("gu-titulo").value||"Guion")+" · Imágenes del tiempo";maquetar();pintarSide();if(INV.modo==="e"){ed.focus({preventScroll:true});caret(ed.firstElementChild,"fin")}}
-function postitAlLado(id,ver){document.body.classList.add("gu-inv-lado");if(innerWidth>=760)Q("gu-side").hidden=true;const f=document.createElement("iframe");f.id="gu-inv-postit";f.title="Post-it de la película";
-  f.src=location.origin+location.pathname+"#vivo="+id+(ver?"&ver":"");document.body.append(f);
+let lockInv=null,piInicial=false,piT=0;
+function sincPostit(inicial){const f=document.getElementById("gu-inv-postit");if(!f||!lockInv||!zoom)return;if(inicial)piInicial=false;
+  let ok=false;try{ok=!!(f.contentWindow.__irAAltura&&f.contentWindow.__irAAltura(lockInv,scroller.scrollTop/zoom,!piInicial))}catch(_){}
+  if(ok){piInicial=true;return}clearTimeout(piT);piT=setTimeout(()=>sincPostit(false),500)}
+function postitAlLado(id,ver){scroller.addEventListener("scroll",()=>{if(piInicial)sincPostit(false)},{passive:true});document.body.classList.add("gu-inv-lado");if(innerWidth>=760)Q("gu-side").hidden=true;const f=document.createElement("iframe");f.id="gu-inv-postit";f.title="Post-it de la película";
+  f.src=location.origin+location.pathname+"#vivo="+id+(ver?"&ver":"");f.addEventListener("load",()=>sincPostit(true));document.body.append(f);
   const b=btn("gu-inv-alterna","Ver el post-it",()=>{const v=document.body.classList.toggle("gu-inv-ve-postit");b.textContent=v?"Ver el guion":"Ver el post-it"});document.body.append(b);
   zoomAuto=true;pedirLayout()}
 function pedirNombreG(){let n=null;try{n=localStorage.getItem("vivo_nombre")}catch(_){}if(n)return Promise.resolve(n);
