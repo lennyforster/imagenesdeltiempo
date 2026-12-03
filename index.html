@@ -4465,6 +4465,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:141,f:"3 de diciembre",it:[
+  ["Cuando abrís un guion compartido, el lugar donde trabaste la plancha les llega a los que lo leen aunque no escribas nada.",null,3]]},
  {n:140,f:"3 de diciembre",it:[
   ["Guion compartido con el post-it al lado: si tenías el candadito puesto, al que lo lee la plancha le va siguiendo el guion, escena por escena, como a vos.",null,2]]},
  {n:139,f:"3 de diciembre",it:[
@@ -7326,6 +7328,8 @@ async function conectarVivo(id,modo,nombre){const {Y,cliente}=await deps();const
     if(!doc.getArray("orden").length){if(modo==="e")empujar()}
     else if(duenio&&tsL>=tsR)empujar();
     else aplicarRemoto()}
+  /* el dueño le pasa a los que leen dónde trabó la plancha (candado), aunque no toque el guion */
+  if(modo==="e"&&!window.__guionInv)setTimeout(()=>{if(V===v)empujar()},1500);
   pintarGente();return v}
 async function desconectarVivo(){const v=V;if(!v)return;V=null;clearTimeout(v.tF);try{if(v.flush)await v.flush()}catch(_){}const {cliente}=await deps();const sb=cliente();try{await v.ch.untrack()}catch(_){}try{sb.removeChannel(v.ch)}catch(_){}if(v.chL)try{sb.removeChannel(v.chL)}catch(_){}if(carets)carets.replaceChildren();pintarGente()}
 addEventListener("pagehide",()=>{if(V&&V.flush)V.flush()});
