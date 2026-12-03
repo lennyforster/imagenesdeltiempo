@@ -1064,6 +1064,8 @@ body.tr-ordenando{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .tr-cerrar.sure{background:var(--danger);color:#fff;font-size:11px}
 .tr-pie{display:grid;gap:6px;justify-items:start}
 body.invitado.en-ref #volver{display:revert!important}
+body.invitado-ver #detalle .herramientas,body.invitado-ver #estado,body.invitado-ver #h-mitad,body.invitado-ver #mic-pc{display:none!important}
+body.invitado-ver #detalle .asa,body.invitado-ver #detalle .herr{display:none!important}
 .adoptar-vivo{position:fixed;z-index:40;right:16px;top:16px;border:0;border-radius:999px;background:#1f6b4a;color:#fff;font:700 14px var(--ui);padding:10px 16px;box-shadow:0 8px 20px rgba(0,0,0,.3);cursor:pointer}
 @media (max-width:600px){.adoptar-vivo{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);right:50%;transform:translateX(50%)}}
 .tr-pesos{border:0;border-radius:999px;min-width:22px;width:22px;height:22px;padding:0;background:rgba(43,37,32,.08);color:var(--soft);font:700 12px/22px var(--ui);cursor:pointer;flex:none;white-space:nowrap}
@@ -1511,6 +1513,20 @@ body.gu-mitad .gu-pie span:not(:first-child):not(:nth-child(2)){display:none}
 .gu-link{display:grid;gap:4px;margin-top:14px}.gu-link b{font:700 15px var(--ui)}.gu-link small{font:500 12.5px var(--ui);color:#777}
 .gu-link-f{display:flex;gap:6px}.gu-link-f input{flex:1;min-width:0;border:1px solid rgba(43,37,32,.2);border-radius:9px;padding:9px 10px;font:13px var(--mono);background:#fff}
 .gu-link-f .si{border:0;border-radius:999px;padding:8px 14px;font:600 13px var(--ui);background:var(--ink);color:var(--paper);cursor:pointer;white-space:nowrap}
+/* guion compartido con el post-it de la película al lado */
+body.gu-inv-lado #guion{right:calc(100% - var(--gu-corte,50%))}
+body.gu-inv-lado .gu-corte{display:block}
+#gu-inv-postit{position:fixed;top:0;bottom:0;right:0;left:var(--gu-corte,50%);width:auto;height:100%;border:0;z-index:46;background:#1f6b4a;box-shadow:-6px 0 22px rgba(0,0,0,.35)}
+body.gu-arrastrando #gu-inv-postit{pointer-events:none}
+@media (min-width:760px){body.gu-inv-lado .gu-top .solo-ancho:not(.gu-bmitad),body.gu-inv-lado .gu-estado,body.gu-inv-lado .gu-top .gu-lbl{display:none}body.gu-inv-lado .gu-titulo{width:150px;min-width:0;flex:1}body.gu-inv-lado .gu-top{flex-wrap:nowrap}}
+.gu-inv-alterna{display:none}
+@media (max-width:759px){
+  body.gu-inv-lado #guion{right:0}body.gu-inv-lado .gu-corte{display:none!important}
+  #gu-inv-postit{left:0;visibility:hidden;box-shadow:none}body.gu-inv-ve-postit #gu-inv-postit{visibility:visible}
+  .gu-inv-alterna{display:block;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:49;border:0;border-radius:999px;padding:10px 16px;font:600 14px var(--ui);background:#ffe76a;color:#1b1b1b;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}}
+.gu-conpi{display:flex;gap:10px;align-items:flex-start;margin:14px 0 2px;cursor:pointer;line-height:1.35}
+.gu-conpi input{margin-top:3px;flex:none;width:16px;height:16px;accent-color:#e0457b;cursor:pointer}
+.gu-conpi small{display:block;opacity:.7;margin-top:2px}
 body.gu-inv .gu-top [data-a="mis"],body.gu-inv .gu-top [data-a="vincular"],body.gu-inv .gu-top [data-a="mitad"],body.gu-inv .solo-duenio,body.gu-inv .gu-pilaloc{display:none!important}
 body.gu-lectura .gu-herr .gu-sel-w,body.gu-lectura .gu-edh,body.gu-lectura .solo-edita,body.gu-lectura .gu-find .f:last-child,body.gu-lectura .gu-per .gu-ren,body.gu-lectura .gu-port-hint{display:none!important}
 body.gu-lectura .gu-texto{caret-color:transparent}
@@ -1836,6 +1852,13 @@ let TOKEN=LS.get("gh_token");
 let NUBE=LS.get("plancha_modo")==="nube";
 const R2="https://imagenes-del-tiempo.rental-bff.workers.dev";
 const INVITADO=(()=>{const m=/(?:^|[#&?])vivo=([a-z0-9]{20,})/.exec(location.hash+"&"+location.search.slice(1));return m?m[1]:null})();window.__invitado=INVITADO;
+/* «&ver»: el post-it se abre solo para mirar (es la copia de lectura que va al lado del guion compartido para leer) */
+const INV_VER=!!INVITADO&&/[#&?]ver(?:&|$)/.test(location.hash+"&");window.__invitadoVer=INV_VER;
+if(INV_VER){/* solo para mirar: se puede mover la vista, hacer zoom y entrar a lo de adentro, pero no escribir, pegar, soltar ni editar */
+  const libres=new Set(["Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Shift","Control","Meta","Alt","Tab","PageUp","PageDown","Home","End"]);
+  addEventListener("keydown",e=>{if(libres.has(e.key)||((e.ctrlKey||e.metaKey)&&/^[ca0=+\-]$/i.test(e.key)))return;e.stopImmediatePropagation();e.preventDefault()},true);
+  for(const t of ["paste","cut","drop","beforeinput","dblclick"])addEventListener(t,e=>{e.stopImmediatePropagation();e.preventDefault()},true);
+  addEventListener("dragover",e=>e.stopImmediatePropagation(),true)}
 const docs=new Map();           // "ideas/abc" -> datos
 const pend=new Map();           // cambios sin subir: clave -> datos | null (borrar)
 const binPend=new Map();        // "img/x.png" -> sha del blob subido | null (borrar)
@@ -2000,7 +2023,7 @@ const urls=new Map();
 const leerB64=b=>new Promise((ok,mal)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(",")[1]);fr.onerror=mal;fr.readAsDataURL(b)});
 const assets={
   async upload(blob,o){const tipo=(o&&o.type)||blob.type||"image/png";if(blob.size>20*1024*1024)throw {code:"too_large"};
-    if(INVITADO||window.__subirVivo){const m=await import("./vivo.js?v=3");const id=await m.subirImagen(blob.type?blob:new Blob([blob],{type:tipo})).catch(()=>{throw {code:"store_unavailable"}});const url=m.urlImagen(id);urls.set(id,url);return {id,url,sizeBytes:blob.size,contentType:tipo}}
+    if(INVITADO||window.__subirVivo){const m=await import("./vivo.js?v=4");const id=await m.subirImagen(blob.type?blob:new Blob([blob],{type:tipo})).catch(()=>{throw {code:"store_unavailable"}});const url=m.urlImagen(id);urls.set(id,url);return {id,url,sizeBytes:blob.size,contentType:tipo}}
     const ext=({"image/png":"png","image/jpeg":"jpg","image/gif":"gif","image/webp":"webp"})[tipo]||"bin";
     if(NUBE){const nom=`${rid()}.${ext}`,tk=await (await modCuenta()).token();
       const r=await fetch(`${R2}/img/${nom}`,{method:"PUT",headers:{Authorization:"Bearer "+tk,"Content-Type":tipo},body:blob}).catch(()=>null);
@@ -2069,8 +2092,8 @@ async function elegirRepo(){
 function pedirNombreVivo(){let n=null;try{n=localStorage.getItem("vivo_nombre")}catch(_){}if(n)return Promise.resolve(n);
   return new Promise(ok=>{const ov=document.getElementById("nombre-vivo");ov.hidden=false;const i=document.getElementById("nv-input");setTimeout(()=>i.focus(),50);
     document.getElementById("nv-form").onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(!v)return;try{localStorage.setItem("vivo_nombre",v)}catch(_){}ov.hidden=true;ok(v)}})}
-async function conectarInvitado(){document.body.classList.add("invitado");const nombre=await pedirNombreVivo();const m=await import("./vivo.js?v=3");let S;
-  for(;;){try{S=await m.sesion({id:INVITADO,nombre});break}catch(e){if(String(e.message).includes("no existe")){document.body.classList.add("vivo-fin");aviso("Este post-it ya no está compartido.");await new Promise(()=>{})}aviso("No pude conectar. Reintento en unos segundos…");await new Promise(r=>setTimeout(r,4000))}}
+async function conectarInvitado(){document.body.classList.add("invitado");if(INV_VER)document.body.classList.add("invitado-ver");const nombre=INV_VER?"Lector":await pedirNombreVivo();const m=await import("./vivo.js?v=4");let S;
+  for(;;){try{S=await m.sesion({id:INVITADO,nombre,soloVer:INV_VER});break}catch(e){if(String(e.message).includes("no existe")){document.body.classList.add("vivo-fin");aviso("Este post-it ya no está compartido.");await new Promise(()=>{})}aviso("No pude conectar. Reintento en unos segundos…");await new Promise(r=>setTimeout(r,4000))}}
   window.__sesionVivo=S;const f=S.foto();docs.set("ideas/"+INVITADO,{texto:f.texto||"",bloques:f.bloques||[],hilos:f.hilos||[],trazos:f.trazos||[],tipo:f.tipo||"otro",estado:f.estado||null,numero:f.numero||"",creado:f.creado||Date.now(),vivo:INVITADO,x:0,y:0});
   return db}
 async function conectar(){
@@ -2385,7 +2408,7 @@ window.claude={use:async n=>{if(INVITADO&&n==="db"){if(!listo)listo=conectar();r
 <script>
 /* ===== Recorrido guiado: con #recorrido en la dirección, la web arranca sobre una plancha de prueba en memoria. Nada se guarda ni toca los datos reales ===== */
 (function(){const GV=/^#guion(vivo|ver)=([a-z0-9]{20,})/.exec(location.hash);if(location.hash!=="#recorrido"&&!GV)return;
-  if(GV){window.__guionInv={modo:GV[1]==="vivo"?"e":"l",id:GV[2]}}else window.__demo=true;
+  if(GV){const P=/[#&]postit=([a-z0-9]{20,})/.exec(location.hash);window.__guionInv={modo:GV[1]==="vivo"?"e":"l",id:GV[2],postit:P?P[1]:null}}else window.__demo=true;
   /* lo que se toque en la prueba (orden, fondo, etc.) no cambia tus preferencias reales */
   if(!GV)try{const m=new Map();for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);m.set(k,localStorage.getItem(k))}
     const falso={getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v))},removeItem:k=>{m.delete(k)},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}};
@@ -4105,7 +4128,7 @@ window.onEntradas=lista=>{if(!cols.ideas||!cols.frases||!window.__ideasListas)re
   if(hechos.length)toast(hechos.length===1?`Llegó del celu: ${hechos[0]}.`:`Llegaron ${hechos.length} cosas del celu: ${hechos.join(", ")}.`)};
 /* ---------- Post-its en vivo: todo el tablero de adentro se comparte (texto, piezas, hilos, dibujos, imágenes) ---------- */
 let vivoAct=null,vivoMod=null,vivoSilencio=false;const URL_VIVO=new URL("./",location.href).href.split("?")[0].split("#")[0];
-const modVivo=()=>vivoMod||(vivoMod=import("./vivo.js?v=3"));
+const modVivo=()=>vivoMod||(vivoMod=import("./vivo.js?v=4"));
 const NOMBRES_REPO={"banco-de-ideas-datos":"Lenny","banco-de-ideas-datos-2":"Helena","banco-de-ideas-datos-3":"Toby","banco-de-ideas-datos-4":"Shu","banco-de-ideas-datos-5":"Ivan","banco-de-ideas-datos-6":"Sofía","banco-de-ideas-datos-7":"Fercho","banco-de-ideas-datos-8":"Bere"};
 const miNombreVivo=()=>{try{return localStorage.getItem("vivo_nombre")||NOMBRES_REPO[localStorage.getItem("gh_repo")]||"Alguien"}catch(_){return "Alguien"}};
 const CAMPOS_VIVO=["bloques","hilos","trazos","tipo","estado"];
@@ -4143,7 +4166,7 @@ function recibirRefsVivo(bl){if(!cols.ideas||!abierto)return;const padre=abierto
     cols.ideas.doc(b.ref).set(o).catch(()=>{refNuevos.delete(b.ref)})}}
 /* abrir un post-it compartido en tu plancha: «Guardar en mi plancha» desde el link */
 const tieneCuenta=()=>{try{return !!(localStorage.getItem("gh_token")||localStorage.getItem("idt-cuenta")||localStorage.getItem("plancha_modo"))}catch(_){return false}};
-function botonAdoptar(){if(!window.__invitado||!tieneCuenta()||document.getElementById("adoptar-vivo"))return;const b=el("button","adoptar-vivo","＋ Guardar en mi plancha");b.id="adoptar-vivo";b.type="button";
+function botonAdoptar(){if(!window.__invitado||window.__invitadoVer||!tieneCuenta()||document.getElementById("adoptar-vivo"))return;const b=el("button","adoptar-vivo","＋ Guardar en mi plancha");b.id="adoptar-vivo";b.type="button";
   b.title="Lo tenés en tu plancha y lo editan juntos: lo que cambia uno le aparece al otro";b.onclick=()=>{try{localStorage.setItem("adoptar_vivo",window.__invitado)}catch(_){}location.href=URL_VIVO};document.body.append(b)}
 async function revisarAdopcion(){let id=null;try{id=localStorage.getItem("adoptar_vivo")}catch(_){}if(!id||window.__invitado||!cols.ideas)return;
   if(!window.__ideasListas||!tareasCargadas){setTimeout(revisarAdopcion,500);return}try{localStorage.removeItem("adoptar_vivo")}catch(_){}
@@ -4154,7 +4177,7 @@ async function revisarAdopcion(){let id=null;try{id=localStorage.getItem("adopta
     setTimeout(()=>{if(data.ideas.some(x=>x.id===nid))abrir("ideas",nid)},300)}catch(e){console.error(e);toast("No pude sumarlo a tu plancha. Probá de nuevo.")}}
 const camposVivo=d=>({texto:d.texto||"",bloques:embeberListas(d.bloques||[]),hilos:d.hilos||[],trazos:d.trazos||[],tipo:d.tipo||"otro",estado:d.estado||null,numero:d.numero||"",creado:d.creado||Date.now(),titulo:`Idea #${d.numero||"?"}`});
 let genteVivo=[];function chipVivo(lista){if(lista)genteVivo=lista;else lista=genteVivo;let c=$("h-titulo").querySelector(".vivo-chip");if(!abierto||!abierto.doc.vivo){c?.remove();return}
-  if(!c){c=el("span","vivo-chip");$("h-titulo").append(c)}const n=(lista||[]).length;c.textContent=n?`Compartido · acá: ${lista.map(p=>p.nombre).join(", ")}`:"Compartido";
+  if(!c){c=el("span","vivo-chip");$("h-titulo").append(c)}const n=(lista||[]).length;c.textContent=window.__invitadoVer?"Solo para mirar":n?`Compartido · acá: ${lista.map(p=>p.nombre).join(", ")}`:"Compartido";
   $("vivo-gente").textContent=n?`Ahora: ${lista.map(p=>p.nombre).join(", ")}`:"Nadie más conectado ahora."}
 /* mouses de los demás en el tablero */
 const FLECHA_MOUSE=c=>`<svg width="18" height="20" viewBox="0 0 18 20"><path d="M2 1.5l13.5 9.2-6.3.9-3.3 5.6z" fill="${c}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
@@ -4177,7 +4200,7 @@ function aplicarFotoVivo(S,f){if(!abierto||abierto.doc.vivo!==S.id)return;recibi
   aplicarRemoto(nuevo);if(enTexto){const t=$("capa-hoja").querySelector(".principal textarea");if(t){t.focus({preventScroll:true});t.setSelectionRange(s0,s1)}}}
 async function sesionVivo(id){if(vivoAct&&vivoAct.id===id)return vivoAct;
   if(window.__sesionVivo&&window.__sesionVivo.id===id)vivoAct=window.__sesionVivo;
-  else{if(vivoAct){if(window.__sesionVivo===vivoAct)window.__sesionVivo=null;vivoAct.cerrar();vivoAct=null}const m=await modVivo();vivoAct=await m.sesion({id,nombre:miNombreVivo()})}
+  else{if(vivoAct){if(window.__sesionVivo===vivoAct)window.__sesionVivo=null;vivoAct.cerrar();vivoAct=null}const m=await modVivo();vivoAct=await m.sesion({id,nombre:miNombreVivo(),soloVer:!!window.__invitadoVer})}
   const S=vivoAct;if(!S._enganchada){S._enganchada=true;S.onGente(chipVivo);S.onCambio(f=>aplicarFotoVivo(S,f));S.onMouse(pintarMouses)}return S}
 /* las imágenes del post-it pasan a Supabase para que las vean todos */
 async function migrarImagenesVivo(S){if(window.__invitado||!abierto||abierto.doc.vivo!==S.id)return;const d=abierto.doc,m=await modVivo(),pend=d.bloques.filter(b=>b.t==="img"&&b.a&&!m.esImgVivo(b.a));let n=0;
@@ -4321,7 +4344,7 @@ const AYUDA=[
   [{chip:"Página 3"},"Abajo a la izquierda: tocá el número de página para saltar a otra."],
   [{chip:"Historial de cambios"},"En Archivo. Cada vez que el guion se guarda queda un punto en el historial: lo ves, volvés a él o lo abrís como una versión nueva."],
   [null,"Si el mismo guion está abierto en dos lados y uno queda viejo, la web no deja que pise al otro: te avisa y elegís qué hacer."],
-  [{chip:"Compartir"},"Link para leer o para editar juntos en vivo. Archivo: PDF, Final Draft, Fountain y todos tus guiones."],
+  [{chip:"Compartir"},"Link para leer o para editar juntos en vivo. Si tildás «Con el post-it al lado», el link abre el guion y el post-it de la película mitad y mitad (en el de leer, el post-it también es solo para mirar). Archivo: PDF, Final Draft, Fountain y todos tus guiones."],
   [{chip:"Exportar PDF…"},"En Archivo (o Ctrl+P, ⌘+P en Mac). Elegís todo el guion, la página donde estás o algunas páginas: 10-15, 23-28, o 20- para ir hasta el final. El PDF se baja directo, liviano y con texto de verdad (se puede buscar y copiar). Cada página sale con su número de siempre."]]},
  {t:"Compartir",it:[
   [null,"Trabajás un post-it con otra gente, como en Miro o Google Docs. Cada uno desde su compu o su celu. Si están los dos adentro a la vez, se ve al instante."],
@@ -4423,6 +4446,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:138,f:"3 de diciembre",it:[
+  ["*Ahora podés compartir el guion con su post-it al lado.* En «Compartir» del guion, tildás *Con el post-it al lado* y el link abre mitad y mitad: el guion a la izquierda y el post-it de la película a la derecha, con todas sus imágenes y lo que tenga adentro. Si el link es para leer, el post-it también es solo para mirar. Si es para editar, pueden tocar los dos.",null,1]]},
  {n:137,f:"1 de diciembre",it:[
   ["*Ahora una tarea puede apuntar a un post-it.* En la etiquetita del renglón tocás «↗ Linkear a un post-it» y lo buscás. Queda chiquito en el renglón y con un toque te lleva. Y adentro del post-it, arriba al lado del número, te aparecen las tareas que tiene pendientes: las tachás desde ahí.",null,1]]},
  {n:136,f:"1 de diciembre",it:[
@@ -7288,11 +7313,30 @@ function compartirUI(){if(!G)return;abrirModal(m=>{m.append(mk("h3",null,"¿Qué
   const elegir=async(modo,b)=>{let vv=G.doc.vivo;if(!vv){b.disabled=true;b.querySelector("small").textContent="Creando el link…";try{vv=await crearLinks()}catch(e){console.error(e);b.disabled=false;b.querySelector("small").textContent="No se pudo. Probá de nuevo.";return}}mostrarLink(modo)};
   for(const [modo,tit,sub] of [["l","Para leer","Lo ven, pero no pueden tocar nada"],["e","Para editar","Escriben con vos al mismo tiempo"]]){const b=btn("gu-comp-b",null,()=>elegir(modo,b));b.append(mk("b",null,tit),mk("small",null,sub));op.append(b)}
   m.append(op);const a=mk("div","acc");a.append(btn(null,"Cerrar",cerrarModal));m.append(a)})}
-function mostrarLink(modo){const vv=G&&G.doc.vivo;if(!vv)return;abrirModal(m=>{const url=modo==="e"?linkE(vv.e):linkL(vv.l);
+/* el post-it de la película, al lado del guion compartido: el de editar lleva el post-it compartido (se edita también);
+   el de leer lleva una copia que solo se puede mirar y que se actualiza sola */
+const vivoPeliHecho=new Map();
+async function vivoDePeli(){const pe=peli();if(!pe)return null;if(pe.vivo)return pe.vivo;if(vivoPeliHecho.has(pe.id))return vivoPeliHecho.get(pe.id);
+  const m=await modVivo();let id;
+  if(abierto&&abierto.k==="ideas"&&abierto.id===pe.id){if(abierto.doc.vivo)return abierto.doc.vivo;vaciarPendientes();id=await m.crear(camposVivo(abierto.doc));abierto.doc.vivo=id;guardarHoja("vivo",id);
+    const hv=document.getElementById("h-vivo");if(hv)hv.setAttribute("aria-pressed","true");const t=document.getElementById("capa-hoja").querySelector(".principal textarea");if(t)enlazarVivo(t,abierto.doc);try{chipVivo()}catch(_){}}
+  else{const nb=(await refsConVivo(pe.bloques,1,new Set([pe.id]))).bl;id=await m.crear(camposVivo({...pe,bloques:nb}));await cols.ideas.doc(pe.id).update({vivo:id,bloques:nb})}
+  vivoPeliHecho.set(pe.id,id);return id}
+async function codigoPostit(modo){const E=await vivoDePeli();if(!E)return null;if(modo==="e")return E;
+  const vv=G.doc.vivo;if(vv.pe===E&&vv.pl)return vv.pl;const L=await (await modVivo()).asegurarLectura(E);if(G&&G.doc.vivo===vv){vv.pe=E;vv.pl=L;sucio=true;guardarPronto(800)}return L}
+function mostrarLink(modo){const vv=G&&G.doc.vivo;if(!vv)return;abrirModal(m=>{const base=modo==="e"?linkE(vv.e):linkL(vv.l);let url=base;
   m.append(mk("h3",null,modo==="e"?"Link para editar":"Link para leer"),mk("p","gu-nota",modo==="e"?"Pasáselo solo a quien quieras que escriba en el guion.":"Lo leen en vivo, sin poder cambiar nada."));
   const f=mk("div","gu-link-f");const i=mk("input");i.type="text";i.readOnly=true;i.value=url;i.onfocus=()=>i.select();
   const c=btn("si","Copiar",async()=>{try{await navigator.clipboard.writeText(url)}catch(_){i.select();document.execCommand("copy")}c.textContent="¡Copiado!";setTimeout(()=>c.textContent="Copiar",1800)});f.append(i,c);m.append(f);
-  const a=mk("div","acc gu-acc-sep");const nuevo=btn("gu-chico","Hacer links nuevos",async()=>{const ok=await confirmar("¿Hacer links nuevos?","Los que ya pasaste dejan de recibir los cambios.","Hacer nuevos");if(!ok){mostrarLink(modo);return}try{await desconectarVivo();G.doc.vivo=null;await crearLinks();mostrarLink(modo)}catch(_){toast("No se pudieron hacer los links nuevos.")}});
+  const pe=peli();if(pe){const lb=mk("label","gu-conpi"),ck=mk("input"),tx=mk("span");ck.type="checkbox";const tit=(pe.texto||"").split("\n")[0].trim().slice(0,40)||("#"+(pe.numero||""));
+    const sub=mk("small",null,modo==="e"?"Se abre mitad y mitad: el guion a la izquierda y el post-it a la derecha. También pueden editar el post-it.":"Se abre mitad y mitad: el guion a la izquierda y el post-it a la derecha. El post-it también es solo para mirar.");
+    tx.append(mk("span",null,"Con el post-it «"+tit+"» al lado"),sub);lb.append(ck,tx);m.append(lb);
+    const poner=async on=>{if(!on){url=base;i.value=url;return}ck.disabled=true;sub.dataset.t=sub.textContent;sub.textContent="Preparando el post-it…";
+      try{const cod=await codigoPostit(modo);if(!cod)throw new Error("sin post-it");url=base+"&postit="+cod;i.value=url;sub.textContent=sub.dataset.t}
+      catch(e){console.error(e);ck.checked=false;url=base;i.value=url;sub.textContent="No se pudo preparar el post-it. Probá de nuevo."}finally{ck.disabled=false}};
+    ck.onchange=()=>{vv.conPostit=ck.checked;sucio=true;guardarPronto(800);poner(ck.checked)};
+    if(vv.conPostit){ck.checked=true;poner(true)}}
+  const a=mk("div","acc gu-acc-sep");const nuevo=btn("gu-chico","Hacer links nuevos",async()=>{const ok=await confirmar("¿Hacer links nuevos?","Los que ya pasaste dejan de recibir los cambios.","Hacer nuevos");if(!ok){mostrarLink(modo);return}try{const ant=G.doc.vivo||{};await desconectarVivo();G.doc.vivo=null;await crearLinks();if(ant.conPostit)G.doc.vivo.conPostit=true;if(ant.pe&&ant.pl){G.doc.vivo.pe=ant.pe;G.doc.vivo.pl=ant.pl}mostrarLink(modo)}catch(_){toast("No se pudieron hacer los links nuevos.")}});
   a.append(nuevo,mk("span","gu-esp"),btn(null,"← Volver",compartirUI),btn("si","Listo",cerrarModal));m.append(a);setTimeout(()=>{i.focus();i.select()},40)})}
 /* invitados: entran con el link y ven solo el guion */
 async function arrancarInvitado(){document.body.classList.add("gu-inv");if(INV.modo==="l")document.body.classList.add("gu-lectura");
@@ -7300,9 +7344,14 @@ async function arrancarInvitado(){document.body.classList.add("gu-inv");if(INV.m
   if(innerWidth<760)Q("gu-side").hidden=true;cargarEnEditor(G.doc);ed.innerHTML="";ed.append(nuevoP("accion","Conectando…"));
   if(INV.modo==="l"){ed.contentEditable="false";Q("gu-titulo").readOnly=true;const st=document.createElement("style");st.textContent="@media print{body{display:none!important}}";document.head.append(st)}
   let nombre="Lector";if(INV.modo==="e"){nombre=await pedirNombreG()}
+  if(INV.postit)postitAlLado(INV.postit,INV.modo==="l");
   for(let intento=0;;intento++){try{await conectarVivo(INV.id,INV.modo,nombre);break}catch(e){if(String(e&&e.message).includes("no existe")){ed.innerHTML="";ed.append(nuevoP("accion","Este guion ya no está compartido (o el link está mal)."));maquetar();return}
     toast("No pude conectar. Reintento en unos segundos…");await new Promise(r=>setTimeout(r,4000))}}
   document.title=(Q("gu-titulo").value||"Guion")+" · Imágenes del tiempo";maquetar();pintarSide();if(INV.modo==="e"){ed.focus({preventScroll:true});caret(ed.firstElementChild,"fin")}}
+function postitAlLado(id,ver){document.body.classList.add("gu-inv-lado");if(innerWidth>=760)Q("gu-side").hidden=true;const f=document.createElement("iframe");f.id="gu-inv-postit";f.title="Post-it de la película";
+  f.src=location.origin+location.pathname+"#vivo="+id+(ver?"&ver":"");document.body.append(f);
+  const b=btn("gu-inv-alterna","Ver el post-it",()=>{const v=document.body.classList.toggle("gu-inv-ve-postit");b.textContent=v?"Ver el guion":"Ver el post-it"});document.body.append(b);
+  zoomAuto=true;pedirLayout()}
 function pedirNombreG(){let n=null;try{n=localStorage.getItem("vivo_nombre")}catch(_){}if(n)return Promise.resolve(n);
   return new Promise(ok=>abrirModal(m=>{m.append(mk("h3",null,"¿Cómo te llamás?"),mk("p","gu-nota","Vas a escribir este guion con otros, en vivo. Tu nombre aparece donde estás escribiendo."));const i=mk("input");i.type="text";i.maxLength=30;i.placeholder="Tu nombre";m.append(i);
     const ir=()=>{const v=i.value.trim();if(!v){i.focus();return}try{localStorage.setItem("vivo_nombre",v)}catch(_){}cerrarModal();ok(v)};i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ir()}};const a=mk("div","acc");a.append(btn("si","Entrar",ir));m.append(a)}))}

@@ -52,6 +52,26 @@ export async function crear(campos) {
 export async function existe(id) { const { data, error } = await cliente().rpc("vivo_existe", { p_id: id }); if (error) throw error; return !!data; }
 export async function textos(ids) { if (!ids.length) return []; const { data, error } = await cliente().rpc("vivo_textos", { p_ids: ids }); if (error) throw error; return data || []; }
 
+/* copia de solo lectura de un post-it compartido: otro código, que solo se puede mirar. Los que editan el post-it le pasan
+   cada cambio (ver engancharLectura). Si ya la tiene, devuelve la misma. */
+export async function asegurarLectura(id) {
+  const doc = new Y.Doc(), { data, error } = await cliente().rpc("vivo_leer", { p_id: id }); if (error) throw error;
+  if (!data || !data.length) { if (!(await existe(id))) throw new Error("no existe"); }
+  for (const f of data || []) { try { Y.applyUpdate(doc, deB64(f.upd), "carga"); } catch (e) { console.error(e); } }
+  const mt = doc.getMap("meta"), ya = mt.get("lectura"); if (ya) return ya;
+  const L = nuevoId(), texto = doc.getText("t").toString(), titulo = data && data[0] ? data[0].titulo || "" : ""; let u = null;
+  doc.on("update", x => { u = x; }); doc.transact(() => mt.set("lectura", L));
+  { const r = await cliente().rpc("vivo_crear", { p_id: L, p_titulo: titulo, p_texto: texto, p_upd: aB64(Y.encodeStateAsUpdate(doc)) }); if (r.error) throw r.error; }
+  { const r = await cliente().rpc("vivo_cambio", { p_id: id, p_upd: aB64(u), p_texto: texto }); if (r.error) throw r.error; }
+  /* avisar a los que tienen el post-it abierto ahora (con otra conexión, para no tocar la sesión abierta en esta página) */
+  try {
+    const sb2 = createClient(URL_SB, CLAVE_SB, { auth: { persistSession: false, autoRefreshToken: false } }), ch = sb2.channel("vivo:" + id, { config: { broadcast: { self: false } } });
+    await new Promise(ok => { const t = setTimeout(ok, 6000); ch.subscribe(s => { if (s === "SUBSCRIBED") { clearTimeout(t); ok(); } }); });
+    await ch.send({ type: "broadcast", event: "u", payload: { u: aB64(u) } }); setTimeout(() => { try { sb2.removeAllChannels(); } catch (_) { } }, 1500);
+  } catch (_) { }
+  return L;
+}
+
 /* dónde cae un índice del texto adentro de un textarea (para dibujar el cursor de texto de los demás) */
 function coordsCaret(ta, i) {
   const cs = getComputedStyle(ta), m = document.createElement("div");
@@ -62,7 +82,7 @@ function coordsCaret(ta, i) {
 }
 
 /* abre la sesión en vivo de un post-it compartido */
-export async function sesion({ id, nombre }) {
+export async function sesion({ id, nombre, soloVer }) {
   const doc = new Y.Doc(), yt = doc.getText("t"), yo = doc.clientID;
   let miNombre = nombre || "Alguien", miColor = colorDe(miNombre), cerrado = false;
   const fnsCambio = new Set(), fnsGente = new Set(), fnsMouse = new Set();
@@ -71,18 +91,35 @@ export async function sesion({ id, nombre }) {
   const pend = []; let tFlush = null;
   const flush = async () => {
     tFlush = null; if (!pend.length) return; const u = Y.mergeUpdates(pend.splice(0));
-    const { error } = await cliente().rpc("vivo_cambio", { p_id: id, p_upd: aB64(u), p_texto: yt.toString() });
-    if (error) { pend.unshift(u); tFlush = setTimeout(flush, 3000); }
+    const b = aB64(u), { error } = await cliente().rpc("vivo_cambio", { p_id: id, p_upd: b, p_texto: yt.toString() });
+    if (error) { pend.unshift(u); tFlush = setTimeout(flush, 3000); return; }
+    if (lec) cliente().rpc("vivo_cambio", { p_id: lec.id, p_upd: b, p_texto: yt.toString() }).then(() => { }, () => { });
+  };
+  /* copia de solo lectura (para el link «para leer» del guion): quien edita le pasa cada cambio */
+  let lec = null;
+  const engancharLectura = async L => {
+    if (soloVer || cerrado || !L || L === id || (lec && lec.id === L)) return;
+    if (lec) { try { cliente().removeChannel(lec.ch); } catch (_) { } }
+    const chL = cliente().channel("vivo:" + L, { config: { broadcast: { self: false } } }); lec = { id: L, ch: chL, ok: false };
+    chL.on("broadcast", { event: "hola" }, () => chL.send({ type: "broadcast", event: "u", payload: { u: aB64(Y.encodeStateAsUpdate(doc)) } }));
+    try { await new Promise((ok, mal) => { const t = setTimeout(() => mal(new Error("sin conexión")), 12000); chL.subscribe(s => { if (s === "SUBSCRIBED") { clearTimeout(t); ok(); } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") { clearTimeout(t); mal(new Error(s)); } }); }); }
+    catch (_) { return; }
+    if (!lec || lec.id !== L) return; lec.ok = true;
+    /* la copia recibe todo lo que hay, por si se perdió algo mientras nadie la estaba siguiendo */
+    const u = aB64(Y.encodeStateAsUpdate(doc));
+    cliente().rpc("vivo_cambio", { p_id: L, p_upd: u, p_texto: yt.toString() }).then(() => { }, () => { });
+    chL.send({ type: "broadcast", event: "u", payload: { u } });
   };
   const ch = cliente().channel("vivo:" + id, { config: { broadcast: { self: false }, presence: { key: String(yo) } } });
   ch.on("broadcast", { event: "u" }, ({ payload }) => { try { Y.applyUpdate(doc, deB64(payload.u), "remoto"); } catch (e) { console.error(e); } });
-  ch.on("broadcast", { event: "hola" }, () => ch.send({ type: "broadcast", event: "u", payload: { u: aB64(Y.encodeStateAsUpdate(doc)) } }));
+  ch.on("broadcast", { event: "hola" }, () => !soloVer && ch.send({ type: "broadcast", event: "u", payload: { u: aB64(Y.encodeStateAsUpdate(doc)) } }));
   const mouses = new Map();
   ch.on("broadcast", { event: "m" }, ({ payload: p }) => { if (!p || p.id === yo) return; if (p.x == null) mouses.delete(p.id); else mouses.set(p.id, { ...p, t: Date.now() }); avisarMouse(); });
   ch.on("presence", { event: "sync" }, () => { const st = ch.presenceState(), vivos = new Set(Object.keys(st)); for (const k of [...mouses.keys()]) if (!vivos.has(String(k))) mouses.delete(k); avisarGente(); avisarMouse(); pintarCarets(); });
   doc.on("update", (u, origen) => {
-    if (origen === "remoto" || origen === "carga") return;
+    if (soloVer || origen === "remoto" || origen === "carga") return;
     ch.send({ type: "broadcast", event: "u", payload: { u: aB64(u) } });
+    if (lec && lec.ok) lec.ch.send({ type: "broadcast", event: "u", payload: { u: aB64(u) } });
     pend.push(u); clearTimeout(tFlush); tFlush = setTimeout(flush, 500);
   });
   /* avisar a la web cuando alguien cambió piezas, hilos o dibujos */
@@ -102,6 +139,7 @@ export async function sesion({ id, nombre }) {
   let ta = null, capaT = null, caretsEl = null, rel = null, onTexto = null, tCur = null, ultimo = "";
   const guardarSel = () => { if (!ta || document.activeElement !== ta) return; rel = [Y.createRelativePositionFromTypeIndex(yt, ta.selectionStart), Y.createRelativePositionFromTypeIndex(yt, ta.selectionEnd)]; };
   const alInput = () => {
+    if (soloVer) { ta.value = yt.toString(); return; }
     const viejo = yt.toString(), nuevo = ta.value; if (viejo === nuevo) return;
     let a = 0; while (a < viejo.length && a < nuevo.length && viejo[a] === nuevo[a]) a++;
     let z = 0; while (z < viejo.length - a && z < nuevo.length - a && viejo[viejo.length - 1 - z] === nuevo[nuevo.length - 1 - z]) z++;
@@ -120,7 +158,7 @@ export async function sesion({ id, nombre }) {
     if (cerrado) return; clearTimeout(tCur);
     tCur = setTimeout(() => {
       const c = !fuera && ta && document.activeElement === ta ? Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(yt, ta.selectionStart)) : null;
-      const est = { n: miNombre, c: miColor, p: c }, s = JSON.stringify(est); if (s === ultimo) return; ultimo = s; ch.track(est);
+      const est = { n: miNombre, c: miColor, p: c }, s = JSON.stringify(est); if (s === ultimo || soloVer) return; ultimo = s; ch.track(est);
     }, 120);
   }
   function pintarCarets() {
@@ -142,9 +180,11 @@ export async function sesion({ id, nombre }) {
   if (!data || !data.length) { if (!(await existe(id))) throw new Error("no existe"); }
   for (const f of data || []) { try { Y.applyUpdate(doc, deB64(f.upd), "carga"); } catch (e) { console.error(e); } }
   const titulo = data && data[0] ? data[0].titulo : "";
-  if (data && data.length > 150) cliente().rpc("vivo_compactar", { p_id: id, p_estado: aB64(Y.encodeStateAsUpdate(doc)), p_hasta: data[data.length - 1].seq });
+  if (data && data.length > 150 && !soloVer) cliente().rpc("vivo_compactar", { p_id: id, p_estado: aB64(Y.encodeStateAsUpdate(doc)), p_hasta: data[data.length - 1].seq });
   ch.send({ type: "broadcast", event: "hola", payload: {} });
-  ch.track({ n: miNombre, c: miColor, p: null });
+  if (!soloVer) ch.track({ n: miNombre, c: miColor, p: null });
+  /* si el post-it ya tiene copia de solo lectura (o se la hacen ahora), engancharse para pasarle los cambios */
+  if (!soloVer) { const mt = doc.getMap("meta"); engancharLectura(mt.get("lectura")); mt.observe(() => engancharLectura(mt.get("lectura"))); }
   addEventListener("pagehide", () => { if (pend.length) flush(); });
 
   let tMouse = 0, mPend = null;
@@ -152,14 +192,15 @@ export async function sesion({ id, nombre }) {
     id, titulo, foto, color: () => miColor,
     vacio: () => doc.getMap("bloques").size === 0 && doc.getMap("hilos").size === 0 && doc.getMap("trazos").size === 0 && !doc.getMap("campos").size,
     /* la web avisa un cambio propio en un campo (bloques, hilos, trazos, tipo…) */
-    poner(campo, valor) { if (cerrado) return; doc.transact(() => { if (LISTAS.includes(campo)) ponerLista(doc, campo, valor || []); else if (SUELTOS.includes(campo)) { const mc = doc.getMap("campos"); if (JSON.stringify(mc.get(campo)) !== JSON.stringify(valor)) mc.set(campo, valor); } }, "local"); },
-    ponerTodo(campos) { doc.transact(() => escribirCampos(doc, campos), "local"); },
+    soloVer: !!soloVer,
+    poner(campo, valor) { if (cerrado || soloVer) return; doc.transact(() => { if (LISTAS.includes(campo)) ponerLista(doc, campo, valor || []); else if (SUELTOS.includes(campo)) { const mc = doc.getMap("campos"); if (JSON.stringify(mc.get(campo)) !== JSON.stringify(valor)) mc.set(campo, valor); } }, "local"); },
+    ponerTodo(campos) { if (soloVer) return; doc.transact(() => escribirCampos(doc, campos), "local"); },
     onCambio(fn) { fnsCambio.add(fn); return () => fnsCambio.delete(fn); },
     onGente(fn) { fnsGente.add(fn); fn(otros().map(o => ({ nombre: o.n, color: o.c }))); return () => fnsGente.delete(fn); },
     onMouse(fn) { fnsMouse.add(fn); return () => fnsMouse.delete(fn); },
     /* posición del mouse en el tablero (coordenadas del mundo, para que coincida con zoom y movimiento) */
     mouse(x, y) {
-      if (cerrado) return; mPend = { id: yo, n: miNombre, c: miColor, x: x == null ? null : Math.round(x), y: y == null ? null : Math.round(y) };
+      if (cerrado || soloVer) return; mPend = { id: yo, n: miNombre, c: miColor, x: x == null ? null : Math.round(x), y: y == null ? null : Math.round(y) };
       const ahora = Date.now(); if (ahora - tMouse < 45) { clearTimeout(this._tm); this._tm = setTimeout(() => this.mouse(mPend.x, mPend.y), 50); return; }
       tMouse = ahora; ch.send({ type: "broadcast", event: "m", payload: mPend });
     },
@@ -168,6 +209,6 @@ export async function sesion({ id, nombre }) {
       capaT = op.capa || null; onTexto = op.onTexto || null; const local = ta.value; ta.value = yt.toString(); onTexto && onTexto(ta.value, ta.value !== local); pintarCarets();
     },
     ponerNombre(n) { miNombre = n || "Alguien"; miColor = colorDe(miNombre); ultimo = ""; avisarCursor(true); },
-    async cerrar() { cerrado = true; clearTimeout(tCur); if (pend.length) await flush(); try { await ch.untrack(); } catch (_) { } cliente().removeChannel(ch); if (caretsEl) caretsEl.remove(); removeEventListener("resize", pintarCarets); document.removeEventListener("selectionchange", enSel); }
+    async cerrar() { cerrado = true; clearTimeout(tCur); if (pend.length) await flush(); try { await ch.untrack(); } catch (_) { } cliente().removeChannel(ch); if (lec) { try { cliente().removeChannel(lec.ch); } catch (_) { } lec = null; } if (caretsEl) caretsEl.remove(); removeEventListener("resize", pintarCarets); document.removeEventListener("selectionchange", enSel); }
   };
 }
