@@ -44,7 +44,6 @@ html.celu-app.celu-on body>:not(#celu-host):not(#conectar):not(#novedades):not(#
 html.celu-app.celu-on #toast{z-index:70;bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 html.celu-app.celu-on .rc-tira,html.celu-app.celu-on .rc-bur,html.celu-app.celu-on .rc-velo{display:none!important}
 #celu-host{position:fixed;inset:0;z-index:50}
-@media (display-mode:standalone){#celu-host{bottom:auto;height:max(100%,100lvh)}}
 html.celu-app:not(.celu-on) #celu-host .x{display:none}
 #celu-volver{position:fixed;z-index:75;right:12px;top:calc(env(safe-area-inset-top,0px) + 62px);border:0;border-radius:999px;background:#2b2520;color:#fffdf6;font:600 14px "Instrument Sans",system-ui,sans-serif;padding:10px 16px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 html.celu-on #celu-volver{display:none}`;
@@ -151,6 +150,7 @@ input,textarea{font:inherit;color:inherit}
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0 2px;font:600 11px var(--ui);color:#a69a8b}
 .tabs button.on{color:var(--mat)}
 .app.tecleando .tabs{transform:translateY(110%)}
+.app.hueco .tabs{padding-bottom:4px}
 /* pantallas que se apilan (detalle) */
 .capa{position:absolute;inset:0;background:var(--bg);z-index:10;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 0 calc(var(--sb) + 40px);transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:-10px 0 30px rgba(0,0,0,.08)}
 .capa.in{transform:none}
@@ -268,6 +268,10 @@ input,textarea{font:inherit;color:inherit}
 @media (min-width:521px){.app{box-shadow:0 0 0 1px var(--line),0 20px 60px rgba(0,0,0,.25)}:host{background:#2a2420}}
 `));
 const app=h("div",{class:"app"});root.append(app);
+/* iPhone con la web instalada: iOS deja un hueco debajo de la pantalla de la app (zona de la rayita). Ese hueco se pinta del color de la barra
+   (ver colorArriba) y la barra no suma su propio margen de abajo, así no queda doble */
+function medirHueco(){const inst=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;const g=inst&&innerHeight>innerWidth?screen.height-host.getBoundingClientRect().bottom:0;app.classList.toggle("hueco",g>10)}
+addEventListener("resize",medirHueco);setTimeout(medirHueco,0);setTimeout(medirHueco,800);
 
 /* ---------- toast propio (con «Deshacer») ---------- */
 const tst=h("div",{class:"tst",role:"status"});app.append(tst);let tT=null;
