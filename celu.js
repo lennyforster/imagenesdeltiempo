@@ -44,6 +44,7 @@ html.celu-app.celu-on body>:not(#celu-host):not(#conectar):not(#novedades):not(#
 html.celu-app.celu-on #toast{z-index:70;bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 html.celu-app.celu-on .rc-tira,html.celu-app.celu-on .rc-bur,html.celu-app.celu-on .rc-velo{display:none!important}
 #celu-host{position:fixed;inset:0;z-index:50}
+@media (display-mode:standalone){#celu-host{bottom:auto;height:max(100%,100lvh)}}
 html.celu-app:not(.celu-on) #celu-host .x{display:none}
 #celu-volver{position:fixed;z-index:75;right:12px;top:calc(env(safe-area-inset-top,0px) + 62px);border:0;border-radius:999px;background:#2b2520;color:#fffdf6;font:600 14px "Instrument Sans",system-ui,sans-serif;padding:10px 16px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 html.celu-on #celu-volver{display:none}`;
@@ -279,8 +280,9 @@ const TABS=[["inicio","Anotar",I.anotar],["ideas","Ideas",I.ideas],["diario","Di
 for(const [id,nom,ic] of TABS){P[id]=h("section",{class:"pant",id:"p-"+id,hidden:true});app.append(P[id]);
   const b=h("button",{type:"button","data-t":id,onclick:()=>{if(tab===id){P[id].scrollTo({top:0,behavior:"smooth"});return}irTab(id)}},ico(ic,25),nom);tabsEl.append(b)}
 app.append(tabsEl);
-function colorArriba(){const v=tab==="inicio"&&!capas.length?"#1f6b4a":"#f5efe3";const m=document.querySelector('meta[name="theme-color"]');if(m&&m.content!==v)m.content=v;document.documentElement.style.setProperty("background",v,"important")}
-function irTab(id){tab=id;app.classList.toggle("en-inicio",id==="inicio");tst.classList.remove("in");LSs("celu_tab",id);cerrarCapas();for(const [k] of TABS){P[k].hidden=k!==id;tabsEl.querySelector(`[data-t="${k}"]`).classList.toggle("on",k===id)}pintar()}
+function colorArriba(){const v=tab==="inicio"&&!capas.length?"#1f6b4a":"#f5efe3";const m=document.querySelector('meta[name="theme-color"]');if(m&&m.content!==v)m.content=v;/* lo que asoma debajo de la barra de abajo (iPhone) tiene que ser del mismo color que la barra */
+  const b=capas.length?"#f5efe3":tab==="inicio"?"#104b31":"#f9f5ec";document.documentElement.style.setProperty("background",b,"important")}
+function irTab(id){tab=id;setTimeout(colorArriba);app.classList.toggle("en-inicio",id==="inicio");tst.classList.remove("in");LSs("celu_tab",id);cerrarCapas();for(const [k] of TABS){P[k].hidden=k!==id;tabsEl.querySelector(`[data-t="${k}"]`).classList.toggle("on",k===id)}pintar()}
 /* que el teclado no tape: mientras se escribe se esconde la barra de abajo */
 root.addEventListener("focusin",e=>{if(e.target.matches("textarea,input"))app.classList.add("tecleando")});
 root.addEventListener("focusout",()=>setTimeout(()=>{const a=root.activeElement;if(!a||!a.matches("textarea,input"))app.classList.remove("tecleando")},60));
@@ -296,7 +298,7 @@ function abrirCapa(titVolver,armar,acciones){const c=h("div",{class:"capa"});con
   c.addEventListener("touchmove",e=>{if(x0===null)return;const t=e.touches[0];dx=t.clientX-x0;if(Math.abs(t.clientY-y0)>Math.abs(dx)&&dx<20){x0=null;c.style.transform="";return}if(dx>0){c.style.transition="none";c.style.transform=`translateX(${dx}px)`}},{passive:true});
   c.addEventListener("touchend",()=>{if(x0===null)return;x0=null;c.style.transition="";if(dx>innerWidth*.3)cerrarCapa(c);else c.style.transform=""});
   return c}
-function cerrarCapa(c){const a=root.activeElement;if(a&&a.blur)a.blur();c.classList.remove("in");c.style.transform="";const i=capas.indexOf(c);if(i>=0)capas.splice(i,1);if(c._alCerrar)c._alCerrar();setTimeout(()=>c.remove(),300);pintar()}
+function cerrarCapa(c){const a=root.activeElement;if(a&&a.blur)a.blur();c.classList.remove("in");c.style.transform="";const i=capas.indexOf(c);if(i>=0)capas.splice(i,1);if(c._alCerrar)c._alCerrar();setTimeout(()=>c.remove(),300);colorArriba();pintar()}
 function cerrarCapas(){for(const c of [...capas])cerrarCapa(c)}
 const capaArriba=()=>capas[capas.length-1];
 
