@@ -219,7 +219,8 @@ body.invitado #volver,body.invitado #h-mas,body.invitado>.barra,body.invitado #b
 .asa{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;border-radius:4px;background:var(--paper);border:2px solid var(--ink);cursor:nwse-resize;transform:scale(var(--inv));touch-action:none}
 .pieza:not(.sel) .herr,.pieza:not(.sel) .asa{display:none}
 .asa.lado{top:50%;bottom:auto;right:-8px;margin-top:-15px;width:12px;height:30px;border-radius:6px;cursor:ew-resize}
-@media (hover:hover){.pieza.btxt:hover .asa.lado,.pieza.btexto:hover .asa.lado,.pieza.btar:hover .asa.lado{display:block}}
+.asa.abajo{left:50%;right:auto;bottom:-8px;margin-left:-15px;width:30px;height:12px;border-radius:6px;cursor:ns-resize}
+@media (hover:hover){.pieza.btxt:hover .asa.abajo,.pieza.btxt:hover .asa.lado,.pieza.btexto:hover .asa.lado,.pieza.btar:hover .asa.lado{display:block}}
 .tareas>.tr-asa{display:none}@media (hover:hover){.tareas:hover>.tr-asa{display:block}}
 .ver-img{position:fixed;inset:0;z-index:150;background:rgba(18,15,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
 .ver-img img{max-width:calc(100vw - 32px);max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);object-fit:contain;cursor:zoom-out;-webkit-user-drag:none}
@@ -1089,7 +1090,7 @@ body.invitado.en-ref #volver{display:revert!important}
 body.invitado-ver #detalle .herramientas,body.invitado-ver #estado,body.invitado-ver #h-mitad,body.invitado-ver #mic-pc{display:none!important}
 body.invitado-ver #detalle .asa,body.invitado-ver #detalle .herr,body.invitado-ver .lateral{display:none!important}
 .adoptar-vivo{position:fixed;z-index:40;right:16px;top:16px;border:0;border-radius:999px;background:#1f6b4a;color:#fff;font:700 14px var(--ui);padding:10px 16px;box-shadow:0 8px 20px rgba(0,0,0,.3);cursor:pointer}
-@media (max-width:600px){.adoptar-vivo{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);right:50%;transform:translateX(50%)}}
+@media (max-width:600px){.adoptar-vivo{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);right:50%;transform:translateX(50%);white-space:nowrap}}
 .tr-pesos{border:0;border-radius:999px;min-width:22px;width:22px;height:22px;padding:0;background:rgba(43,37,32,.08);color:var(--soft);font:700 12px/22px var(--ui);cursor:pointer;flex:none;white-space:nowrap}
 .tr-pesos.on{background:#1f6b4a;color:#fff}.tr-imp{font-weight:800}.tr-imp.on{background:#c8372d}.tr-pesos.sug{background:#fff1c7;color:#7a5a12}
 .tareas.con-precios:not(.plana):not(.en-hoja){min-width:300px}
@@ -1857,6 +1858,7 @@ body.gu-foco .gu-herr-in{display:none!important}
     </details>
   </form>
 </div>
+<script>addEventListener("hashchange",()=>{const c=/(?:^#|&)(?:vivo|guionvivo|guionver)=/.test(location.hash);if(c||window.__invitado||window.__guionInv)location.reload()});</script>
 <script>window.__lado=new URLSearchParams(location.search).has("lado");if(window.__lado)document.documentElement.classList.add("lado")</script>
 <script>
 /* ===== Datos en GitHub: reemplaza al runtime de claude.ai con la misma forma (db, assets, downloads) ===== */
@@ -3264,7 +3266,7 @@ function nodoBloque(b){
   else{const im=el("img");im.alt=b.alt||"Imagen";im.draggable=false;im.onload=()=>pintarHilos();im.onerror=()=>im.replaceWith(el("div","roto","No se pudo cargar esta imagen."));cargarImg(im,b.a);n.append(im)}
   const herr=el("div","herr");const q=el("button","peligro",borrarB===b.id?"¿Seguro? Tocá de nuevo":"Quitar");q.type="button";
   if(b.t==="post")for(const col of PALETA.slice(0,8)){const s=el("button","sw");s.type="button";s.style.setProperty("--c",col);s.setAttribute("aria-label","Color "+col);s.onclick=()=>{b.c=col;n.style.setProperty("--c",col);guardarBloques()};herr.append(s)}
-  if(b.t==="post"||b.t==="txt"||b.t==="tx"){const ta=n.querySelector("textarea"),aa=el("button",null,"Aa");aa.type="button";aa.title="Opciones de texto";const fila=el("div","herr-txt");fila.hidden=true;
+  if(b.t==="post"||b.t==="txt"||b.t==="tx"){const ta=n.querySelector("textarea"),fila=el("div","herr-txt");
     const ks=[undefined,...Object.keys(FUENTES)],sws=[];let fu,bo,it;
     const marcas=()=>{fu.textContent=b.f&&FUENTES[b.f]?FUENTES[b.f][0]:"Fuente";bo.classList.toggle("on",!!b.b);it.classList.toggle("on",!!b.i);sws.forEach(x=>x.classList.toggle("on",b.k===x._c))};
     const ap=()=>{estiloTexto(ta,b);autosize(ta);pintarHilos();guardarBloques();marcas()};
@@ -3274,7 +3276,7 @@ function nodoBloque(b){
     bt("A−",null,"Letra más chica",()=>tam(-1));bt("A+",null,"Letra más grande",()=>tam(1));
     bo=bt("B","ht-b","Negrita",()=>{if(b.b)delete b.b;else b.b=1});it=bt("I","ht-i","Itálica",()=>{if(b.i)delete b.i;else b.i=1});
     for(const col of COL_TXT){const x=bt("","sw","Color del texto",()=>{if(b.k===col)delete b.k;else b.k=col});x.style.setProperty("--c",col);x._c=col;sws.push(x)}
-    marcas();aa.onclick=()=>{fila.hidden=!fila.hidden};herr.append(aa,fila)}
+    marcas();herr.append(fila)}
   const recortarB=b.t!=="img"?null:async()=>{const hoja=abierto&&abierto.id,nuevo=await recortarImagen(b.a,b.alt);if(!nuevo||!abierto||abierto.id!==hoja)return null;const bb=abierto.doc.bloques.find(y=>y.id===b.id);if(!bb)return null;
       bb.a=nuevo;b.a=nuevo;const im=document.querySelector('#capa-hoja .pieza[data-bid="'+b.id+'"] img');if(im)cargarImg(im,nuevo);guardarBloques();return nuevo};
   if(b.t==="post"&&abierto&&abierto.k==="ideas"&&cols.ideas&&!window.__invitado){const ab=el("button","post-entrar","Entrar ↗");ab.type="button";ab.title="Entrar a este post-it, para meterle cosas adentro";ab.onclick=e=>{e.stopPropagation();entrarPost(b)};herr.prepend(ab)}
@@ -3284,9 +3286,14 @@ function nodoBloque(b){
     n.remove();pintarHilos();guardarBloques();if(d.hilos.length!==antes)guardarHoja("hilos",d.hilos);
     if(b.t==="tar")soltarListaDeHoja(b.ref,abierto&&abierto.id);
     if(b.t==="img"&&assets){try{await quitarAsset(b.a,b.id)}catch(_){}}};
-  if(b.t==="txt"||b.t==="tx"){const asa=el("div","asa lado");asa.title="Arrastrá para cambiar el ancho";n.append(asa);const ta=n.querySelector("textarea");
-    if(b.t==="txt")n.style.minHeight=n.style.width;
-    redimensionable(asa,lzHoja,{inicio:()=>parseFloat(n.style.width),mover:w=>{n.style.width=Math.max(120,w)+"px";if(b.t==="txt")n.style.minHeight=n.style.width;if(ta)autosize(ta);pintarHilos()},soltar:()=>{b.w=Math.round(parseFloat(n.style.width));guardarBloques()}})}
+  if(b.t==="tx"){const asa=el("div","asa lado");asa.title="Arrastrá para cambiar el ancho";n.append(asa);const ta=n.querySelector("textarea");
+    redimensionable(asa,lzHoja,{inicio:()=>parseFloat(n.style.width),mover:w=>{n.style.width=Math.max(120,w)+"px";if(ta)autosize(ta);pintarHilos()},soltar:()=>{b.w=Math.round(parseFloat(n.style.width));guardarBloques()}})}
+  if(b.t==="txt"){/* nota: se estira para cualquier lado (ancho, alto o los dos desde la esquina) */const ta=n.querySelector("textarea");n.style.minHeight=(b.h||parseFloat(n.style.width))+"px";
+    const fin=()=>{b.w=Math.round(parseFloat(n.style.width));b.h=Math.round(parseFloat(n.style.minHeight));guardarBloques()};let h0=0;
+    const aL=el("div","asa lado");aL.title="Arrastrá para cambiar el ancho";const aB=el("div","asa abajo");aB.title="Arrastrá para cambiar el alto";const aE=el("div","asa");aE.title="Arrastrá para cambiar el ancho y el alto";n.append(aL,aB,aE);
+    redimensionable(aL,lzHoja,{inicio:()=>parseFloat(n.style.width),mover:w=>{n.style.width=Math.max(120,w)+"px";if(ta)autosize(ta);pintarHilos()},soltar:fin});
+    redimensionable(aB,lzHoja,{inicio:()=>{h0=parseFloat(n.style.minHeight)||n.offsetHeight;return 0},mover:(_,dy)=>{n.style.minHeight=Math.max(60,h0+dy)+"px";pintarHilos()},soltar:fin});
+    redimensionable(aE,lzHoja,{inicio:()=>{h0=parseFloat(n.style.minHeight)||n.offsetHeight;return parseFloat(n.style.width)},mover:(w,dy)=>{n.style.width=Math.max(120,w)+"px";n.style.minHeight=Math.max(60,h0+dy)+"px";if(ta)autosize(ta);pintarHilos()},soltar:fin})}
   if(b.t==="link"){let host=b.url;try{host=new URL(b.url).hostname.replace(/^www\./,"")}catch(_){}const tt=el("button","solo-tactil","Título");tt.type="button";tt.title="Cambiarle el título al link";tt.onclick=()=>editarTituloLink(n,b,host);herr.prepend(tt);
     const asa=el("div","asa lado");asa.title="Arrastrá para achicarlo o agrandarlo";n.append(asa);redimensionable(asa,lzHoja,{inicio:()=>parseFloat(n.style.width),mover:w=>{n.style.width=Math.max(150,Math.min(900,w))+"px";pintarHilos()},soltar:()=>{b.w=Math.round(parseFloat(n.style.width));guardarBloques()}})}
   if(b.t==="links"){const asa=el("div","asa lado");asa.title="Arrastrá para ensanchar o angostar la lista";n.append(asa);
@@ -4302,7 +4309,7 @@ let invitadoAbierto=false;
 window.__irAAltura=(c,g,inicial)=>{if(!abierto||abierto.id!==window.__invitado||!c||!isFinite(g))return false;
   if(inicial){if(isFinite(c.s)&&c.s>0)lzHoja.s=c.s;if(isFinite(c.tx))lzHoja.tx=c.tx+(isFinite(c.vw)?(lzHoja.rect().width-c.vw)/2:0)}
   const w=c.w0+(g-c.g0)*c.k;lzHoja.ty=lzHoja.rect().height/2-w*lzHoja.s;lzHoja.apply();return true};
-function abrirInvitado(){if(!window.__invitado||invitadoAbierto)return;const i=data.ideas.find(x=>x.id===window.__invitado);if(!i)return;invitadoAbierto=true;abrir("ideas",i.id)}
+function abrirInvitado(){if(!window.__invitado||invitadoAbierto)return;const i=data.ideas.find(x=>x.id===window.__invitado);if(!i)return;invitadoAbierto=true;abrir("ideas",i.id);if(innerWidth<700)for(const ms of [400,1500])setTimeout(()=>{if(abierto&&abierto.id===i.id)lzHoja.encuadrar(lzHoja.limites())},ms)}
 /* al abrir la web, traigo lo último que escribieron los demás en los post-its en vivo */
 let vivoRevisado=false;
 /* un toque a Supabase cada vez que se abre la web (como mucho uno por día por dispositivo), para que no pause el proyecto por falta de uso */
@@ -4352,7 +4359,8 @@ const AYUDA=[
  {t:"Adentro de un post-it",it:[
   [{chip:"+"},"El + de la barra de la izquierda (o doble clic en el fondo): sumás post-its, notas, texto, links, vínculos, listas de tareas, pilas, imágenes, calendarios y escaletas."],
   [{chip:"Escaleta"},"Lista de escenas, con bifurcaciones para probar caminos distintos."],
-  [{chip:"Aa"},"Tocá un post-it, una nota o un texto y aparece «Aa»: le cambiás la tipografía, el tamaño, la negrita, la itálica y el color a todo ese bloque."],
+  [{chip:"Aa"},"Tocá un post-it, una nota o un texto y arriba aparecen las opciones de letra: tipografía, tamaño, negrita, itálica y color de todo ese bloque."],
+  [{chip:"Nota"},"La nota se estira para cualquier lado: con la manija del costado la hacés más ancha, con la de abajo más alta y con la de la esquina las dos cosas."],
   ["Imágenes","Pegalas con "+CMD+"+V o arrastralas desde la compu. Tocá una y se ve en grande, en pantalla completa; tocá afuera o «Cerrar» para volver."],
   [{chip:"Recortar"},"Con la imagen en grande, tocá «Recortar»: arrastrás los bordes o las esquinas, movés el recuadro y confirmás. Anda en la plancha, adentro de los post-its y en el diario. Un GIF animado queda quieto al recortarlo."],
   [{chip:"•••"},"Las opciones de la idea: categoría, estado (Semilla, En desarrollo, En marcha, Descartada), Exportar, Compartir, la versión texto (la A) y «Cómo se usa?». Para despegar un post-it, hacelo desde la plancha: con la × de su esquina, o elegilo y tocá «Borrar»."],
@@ -4520,6 +4528,11 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:146,f:"5 de diciembre",it:[
+  ["*Si le pasás un post-it a alguien y lo abre en el celu*, ahora le aparece ese post-it, entero y encuadrado. Antes se le abría la app del celu y no veía nada de lo que le compartiste.",null,1],
+  ["*Las notas blancas se estiran para cualquier lado.* Con la manija del costado la hacés más ancha, con la de abajo más alta y con la de la esquina las dos cosas. Ya no tienen que ser cuadradas.",null,1],
+  ["Cuando escribís un texto, una nota o un post-it, las opciones de letra (tipografía, tamaño, negrita, color) aparecen arriba de una, sin tener que tocar «Aa».",null,2],
+  ["Si pegás un link compartido en una pestaña donde ya tenías la web abierta, ahora carga bien lo compartido en vez de quedarse con lo de antes.",null,3]]},
  {n:145,f:"4 de diciembre",it:[
   ["En el celu, la barra de abajo vuelve a verse entera y sin franja vacía debajo.",null,3]]},
  {n:144,f:"4 de diciembre",it:[
@@ -5178,7 +5191,7 @@ function obsImg(im){if(!("IntersectionObserver" in window)){cargarImg(im,im.data
 function pintarBloquesPag(p){p.capa.replaceChildren(...p.e.bloques.filter(b=>TIPOS_FEED.includes(b.t)).map(b=>nodoBloqueDia(p,b)))}
 function nodoBloqueDia(p,b){
   const n=el("div","dblq dblq-"+b.t);n._b=b;const w=b.t==="post"?190:b.t==="img"?Math.min(b.w||300,380):b.t==="link"?240:Math.min(b.w||(b.t==="tx"?320:240),460);
-  n.style.width=w+"px";n._w0=w+"px";n.style.top=(b.y||0)+"px";n.style.setProperty("--r",giro(b.id)*(b.t==="post"?1:.5)+"deg");if(b.t==="txt")n.style.minHeight=w+"px";
+  n.style.width=w+"px";n._w0=w+"px";n.style.top=(b.y||0)+"px";n.style.setProperty("--r",giro(b.id)*(b.t==="post"?1:.5)+"deg");if(b.t==="txt")n.style.minHeight=(b.h||w)+"px";
   const g=el("div","dblq-grip");g.title="Arrastrá para mover";n.append(g);
   if(b.t==="post"||b.t==="txt"||b.t==="tx"){if(b.t==="post")n.style.setProperty("--c",b.c||PALETA[1]);const t=el("textarea");t.spellcheck=false;t.rows=b.t==="post"?4:2;t.value=b.v||"";t.placeholder=b.t==="tx"?"Escribí…":"";
     t.oninput=()=>{b.v=t.value;autosize(t);ajustarPagina(p);guardarDiaFeed(p)};t.onblur=()=>guardarDiaYaFeed(p);n.append(t);requestAnimationFrame(()=>{estiloTexto(t,b);autosize(t)})}
@@ -7962,6 +7975,6 @@ if(window.__demo){(function(){
 })();
 </script>
 <script src="dictado.js?v=1"></script>
-<script src="celu.js?v=17"></script>
+<script src="celu.js?v=18"></script>
 </body>
 </html>
