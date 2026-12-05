@@ -916,6 +916,9 @@ body.en-diario .dia-herr{display:flex}
 .panel .meta{color:var(--muted)}
 .opciones{display:flex;flex-wrap:wrap;gap:6px}
 .libre{display:flex;gap:8px}
+.vivo-modo{display:flex;gap:4px;background:rgba(43,37,32,.08);border-radius:999px;padding:3px;width:max-content;margin:2px 0 10px}
+.vivo-modo button{border:0;background:transparent;border-radius:999px;padding:6px 14px;font:600 .85rem var(--ui);color:var(--ink);cursor:pointer}
+.vivo-modo button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .libre input{flex:1;min-width:0}
 .salida{white-space:pre-wrap;font:500 1rem/1.45 var(--hand);background:rgba(43,37,32,.06);border-radius:8px;padding:12px;min-height:56px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 .panel .acc{flex-wrap:wrap}
@@ -2368,6 +2371,7 @@ window.claude={use:async n=>{if(INVITADO&&n==="db"){if(!listo)listo=conectar();r
   </div>
   <div class="panel ancho" id="panel-vivo" hidden>
     <div class="meta"><span>Compartir este post-it</span><button type="button" class="cerrar" id="cerrar-vivo" aria-label="Cerrar">×</button></div>
+    <div class="vivo-modo" id="vivo-modo"><button type="button" data-m="e" aria-pressed="true">Para editar</button><button type="button" data-m="l" aria-pressed="false">Para leer</button></div>
     <p class="nota-panel" id="vivo-txt">Pasale este link a quien quieras: entra directo a este post-it (sin ver el resto de tu plancha) y lo editan juntos, con las fotos, las listas y los post-its de adentro. Si tiene cuenta, lo puede guardar en su plancha. Si están los dos adentro a la vez, ven el cursor del otro.</p>
     <div class="libre"><input type="text" id="vivo-link" readonly aria-label="Link del post-it compartido"><button type="button" class="btn oscuro" id="vivo-copiar">Copiar</button></div>
     <div class="acc" style="justify-content:space-between"><span class="nota-panel" id="vivo-gente"></span><button type="button" class="btn" id="vivo-dejar">Dejar de compartir</button></div>
@@ -4290,7 +4294,20 @@ async function enlazarVivo(t,doc){const id=doc.vivo;if(!id)return;if(!vivoAct||v
     S.vincular(tt,{capa:tt.parentElement,onTexto:(v,cambio)=>{if(!abierto||abierto.doc.vivo!==id)return;autosize(tt);if(cambio&&abierto.doc.texto!==v){abierto.doc.texto=v;guardarLuego("texto",()=>abierto.doc.texto)}pintarHilos()}})}
   catch(e){console.error(e);toast(String(e.message).includes("no existe")?"Este post-it ya no está compartido.":"No se pudo conectar con el post-it compartido. Revisá la conexión.")}}
 function cerrarVivo(){if(vivoAct&&!window.__invitado){vivoAct.cerrar();vivoAct=null;genteVivo=[]}pintarMouses([])}
-function abrirPanelVivo(){if(!abierto)return;$("vivo-link").value=URL_VIVO+"#vivo="+abierto.doc.vivo;$("panel-vivo").hidden=false;$("panel-mas").hidden=true}
+/* dos links: para editar (el de siempre) y para leer (una copia que se actualiza sola pero no se puede tocar, como en el guion) */
+let modoLinkVivo="e";
+const TXT_VIVO={e:"Pasale este link a quien quieras: entra directo a este post-it (sin ver el resto de tu plancha) y lo editan juntos, con las fotos, las listas y los post-its de adentro. Si tiene cuenta, lo puede guardar en su plancha. Si están los dos adentro a la vez, ven el cursor del otro.",
+  l:"Con este link lo miran en vivo (todo lo que cambiás les aparece al toque), pero no pueden tocar nada. Pueden moverse, hacer zoom y entrar a los post-its de adentro."};
+async function linkLecturaVivo(){const d=abierto.doc;if(d.vivoL&&d.vivoLde===d.vivo)return d.vivoL;const id=d.vivo,L=await (await modVivo()).asegurarLectura(id);
+  if(abierto&&abierto.doc.vivo===id){abierto.doc.vivoL=L;abierto.doc.vivoLde=id;guardarHoja("vivoL",L);guardarHoja("vivoLde",id)}return L}
+async function abrirPanelVivo(){if(!abierto)return;const id=abierto.doc.vivo,m=modoLinkVivo,i=$("vivo-link"),c=$("vivo-copiar");
+  $("vivo-modo").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===m)));$("vivo-txt").textContent=TXT_VIVO[m];
+  $("panel-vivo").hidden=false;$("panel-mas").hidden=true;
+  if(m==="e"){i.value=URL_VIVO+"#vivo="+id;c.disabled=false;return}
+  i.value="Armando el link para leer…";c.disabled=true;
+  try{const L=await linkLecturaVivo();if(!abierto||abierto.doc.vivo!==id||modoLinkVivo!=="l")return;i.value=URL_VIVO+"#vivo="+L+"&ver";c.disabled=false}
+  catch(e){console.error(e);if(modoLinkVivo==="l")i.value="No se pudo armar el link. Probá de nuevo."}}
+$("vivo-modo").onclick=e=>{const b=e.target.closest("button[data-m]");if(!b||b.dataset.m===modoLinkVivo)return;modoLinkVivo=b.dataset.m;abrirPanelVivo()};
 $("h-vivo").onclick=async()=>{if(!abierto||abierto.k!=="ideas")return;const d=abierto.doc;
   if(d.vivo){abrirPanelVivo();return}
   const b=$("h-vivo");b.disabled=true;b.textContent="Creando…";
@@ -4301,7 +4318,7 @@ $("cerrar-vivo").onclick=()=>{$("panel-vivo").hidden=true};
 $("vivo-copiar").onclick=async()=>{try{await navigator.clipboard.writeText($("vivo-link").value);toast("Link copiado.")}catch(_){$("vivo-link").select();toast("Copialo a mano: ya está marcado.")}};
 {let seguro=false,tm;$("vivo-dejar").onclick=()=>{const b=$("vivo-dejar");if(!abierto)return;
   if(!seguro){seguro=true;b.textContent="¿Seguro? Tocá de nuevo";clearTimeout(tm);tm=setTimeout(()=>{seguro=false;b.textContent="Dejar de compartir"},3500);return}
-  seguro=false;b.textContent="Dejar de compartir";cerrarVivo();abierto.doc.vivo="";guardarHoja("vivo","");$("panel-vivo").hidden=true;$("h-vivo").setAttribute("aria-pressed","false");chipVivo();
+  seguro=false;b.textContent="Dejar de compartir";cerrarVivo();abierto.doc.vivo="";guardarHoja("vivo","");if(abierto.doc.vivoL){abierto.doc.vivoL="";guardarHoja("vivoL","")}$("panel-vivo").hidden=true;$("h-vivo").setAttribute("aria-pressed","false");chipVivo();
   const n=nodosNota.get("ideas:"+abierto.id);if(n)n._firma=null;toast("Ya no está compartido. El link deja de andar.")}}
 /* invitado: entra directo al post-it compartido y no puede salir a ninguna plancha */
 let invitadoAbierto=false;
@@ -4367,7 +4384,8 @@ const AYUDA=[
   [{chip:"◧"},"Arriba, al lado del •••: el post-it en el que estás queda fijo a la izquierda y a la derecha se abre la plancha general (en la compu). En la derecha te movés libre: entrás a otros post-its, volvés, abrís pilas, y el de la izquierda no se toca. Lo que copiás de un lado lo pegás en el otro. La rayita del medio se arrastra. Tocalo de nuevo para volver a pantalla completa."],
   [{chip:"+ Foto"},"Pasá el mouse por el post-it grande de adentro y arriba a la derecha aparece «+ Foto»: le ponés una foto al post-it mismo (también la podés arrastrar encima o pegarla con el cursor en el título). Esa foto es la que se ve cuando lo vinculás en otro lado y en el guion. Con la × la sacás."],
   [{chip:"Exportar"},"Copia el texto o lo descarga como .txt para seguir en Docs o Word."],
-  [{chip:"Compartir"},"Te da un link directo a esa nota, que abre solo en tus dispositivos."],
+  [{chip:"Compartir"},"Un link a este post-it para pasarle a quien quieras. Elegís «Para editar» (lo tocan con vos, en vivo) o «Para leer» (lo miran en vivo, sin poder cambiar nada)."],
+  [{chip:"Mi link"},"Te da un link directo a esa nota, que abre solo en tus dispositivos."],
   [{h:'<span class="ay-chip" style="background:#1f9d6b;color:#fff">● Compartir</span>'},"Para trabajar un post-it con otra gente. Mirá la pestaña «Compartir»."],
   [{chip:"Vínculo"},"Pone adentro un post-it o una frase que vive en otro lado. Está explicado bien en la pestaña «Vínculos»."],
   [{chip:"Post-it nuevo"},"En el «+»: creás un post-it de verdad, de la categoría que elijas, desde adentro de este. Queda en la plancha (o en la pila de esa categoría) y acá adentro como vínculo."],
@@ -4528,6 +4546,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:147,f:"5 de diciembre",it:[
+  ["*Ahora podés compartir un post-it solo para que lo miren.* En «Compartir» elegís: «Para editar» (lo tocan con vos, como siempre) o «Para leer» (lo ven en vivo, todo lo que cambiás les aparece al toque, pero no pueden tocar nada). Igual que con el guion.",null,1]]},
  {n:146,f:"5 de diciembre",it:[
   ["*Si le pasás un post-it a alguien y lo abre en el celu*, ahora le aparece ese post-it, entero y encuadrado. Antes se le abría la app del celu y no veía nada de lo que le compartiste.",null,1],
   ["*Las notas blancas se estiran para cualquier lado.* Con la manija del costado la hacés más ancha, con la de abajo más alta y con la de la esquina las dos cosas. Ya no tienen que ser cuadradas.",null,1],
