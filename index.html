@@ -4641,6 +4641,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:154,f:"6 de diciembre",it:[
+  ["En el muestrario, el recuadro amarillo se va cuando entrás a otro lado (una pila, el diario, el guion…) y vuelve cuando volvés.",null,3]]},
  {n:153,f:"6 de diciembre",it:[
   ["En el muestrario, el cartel amarillo de abajo pasó a la lista de la derecha, con su botón «Salir».",null,3]]},
  {n:152,f:"6 de diciembre",it:[
@@ -8071,7 +8073,9 @@ if(window.__demo){(function(){
     /* la plancha se desliza hasta la cosa, sin saltos */
     let animLz=0;function suave(lz,box){const a={s:lz.s,tx:lz.tx,ty:lz.ty};lz.encuadrar(box);const b={s:lz.s,tx:lz.tx,ty:lz.ty};Object.assign(lz,a);lz.apply();const t0=performance.now(),D=650,id=++animLz;
       const paso=now=>{if(id!==animLz)return;let k=Math.min(1,(now-t0)/D);k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;lz.s=a.s+(b.s-a.s)*k;lz.tx=a.tx+(b.tx-a.tx)*k;lz.ty=a.ty+(b.ty-a.ty)*k;lz.apply();if(k<1)requestAnimationFrame(paso)};requestAnimationFrame(paso)}
-    function marcar(){if(actual<0||anillo.hidden)return;const f=F[actual],enLugar=f[2]==="hoja"?!!(abierto&&abierto.id===M11):(!abierto&&(f[2]!=="barra"||barraAb()));const ns=enLugar?lista(f).filter(vis):[];if(!ns.length){anillo.style.opacity=0;return}anillo.style.opacity=1;const rs=ns.map(n=>n.getBoundingClientRect()),p=8;
+    function marcar(){if(actual<0||anillo.hidden)return;const f=F[actual],enLugar=f[2]==="hoja"?!!(abierto&&abierto.id===M11):(!abierto&&(f[2]!=="barra"||barraAb()));const aLaVista=n=>{if(!vis(n))return false;const r=n.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(r.height/2,24));return !!e&&(e===n||n.contains(e)||e.contains(n))};
+      /* si algo la tapa (otra pantalla, una pila abierta, el diario, el guion…), el recuadro se va */
+      const ns=enLugar&&!(typeof enDiario!=="undefined"&&enDiario)&&(f[2]==="hoja"||vista==="ideas")?lista(f).filter(aLaVista):[];if(!ns.length){anillo.style.opacity=0;return}anillo.style.opacity=1;const rs=ns.map(n=>n.getBoundingClientRect()),p=8;
       const l=Math.min(...rs.map(r=>r.left))-p,t=Math.min(...rs.map(r=>r.top))-p,R=Math.max(...rs.map(r=>r.right))+p,B=Math.max(...rs.map(r=>r.bottom))+p;Object.assign(anillo.style,{left:l+"px",top:t+"px",width:(R-l)+"px",height:(B-t)+"px"})}
     let tapa=new Map(),nTapa=0;
     (function cuadro(){marcar();const revisar=(nTapa++%15)===0;for(const [b,f] of chips){const t=lista(f)[0];if(!t||document.body.classList.contains("sin-ui")){b.hidden=true;continue}const r=t.getBoundingClientRect();
