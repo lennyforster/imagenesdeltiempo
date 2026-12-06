@@ -1279,8 +1279,29 @@ body.barra-abierta .barra-extra.h-extra:not(.abierta){display:none}
 .rc-pts{display:flex;gap:3px;margin-top:12px;flex-wrap:wrap}.rc-pts span{width:6px;height:6px;border-radius:50%;background:rgba(43,37,32,.15)}.rc-pts span.ya{background:rgba(43,37,32,.45)}.rc-pts span.on{background:var(--ink);width:16px;border-radius:3px}
 .rc-tira{position:fixed;z-index:1003;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#ffe76a;color:var(--ink);font:500 13px var(--ui);padding:6px 6px 6px 14px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.35);white-space:nowrap}
 .rc-tira.mu{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);max-width:calc(100vw - 24px)}
-.mu-ch{position:fixed;z-index:1004;min-width:20px;height:20px;padding:0 5px;border-radius:999px;border:2px solid var(--ink);background:#ffe76a;color:var(--ink);font:700 11px/16px var(--ui);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.mu-ch{position:fixed;z-index:1002;min-width:20px;height:20px;padding:0 5px;border-radius:999px;border:2px solid var(--ink);background:#ffe76a;color:var(--ink);font:700 11px/16px var(--ui);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .mu-ch[hidden]{display:none}
+.mu-ch.on{animation:mu-lat 1s ease-in-out infinite}
+@keyframes mu-lat{50%{transform:scale(1.3)}}
+.mu-anillo{position:fixed;z-index:1001;border:3px solid #ffe76a;border-radius:14px;box-shadow:0 0 0 4000px rgba(0,0,0,.28),0 0 18px rgba(255,231,106,.8);pointer-events:none;transition:all .25s ease}
+.mu-anillo[hidden]{display:none}
+.mu-pan{position:fixed;z-index:1004;right:12px;top:70px;width:270px;max-height:calc(100vh - 170px);display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border-radius:16px;box-shadow:0 14px 34px -8px rgba(0,0,0,.55);font:400 13px/1.35 var(--ui);overflow:hidden}
+.mu-cab{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px}
+.mu-pleg{border:0;background:rgba(43,37,32,.08);border-radius:8px;width:26px;height:24px;cursor:pointer;font:600 13px var(--ui);color:var(--ink)}
+.mu-guia{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 12px 10px;border-bottom:1px solid rgba(43,37,32,.12)}
+.mu-guia button{border:0;border-radius:999px;background:rgba(43,37,32,.08);color:var(--ink);font:600 12px var(--ui);padding:6px 10px;cursor:pointer}
+.mu-guia .mu-go{background:var(--ink);color:var(--paper)}
+.mu-pan:not(.guiando) .mu-guia>:not(:first-child){display:none}.mu-pan.guiando .mu-guia>:first-child{display:none}
+.mu-cuenta{flex:1;white-space:nowrap;text-align:center;font:600 11px var(--ui);opacity:.6}
+.mu-lista{list-style:none;margin:0;padding:6px 6px 10px;overflow-y:auto}
+.mu-lista button{display:flex;gap:8px;width:100%;text-align:left;border:0;background:none;padding:5px 6px;border-radius:8px;cursor:pointer;font:inherit;color:inherit}
+.mu-lista button:hover{background:rgba(43,37,32,.06)}
+.mu-n{min-width:20px;height:20px;border-radius:999px;background:#ffe76a;font:700 11px/20px var(--ui);text-align:center;flex:none}
+.mu-d{display:none;margin:0 6px 6px 34px;opacity:.75}
+.mu-lista li.on>button{background:rgba(255,231,106,.45)}.mu-lista li.on .mu-d{display:block}
+.mu-lista li.ya .mu-t{text-decoration:line-through;opacity:.5}.mu-lista li.ya .mu-n{background:#cfe9c9}
+.mu-pan.plegado{width:auto}.mu-pan.plegado .mu-guia,.mu-pan.plegado .mu-lista{display:none}
+@media (max-width:700px){.mu-pan{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 130px);right:8px;left:8px;width:auto;max-height:38vh}}
 .mu-bub{position:fixed;z-index:1005;width:280px;background:var(--paper);color:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 14px 34px -8px rgba(0,0,0,.55);font:400 13px/1.4 var(--ui)}
 .mu-bub b{font-weight:700}.mu-bub p{margin:4px 0 0}
 .rc-tira.oculta{opacity:0;pointer-events:none}.rc-tira{transition:opacity .2s}
@@ -2465,24 +2486,24 @@ window.claude={use:async n=>{if(INVITADO&&n==="db"){if(!listo)listo=conectar();r
     const I=(n,o)=>{SEED["ideas/"+ID(n)]={creado:hoy-864e5*(40-n),numero:n,bloques:[],...o}};
     SEED["config/categorias"]={lista:[{id:"corto",nombre:"Corto",color:"#ffe76a"},{id:"largo",nombre:"Largo",color:"#ffb3cf"},{id:"obra",nombre:"Obra",color:"#ffc36b"},{id:"serie",nombre:"Serie",color:"#a9e6b8"},{id:"negocio",nombre:"Negocio",color:"#a8d8ff"},{id:"otro",nombre:"Otro",color:"#fff4a8"}]};
     /* la plancha principal */
-    I(1,{texto:"1 · POST-IT\nCada idea es un post-it. Tocalo (o doble clic) para abrirlo. Lo movés arrastrando.",tipo:"corto",x:0,y:0});
-    I(2,{texto:"2 · CATEGORÍA\nEl color dice qué es: corto, largo, obra, serie… Pasá por arriba, tocá el lápiz ✎ y la cambiás.",tipo:"largo",x:320,y:0});
-    I(3,{texto:"3 · ESTADO\nSemilla, en desarrollo, en marcha o descartada. Este está «en desarrollo».",tipo:"obra",estado:"desarrollo",x:640,y:0});
-    I(4,{texto:"4 · FLECHA\nCon «↗» de la barra de la izquierda unís dos post-its. Esta va al 3.",tipo:"serie",x:960,y:0});
+    I(1,{texto:"POST-IT\nCada idea es un post-it. Tocalo (o doble clic) para abrirlo. Lo movés arrastrando.",tipo:"corto",x:0,y:0});
+    I(2,{texto:"CATEGORÍA\nEl color dice qué es: corto, largo, obra, serie… Pasá por arriba, tocá el lápiz ✎ y la cambiás.",tipo:"largo",x:320,y:0});
+    I(3,{texto:"ESTADO\nSemilla, en desarrollo, en marcha o descartada. Este está «en desarrollo».",tipo:"obra",estado:"desarrollo",x:640,y:0});
+    I(4,{texto:"FLECHA\nCon «↗» de la barra de la izquierda unís dos post-its. Esta va al 3.",tipo:"serie",x:960,y:0});
     SEED["flechas/fl1"]={tablero:"ideas",a:ID(4),b:ID(3),creado:hoy};
-    SEED["pilas/pi1"]={tablero:"ideas",x:0,y:340,titulo:"5 · PILA",creado:hoy};
-    I(5,{texto:"5 · PILA\nVarios post-its apilados, como una carpeta. Arrastrás uno arriba de otro y se arma. Tocala para ver lo que tiene.",tipo:"otro",pila:"pi1",pilaT:1,x:0,y:340});
-    I(6,{texto:"6 · VÍNCULO\nEste post-it vive en la pila 5, pero su vínculo está suelto en la plancha. Doble clic en el fondo → «Vínculo».",tipo:"negocio",pila:"pi1",pilaT:2,x:0,y:340});
+    SEED["pilas/pi1"]={tablero:"ideas",x:0,y:340,titulo:"PILA",creado:hoy};
+    I(5,{texto:"PILA\nVarios post-its apilados, como una carpeta. Arrastrás uno arriba de otro y se arma. Tocala para ver lo que tiene.",tipo:"otro",pila:"pi1",pilaT:1,x:0,y:340});
+    I(6,{texto:"VÍNCULO\nEste post-it vive en la pila 5, pero su vínculo está suelto en la plancha. Doble clic en el fondo → «Vínculo».",tipo:"negocio",pila:"pi1",pilaT:2,x:0,y:340});
     I(7,{texto:"Otro post-it de la pila",tipo:"corto",pila:"pi1",pilaT:3,x:0,y:340});
     SEED["deco/de1"]={tablero:"ideas",t:"ref",ref:ID(6),x:330,y:350,w:240,creado:hoy};
-    SEED["deco/de2"]={tablero:"ideas",t:"link",url:"https://es.wikipedia.org/wiki/Cine",titulo:"7 · LINK — pegás una dirección (Ctrl+V) y trae el título y la foto",x:640,y:340,w:260,arriba:true,r:-1,meta:1,creado:hoy};
-    SEED["deco/de3"]={tablero:"ideas",t:"links",titulo:"8 · LISTA DE LINKS — pegás varios juntos",items:[{id:"l1",url:"https://es.wikipedia.org/wiki/Cine",titulo:"Cine",meta:1},{id:"l2",url:"https://es.wikipedia.org/wiki/Guion_cinematogr%C3%A1fico",titulo:"Guion cinematográfico",meta:1}],x:960,y:340,w:320,arriba:true,r:0,creado:hoy};
-    SEED["tareas/ta1"]={titulo:"9 · LISTA DE TAREAS",tablero:"ideas",enPlancha:true,creado:hoy,x:0,y:720,w:300,lista:[{id:"t1",v:"Las tachás tocando el cuadradito",hecho:hoy},{id:"t2",v:"Le podés poner precio y suma sola",hecho:null,precio:15000},{id:"t3",v:"Un renglón puede apuntar a un post-it",hecho:null,p:ID(11)}]};
-    I(10,{texto:"10 · LÁPIZ\nCon el lápiz de la barra de la izquierda dibujás arriba de la plancha (como este círculo).",tipo:"otro",x:380,y:740});
+    SEED["deco/de2"]={tablero:"ideas",t:"link",url:"https://es.wikipedia.org/wiki/Cine",titulo:"LINK — pegás una dirección (Ctrl+V) y trae el título y la foto",x:640,y:340,w:260,arriba:true,r:-1,meta:1,creado:hoy};
+    SEED["deco/de3"]={tablero:"ideas",t:"links",titulo:"LISTA DE LINKS — pegás varios juntos",items:[{id:"l1",url:"https://es.wikipedia.org/wiki/Cine",titulo:"Cine",meta:1},{id:"l2",url:"https://es.wikipedia.org/wiki/Guion_cinematogr%C3%A1fico",titulo:"Guion cinematográfico",meta:1}],x:960,y:340,w:320,arriba:true,r:0,creado:hoy};
+    SEED["tareas/ta1"]={titulo:"LISTA DE TAREAS",tablero:"ideas",enPlancha:true,creado:hoy,x:0,y:720,w:300,lista:[{id:"t1",v:"Las tachás tocando el cuadradito",hecho:hoy},{id:"t2",v:"Le podés poner precio y suma sola",hecho:null,precio:15000},{id:"t3",v:"Un renglón puede apuntar a un post-it",hecho:null,p:ID(11)}]};
+    I(10,{texto:"LÁPIZ\nCon el lápiz de la barra de la izquierda dibujás arriba de la plancha (como este círculo).",tipo:"otro",x:380,y:740});
     SEED["trazos/tr1"]={tablero:"ideas",c:"#e23b3b",g:4,pts:(()=>{const a=[];for(let k=0;k<=40;k++){const t=k/40*Math.PI*2;a.push(Math.round(500+190*Math.cos(t)),Math.round(830+150*Math.sin(t)))}return a})(),creado:hoy};
-    I(11,{texto:"11 · POST-IT CON COSAS ADENTRO\nAbrilo: adentro está todo lo que le podés meter a una idea (del 14 al 30).",tipo:"largo",x:760,y:720});
+    I(11,{texto:"POST-IT CON COSAS ADENTRO\nAbrilo: adentro está todo lo que le podés meter a una idea (del 14 al 30).",tipo:"largo",x:760,y:720});
     /* adentro del 11 */
-    const B=[],L=(n,tit,txt,cx,cy)=>B.push({id:"lb"+n,t:"tx",v:n+" · "+tit+"\n"+txt,x:cx,y:cy,w:340,s:.8});
+    const B=[],L=(n,tit,txt,cx,cy)=>B.push({id:"lb"+n,t:"tx",v:tit+"\n"+txt,x:cx,y:cy,w:340,s:.8});
     const cel=(i,j)=>[520+i*420,-40+j*470];
     let [x,y]=cel(0,0);L(14,"POST-IT","Un papelito suelto. Tocalo: «Color» cambia el papel, «Aa» la letra, «Entrar ↗» lo convierte en una idea con cosas adentro.",x,y);B.push({id:"p12",t:"post",v:"Una casa que nunca tiene la luz prendida",c:"#ffe76a",x:x+20,y:y+150});
     [x,y]=cel(1,0);L(15,"NOTA","Papel blanco para escribir largo. La estirás para cualquier lado con las manijas.",x,y);B.push({id:"n13",t:"txt",v:"Acá va un texto largo, con todo lo que se te ocurra sobre la escena.",x,y:y+150,w:300,h:220});
@@ -2507,9 +2528,9 @@ window.claude={use:async n=>{if(INVITADO&&n==="db"){if(!listo)listo=conectar();r
     SEED["ideas/"+ID(11)].trazos=[{id:"tz1",c:"#ffe76a",g:5,pts:[lx+20,ly+200,lx+80,ly+170,lx+140,ly+230,lx+200,ly+180,lx+260,ly+240,lx+320,ly+190]}];
     SEED["guiones/gu1"]={titulo:"La casa de enfrente",postit:ID(11),creado:hoy,editado:hoy,portada:{},opciones:{},bloques:[{id:"g1",t:"escena",h:"INT. DEPARTAMENTO - NOCHE"},{id:"g2",t:"accion",h:"MARTÍN (30) mira por la ventana la casa de enfrente. Todo apagado."},{id:"g3",t:"personaje",h:"MARTÍN"},{id:"g4",t:"dialogo",h:"Otra vez nada."}]};
     /* frases y diario */
-    SEED["frases/"+ID(30)]={texto:"12 · FRASE: citas o cosas que leíste y no querés perder. Viven en su sección (arriba, la flechita al lado de «Diario» → Frases). Esto es un vínculo a una.",autor:"Lenny",creado:hoy,numero:1,x:0,y:0};
+    SEED["frases/"+ID(30)]={texto:"FRASE: citas o cosas que leíste y no querés perder. Viven en su sección (arriba, la flechita al lado de «Diario» → Frases). Esto es un vínculo a una.",autor:"Lenny",creado:hoy,numero:1,x:0,y:0};
     SEED["deco/de4"]={tablero:"ideas",t:"ref",ref:ID(30),k:"frases",x:1300,y:0,w:260,creado:hoy};
-    I(13,{texto:"13 · DIARIO\nArriba, «Diario»: una página por día. Escribís directo y cada renglón queda con su hora. Lo que tachás en las listas se anota solo ahí.",tipo:"negocio",x:1300,y:340});
+    I(13,{texto:"DIARIO\nArriba, «Diario»: una página por día. Escribís directo y cada renglón queda con su hora. Lo que tachás en las listas se anota solo ahí.",tipo:"negocio",x:1300,y:340});
     SEED["diario/"+HOY]={fecha:HOY,creado:hoy,texto:"Esto es el Diario: arriba, «Diario». Cada día tiene su hoja; escribís y queda la hora.",tramos:[{id:"d1",h:"10:00",texto:"Esto es el Diario: arriba, «Diario». Cada día tiene su hoja; escribís y queda la hora.",rico:""}],bloques:[],rico:""};
   }
   const docs=new Map(GV?[]:Object.entries(JSON.parse(JSON.stringify(SEED))));window.__docs=docs;
@@ -2519,7 +2540,12 @@ window.claude={use:async n=>{if(INVITADO&&n==="db"){if(!listo)listo=conectar();r
     const ds=arr.map(o=>({id:o.id,exists:true,data:()=>JSON.parse(JSON.stringify(o._d)),metadata:{hasPendingWrites:false}}));return {docs:ds,size:ds.length,empty:!ds.length,docChanges:()=>[],metadata:{}}}
   function snapDoc(k){const v=docs.get(k);return {id:k.slice(k.lastIndexOf("/")+1),exists:v!==undefined,data:()=>v===undefined?undefined:JSON.parse(JSON.stringify(v)),metadata:{}}}
   function avisar(k){setTimeout(()=>{for(const l of colL.get(colDe(k))||[])l.next(snapCol(colDe(k),l.orden));for(const l of docL.get(k)||[])l(snapDoc(k))},5)}
-  function cambiar(k,v){if(v===null)docs.delete(k);else docs.set(k,v);avisar(k);return Promise.resolve()}
+  /* deshacer/rehacer también en la plancha de prueba (los cambios seguidos cuentan como uno) */
+  const hist={atras:[],adelante:[]};let grupo=null,tGrupo=null,grabando=true;const cl=v=>v===undefined||v===null?null:JSON.parse(JSON.stringify(v));
+  function registrar(k,v){if(!grabando||k.startsWith("guiones/"))return;if(!grupo){grupo=new Map();hist.atras.push(grupo);hist.adelante.length=0;if(hist.atras.length>200)hist.atras.shift()}
+    if(!grupo.has(k))grupo.set(k,{antes:cl(docs.get(k))});grupo.get(k).despues=cl(v);clearTimeout(tGrupo);tGrupo=setTimeout(()=>{grupo=null},700)}
+  function aplicar(g,c){grabando=false;try{for(const [k,e] of g){const v=cl(e[c]);if(v===null)docs.delete(k);else docs.set(k,v);avisar(k)}}finally{grabando=true}}
+  function cambiar(k,v){registrar(k,v);if(v===null)docs.delete(k);else docs.set(k,v);avisar(k);return Promise.resolve()}
   const rid=()=>Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,12);
   function docRef(k){return {id:k.slice(k.lastIndexOf("/")+1),path:k,get:async()=>snapDoc(k),set:d=>cambiar(k,JSON.parse(JSON.stringify(d))),
     update:d=>{const c=docs.get(k);if(c===undefined)return Promise.reject({code:"not-found"});return cambiar(k,{...c,...JSON.parse(JSON.stringify(d))})},delete:()=>cambiar(k,null),
@@ -2529,7 +2555,7 @@ window.claude={use:async n=>{if(INVITADO&&n==="db"){if(!listo)listo=conectar();r
   function colRef(col){return {...query(col,null),path:col,doc:id=>docRef(col+"/"+(id||rid())),add:async d=>{const r=docRef(col+"/"+rid());await r.set(d);return r}}}
   const db={doc:docRef,collection:colRef};
   window.claude={use:async n=>n==="db"?db:null};
-  window.deshacer=()=>false;window.rehacer=()=>false;window.revisarEntradas=()=>{};window.borrarEntrada=()=>{};window.abrirCuenta=()=>{};window.salirGH=()=>{location.hash="";location.reload()};
+  window.deshacer=()=>{clearTimeout(tGrupo);grupo=null;const g=hist.atras.pop();if(!g)return false;aplicar(g,"antes");hist.adelante.push(g);return true};window.rehacer=()=>{clearTimeout(tGrupo);grupo=null;const g=hist.adelante.pop();if(!g)return false;aplicar(g,"despues");hist.atras.push(g);return true};window.revisarEntradas=()=>{};window.borrarEntrada=()=>{};window.abrirCuenta=()=>{};window.salirGH=()=>{location.hash="";location.reload()};
   window.cargarImg=(img,id)=>{img.src="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#cfc6b4"/></svg>')};
 })();
 </script>
@@ -4441,7 +4467,7 @@ const AYUDA=[
  {t:"Adentro de un post-it",it:[
   [{chip:"+"},"El + de la barra de la izquierda (o doble clic en el fondo): sumás post-its, notas, texto, links, vínculos, listas de tareas, pilas, imágenes, calendarios y escaletas."],
   [{chip:"Escaleta"},"Lista de escenas, con bifurcaciones para probar caminos distintos."],
-  [{chip:"Muestrario"},"Arriba de esta guía, «▦ Ver el muestrario»: una plancha de prueba con todas las funciones numeradas y explicadas. Lo que toques ahí no se guarda."],
+  [{chip:"Muestrario"},"Arriba de esta guía, «▦ Ver el muestrario»: una plancha de prueba con todas las funciones numeradas, una lista al costado y «Mostrame una por una», que te lleva por cada una y las va tachando. Lo que toques ahí no se guarda."],
   [{chip:"Aa"},"Tocá una nota o un texto y aparecen las opciones de letra: tipografía, tamaño, negrita, itálica y color. En los post-its de adentro están detrás de «Aa», y el color del papel, detrás de «Color»."],
   [{chip:"Nota"},"La nota se estira para cualquier lado: con la manija del costado la hacés más ancha, con la de abajo más alta y con la de la esquina las dos cosas."],
   ["Imágenes","Pegalas con "+CMD+"+V o arrastralas desde la compu. Tocá una y se ve en grande, en pantalla completa; tocá afuera o «Cerrar» para volver."],
@@ -4604,7 +4630,7 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
     cu.append(se,el("p","ay-pie","¿Algo no anda o se te ocurre una mejora? ¡Avisame!"));cu.scrollTop=0;return}
   for(const [k,txt] of sec.it){const li=el("li",k?null:"solo");if(k)li.append(claveAyuda(k));li.append(el("span",null,txt));ul.append(li)}
   for(const a of ul.querySelectorAll(".ay-atajo-link")){if(LINK_ATAJO){const l=el("a","ay-chip ay-btn","Bajar el atajo");l.href=LINK_ATAJO;l.target="_blank";l.rel="noopener";a.append(l)}else a.append(el("span","ay-chip","Pedíselo a Lenny"))}
-  se.append(ul);if(ayActiva===0){let mio=false;try{mio=localStorage.getItem("gh_repo")==="banco-de-ideas-datos"}catch(_){}if(mio){const r=el("a","ay-chip ay-btn ay-recorrido","▶ Hacer el recorrido guiado (prueba)");r.href="#recorrido";r.onclick=e=>{e.preventDefault();location.hash="recorrido";location.reload()};se.prepend(r)}
+  se.append(ul);if(ayActiva===0){
     const mu=el("a","ay-chip ay-btn ay-recorrido","▦ Ver el muestrario (todas las funciones)");mu.href="#muestra";mu.onclick=e=>{e.preventDefault();location.hash="muestra";location.reload()};se.prepend(mu)}
   cu.append(se,el("p","ay-pie","¿Algo no anda o se te ocurre una mejora? ¡Avisame!"));cu.scrollTop=0}
 /* ---------- Novedades ----------
@@ -4613,6 +4639,9 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:151,f:"6 de diciembre",it:[
+  ["*El muestrario ahora tiene una lista al costado* con todo lo que tiene la web, numerado. Tocás una y te lleva ahí. Y con «Mostrame una por una» te va mostrando cada cosa y la va tachando.",null,2],
+  ["En el muestrario ahora anda el Ctrl+Z (deshacer y rehacer), aunque no se guarde nada.",null,3]]},
  {n:150,f:"6 de diciembre",it:[
   ["En el muestrario ahora también están explicados los botones: Buscar, Mezclar, el orden de la plancha, el engranaje, el Calendario, esconder todo, mitad y mitad y más. Tienen un numerito amarillo: lo tocás y te dice qué hace. También suma la frase y el diario.",null,2]]},
  {n:149,f:"6 de diciembre",it:[
@@ -7880,7 +7909,7 @@ window.__gcal={abrir};
 if(window.__demo){(function(){
   const raiz=el("div","rc");raiz.innerHTML='<div class="rc-foco nada"></div><div class="rc-marca" hidden></div><div class="rc-bur" role="dialog" aria-live="polite"></div>';document.body.append(raiz);
   const foco=raiz.querySelector(".rc-foco"),marca=raiz.querySelector(".rc-marca"),bur=raiz.querySelector(".rc-bur");
-  const tira=el("div","rc-tira");if(window.__muestra)tira.classList.add("mu");tira.innerHTML=window.__muestra?'<b>Muestrario</b><span class="rc-largo">: cada número es una función. Abrí el 11 para ver lo que va adentro de una idea, y tocá los numeritos amarillos de los botones. No se guarda nada.</span>':'<span class="rc-largo">Estás en una </span><b>Plancha de prueba</b><span class="rc-largo">: probá lo que quieras, no se guarda nada.</span>';const sal=el("button",null,"Salir");sal.type="button";sal.onclick=salir;tira.append(sal);document.body.append(tira);
+  const tira=el("div","rc-tira");if(window.__muestra)tira.classList.add("mu");tira.innerHTML=window.__muestra?'<b>Muestrario</b><span class="rc-largo">: todo lo que tiene la web, numerado. Usá la lista de la derecha o «Mostrame una por una». No se guarda nada.</span>':'<span class="rc-largo">Estás en una </span><b>Plancha de prueba</b><span class="rc-largo">: probá lo que quieras, no se guarda nada.</span>';const sal=el("button",null,"Salir");sal.type="button";sal.onclick=salir;tira.append(sal);document.body.append(tira);
   function salir(){location.hash="";location.reload()}
   const vis=e=>{if(!e||!e.isConnected||e.closest("[hidden]"))return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=="hidden"};
   const nodo=t=>[...document.querySelectorAll("#capa-main .nota")].find(n=>n.querySelector(".txt")&&n.querySelector(".txt").textContent.trim().startsWith(t));
@@ -7958,26 +7987,86 @@ if(window.__demo){(function(){
     const mk=p.marca&&p.marca();if(mk){marca.hidden=false;marca.style.left=mk.x+"px";marca.style.top=mk.y+"px"}else marca.hidden=true;ubicar(r&&r.width?r:null)}
   function ir(k){paso=Math.max(0,Math.min(P.length-1,k));const p=P[paso];if(p.antes)p.antes();pintar();bur.classList.add("cambia");setTimeout(()=>bur.classList.remove("cambia"),250);tick()}
   if(window.__muestra){raiz.hidden=true;
-    /* chapitas numeradas sobre los botones de verdad: se tocan y explican qué hace cada uno */
-    const lat=m=>[...document.querySelectorAll('.lateral button[data-m="'+m+'"]')].find(vis),enHoja=()=>!!abierto;
-    const CH=[
-     [31,()=>!enHoja()&&$("tab-diario"),"Diario","Una página por día. Escribís directo, sin abrir nada, y cada renglón queda con su hora."],
-     [32,()=>!enHoja()&&$("tab-mas"),"La flechita","Acá están las Frases, tus Guiones y la Línea de tiempo de tus ideas."],
-     [33,()=>!enHoja()&&!document.body.classList.contains("barra-abierta")&&$("btn-menu"),"El •••","Tocalo: se abre una fila con Buscar, Mezclar, el orden de la plancha y el engranaje. Cada cosa tiene su numerito."],
-     [34,()=>!enHoja()&&$("buscar"),"Buscar en todo","Busca en las ideas, las frases, el diario y también adentro de los post-its."],
-     [35,()=>!enHoja()&&$("btn-tiempo"),"Línea de tiempo","Tus ideas ordenadas por cuándo las anotaste."],
-     [36,()=>!enHoja()&&$("mezclar"),"Mezclar","Junta dos ideas al azar para ver qué sale. Podés elegir qué entra en la mezcla. Para cuando estás trabado."],
-     [37,()=>!enHoja()&&$("vistaseg"),"N.º, Categoría y Grilla","Cómo se acomodan los post-its: por número, juntados por categoría, o en grilla prolija. Si los movés a mano, quedan donde los dejaste."],
-     [38,()=>!enHoja()&&$("btn-conf"),"El engranaje","Tu perfil (nombre y foto), Google Calendar adentro de la web, el fondo cuadriculado y «Cómo se usa», con todo explicado."],
-     [39,()=>!enHoja()&&$("btn-cal"),"Calendario","Todas las fechas juntas: las de los calendarios de tus ideas y, si lo conectás, tu Google Calendar."],
-     [40,()=>lat("ojo"),"Esconder todo","Deja solo la plancha, sin botones. Para volver, el ojito que queda apenas visible o la tecla Tab."],
-     [41,()=>lat("sel"),"Elegir varios","Elegís varias cosas a la vez (también con Shift + arrastrar). Con Ctrl+G las agrupás para que se muevan juntas."],
-     [42,()=>enHoja()&&$("h-mitad"),"Mitad y mitad","Pone la plancha general al lado del post-it. Arrastrás cosas de un lado al otro."],
-     [43,()=>enHoja()&&$("h-mas"),"El ••• del post-it","Compartir (para editar o para leer), Mi link, exportar y más."]];
-    const caja=el("div","mu-chs");document.body.append(caja);const bub=el("div","mu-bub");bub.hidden=true;document.body.append(bub);let abiertoCh=null;
-    const nodos=CH.map(([n,f,t,x])=>{const b=el("button","mu-ch",String(n));b.type="button";b.title=t;b.onclick=e=>{e.stopPropagation();if(abiertoCh===n){bub.hidden=true;abiertoCh=null;return}abiertoCh=n;bub.replaceChildren(el("b",null,n+" · "+t),el("p",null,x));bub.hidden=false;const r=b.getBoundingClientRect();bub.style.left=Math.max(10,Math.min(innerWidth-290,r.left-130))+"px";bub.style.top=(r.bottom+8+bub.offsetHeight>innerHeight?r.top-8-bub.offsetHeight:r.bottom+8)+"px"};caja.append(b);return [b,f]});
-    document.addEventListener("pointerdown",e=>{if(!bub.hidden&&!e.target.closest(".mu-bub,.mu-ch")){bub.hidden=true;abiertoCh=null}},true);
-    setInterval(()=>{for(const [b,f] of nodos){let t=null;try{t=f()}catch(_){}if(!t||!vis(t)||document.body.classList.contains("sin-ui")){b.hidden=true;if(abiertoCh===+b.textContent){bub.hidden=true;abiertoCh=null}continue}const r=t.getBoundingClientRect();b.hidden=false;b.style.left=Math.round(Math.min(innerWidth-30,r.right-10))+"px";b.style.top=Math.round(r.top-8)+"px"}},300);setTimeout(()=>{try{lzMain.encuadrar(lzMain.limites())}catch(_){}},1500)}else setTimeout(()=>{ir(0);tm=setInterval(tick,250)},1200);
+    /* ===== Muestrario: lista numerada al costado + «Mostrame una por una» (va de a una, la muestra y la tacha) ===== */
+    const lat=m=>[...document.querySelectorAll('.lateral button[data-m="'+m+'"]')].find(vis),enHoja=()=>!!abierto,barraAb=()=>document.body.classList.contains("barra-abierta");
+    const ID=n=>"demo"+String(n).padStart(16,"0"),M11=ID(11),nota=n=>nodosNota.get("ideas:"+ID(n)),deco=id=>nodosDeco.get(id),hb=(...ids)=>()=>ids.map(i=>nodoHoja(i)).filter(Boolean);
+    /* lugar: "main" (plancha, ••• cerrado), "barra" (plancha con ••• abierto), "hoja" (adentro del 11). el: lo que se marca. chip: si lleva numerito encima */
+    const F=[
+     [1,"Post-it","main",()=>nota(1),"Cada idea es un post-it. Tocalo para abrirlo; lo movés arrastrando.",1],
+     [2,"Categoría","main",()=>nota(2),"El color dice qué es. Se cambia con el lápiz ✎ que aparece al pasar por arriba.",1],
+     [3,"Estado","main",()=>nota(3),"Semilla, en desarrollo, en marcha o descartada.",1],
+     [4,"Flecha","main",()=>nota(4),"Con «↗» de la barra izquierda unís dos post-its.",1],
+     [5,"Pila","main",()=>nodosPila.get("pi1"),"Varios post-its apilados, como una carpeta. Tocala para ver lo que tiene.",1],
+     [6,"Vínculo","main",()=>deco("de1"),"Un post-it que vive en otro lado, traído acá sin moverlo.",1],
+     [7,"Link","main",()=>deco("de2"),"Pegás una dirección y trae el título y la foto.",1],
+     [8,"Lista de links","main",()=>deco("de3"),"Si pegás varios links juntos, quedan en una lista.",1],
+     [9,"Lista de tareas","main",()=>nodosTar.get("ta1"),"Las tachás, les ponés precio, un renglón puede apuntar a un post-it.",1],
+     [10,"Lápiz","main",()=>nota(10),"Dibujás arriba de la plancha con el lápiz de la barra izquierda.",1],
+     [11,"Post-it con cosas adentro","main",()=>nota(11),"Abrilo: adentro está todo lo que le podés meter a una idea (del 14 al 30).",1],
+     [12,"Frase","main",()=>deco("de4"),"Las frases viven en su sección; acá hay un vínculo a una.",1],
+     [13,"Diario","main",()=>nota(13),"Una página por día, con la hora de cada renglón.",1],
+     [14,"Post-it (adentro)","hoja",hb("lb14","p12"),"Papelito suelto. «Color», «Aa» y «Entrar ↗».",1],
+     [15,"Nota","hoja",hb("lb15","n13"),"Papel blanco que se estira para cualquier lado.",1],
+     [16,"Texto","hoja",hb("lb16","x14"),"Texto suelto, como un título. Le cambiás letra, tamaño y color.",1],
+     [17,"Imagen","hoja",hb("lb17","i15"),"Arrastrás o pegás una foto. La recortás y le dibujás arriba.",1],
+     [18,"Link","hoja",hb("lb18","k16"),"Doble clic para cambiarle el título.",1],
+     [19,"Lista de links","hoja",hb("lb19","k17"),"Arrastrás un link suelto adentro y se suma.",1],
+     [20,"Lista","hoja",hb("lb20","r18"),"Tareas de esta idea: tachás, ponés precios, ordenás por urgencia.",1],
+     [21,"Calendario","hoja",hb("lb21","c19"),"Las fechas de esta idea. Tocás un día y anotás.",1],
+     [22,"Escaleta","hoja",hb("lb22","e20"),"Las escenas en orden; las arrastrás para reordenar.",1],
+     [23,"Vínculo","hoja",hb("lb23","v21"),"Un post-it de otro lado, traído acá. Tocalo y lo abrís.",1],
+     [24,"Pila","hoja",hb("lb24","q22"),"Post-its apilados adentro de la idea.",1],
+     [25,"Flecha","hoja",hb("lb25","h23a","h23b"),"Unís dos cosas: «↗» y tocás una y después la otra.",1],
+     [26,"Lápiz","hoja",hb("lb26"),"Dibujás arriba de todo; tocás un trazo y lo borrás.",1],
+     [27,"Guion","hoja",hb("lb27"),"Abajo, «Guion»: formato profesional, PDF y Final Draft. Esta idea ya tiene uno.",1],
+     [28,"Compartir","hoja",hb("lb28"),"En el •••: link para editar juntos en vivo o solo para leer.",1],
+     [29,"Dictado","hoja",hb("lb29"),"El micrófono: hablás y lo escribe. «nota…», «lista…», «post-it…» arman eso.",1],
+     [30,"Agregar","hoja",hb("lb30"),"Doble clic en un lugar vacío (o el «+») y elegís qué poner.",1],
+     [31,"Diario (arriba)","main",()=>$("tab-diario"),"Una página por día. Escribís directo, sin abrir nada, y cada renglón queda con su hora.",1],
+     [32,"La flechita","main",()=>$("tab-mas"),"Acá están las Frases, tus Guiones y la Línea de tiempo de tus ideas.",1],
+     [33,"El •••","main",()=>$("btn-menu"),"Abre una fila con Buscar, Mezclar, el orden de la plancha y el engranaje.",1],
+     [34,"Buscar en todo","barra",()=>$("buscar"),"Busca en las ideas, las frases, el diario y también adentro de los post-its.",1],
+     [35,"Mezclar","barra",()=>$("mezclar"),"Junta dos ideas al azar para ver qué sale. Podés elegir qué entra en la mezcla. Para cuando estás trabado.",1],
+     [36,"N.º, Categoría y Grilla","barra",()=>$("vistaseg"),"Cómo se acomodan los post-its: por número, juntados por categoría o en grilla prolija.",1],
+     [37,"El engranaje","barra",()=>$("btn-conf"),"Tu perfil (nombre y foto), Google Calendar adentro de la web, el fondo cuadriculado y «Cómo se usa».",1],
+     [38,"Esconder todo","main",()=>lat("ojo"),"Deja solo la plancha, sin botones. Para volver, el ojito que queda apenas visible o la tecla Tab.",1],
+     [39,"Elegir varios","main",()=>lat("sel"),"Elegís varias cosas a la vez (también Shift + arrastrar). Con Ctrl+G las agrupás.",1],
+     [40,"Mitad y mitad","hoja",()=>$("h-mitad"),"Pone la plancha general al lado del post-it. Arrastrás cosas de un lado al otro.",1],
+     [41,"El ••• del post-it","hoja",()=>$("h-mas"),"Compartir (para editar o para leer), Mi link, exportar y más.",1]];
+    const lista=f=>{let r=null;try{r=f[3]()}catch(_){}return (Array.isArray(r)?r:[r]).filter(x=>x&&x.isConnected)};
+    /* numeritos amarillos sobre los botones */
+    const caja=el("div","mu-chs");document.body.append(caja);
+    const chips=F.filter(f=>f[5]).map(f=>{const b=el("button","mu-ch",String(f[0]));b.type="button";b.title=f[1];b.onclick=e=>{e.stopPropagation();ir(F.indexOf(f))};caja.append(b);return [b,f]});
+    /* el anillo que marca lo que se está mostrando */
+    const anillo=el("div","mu-anillo");anillo.hidden=true;document.body.append(anillo);
+    /* la lista del costado */
+    let actual=-1,vistos=new Set(),guiando=false;
+    const pan=el("aside","mu-pan");const cab=el("div","mu-cab");const tit=el("b",null,"Muestrario · "+F.length+" cosas");const plegar=el("button","mu-pleg","–");plegar.type="button";plegar.title="Achicar la lista";
+    plegar.onclick=()=>{pan.classList.toggle("plegado");plegar.textContent=pan.classList.contains("plegado")?"☰":"–"};cab.append(tit,plegar);
+    const guia=el("div","mu-guia");const bGo=el("button","mu-go","▶ Mostrame una por una");bGo.type="button";bGo.onclick=()=>{guiando=true;const k=F.findIndex((f,i)=>!vistos.has(i));ir(k<0?0:k)};
+    const bAnt=el("button",null,"←");bAnt.type="button";bAnt.title="Anterior";bAnt.onclick=()=>ir(Math.max(0,actual-1));
+    const bSig=el("button","mu-go","Siguiente →");bSig.type="button";bSig.onclick=()=>{if(actual>=0)vistos.add(actual);if(actual>=F.length-1){terminar();return}ir(actual+1)};
+    const bFin=el("button",null,"Terminar");bFin.type="button";bFin.onclick=terminar;const cuenta=el("span","mu-cuenta");guia.append(bGo,bAnt,cuenta,bSig,bFin);
+    const ul=el("ol","mu-lista");const lis=F.map((f,i)=>{const li=el("li");const b=el("button");b.type="button";b.append(el("span","mu-n",String(f[0])),el("span","mu-t",f[1]));const d=el("p","mu-d",f[4]);b.onclick=()=>ir(i);li.append(b,d);ul.append(li);return li});
+    pan.append(cab,guia,ul);document.body.append(pan);
+    function terminar(){guiando=false;if(actual>=0)vistos.add(actual);actual=-1;anillo.hidden=true;pintarPan();toast(vistos.size===F.length?"¡Viste todo! Ahora tocá lo que quieras: no se guarda nada.":"Listo. Seguís cuando quieras.")}
+    function pintarPan(){pan.classList.toggle("guiando",guiando);lis.forEach((li,i)=>{li.classList.toggle("ya",vistos.has(i));li.classList.toggle("on",i===actual)});cuenta.textContent=actual>=0?(actual+1)+" de "+F.length:"";
+      bGo.textContent=vistos.size?"▶ Seguir mostrándome":"▶ Mostrame una por una";if(actual>=0){const li=lis[actual];const r=li.getBoundingClientRect(),u=ul.getBoundingClientRect();if(r.top<u.top||r.bottom>u.bottom)li.scrollIntoView({block:"nearest",behavior:"smooth"})}}
+    /* ir a una: deja la web en el lugar justo (plancha, ••• abierto o adentro del 11), la encuadra y la marca */
+    function ir(i){const f=F[i];if(!f)return;if(actual>=0&&actual!==i&&guiando)vistos.add(actual);actual=i;pintarPan();anillo.hidden=true;
+      if(document.body.classList.contains("sin-ui"))document.body.classList.remove("sin-ui");
+      const lugar=f[2];
+      if(lugar==="hoja"){if(!abierto||abierto.id!==M11)abrir("ideas",M11)}
+      else{if(abierto)cerrar();if(vista!=="ideas"||(typeof enDiario!=="undefined"&&enDiario))$("tab-ideas").click();const ab=barraAb();if((lugar==="barra")!==ab)$("btn-menu").click()}
+      setTimeout(()=>{const ns=lista(f);if(!ns.length)return;
+        if(f[0]<31){const lz=lugar==="hoja"?lzHoja:lzMain;const rs=ns.map(n=>n.getBoundingClientRect());const a=lz.aMundo(Math.min(...rs.map(r=>r.left)),Math.min(...rs.map(r=>r.top))),b=lz.aMundo(Math.max(...rs.map(r=>r.right)),Math.max(...rs.map(r=>r.bottom)));
+          const w=b.x-a.x,h=b.y-a.y,pad=Math.max(w,h)*.35;lz.encuadrar({x:a.x-pad,y:a.y-pad,w:w+pad*2,h:h+pad*2})}
+        setTimeout(()=>{anillo.hidden=false;marcar()},f[0]>=31?0:350)},lugar==="hoja"?500:250)}
+    function marcar(){if(actual<0||anillo.hidden)return;const ns=lista(F[actual]).filter(vis);if(!ns.length){anillo.style.opacity=0;return}anillo.style.opacity=1;const rs=ns.map(n=>n.getBoundingClientRect()),p=8;
+      const l=Math.min(...rs.map(r=>r.left))-p,t=Math.min(...rs.map(r=>r.top))-p,R=Math.max(...rs.map(r=>r.right))+p,B=Math.max(...rs.map(r=>r.bottom))+p;Object.assign(anillo.style,{left:l+"px",top:t+"px",width:(R-l)+"px",height:(B-t)+"px"})}
+    setInterval(()=>{marcar();for(const [b,f] of chips){const t=lista(f)[0];const r=t&&t.getBoundingClientRect(),arriba=r&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);/* solo si el botón está a la vista de verdad (no tapado por la línea de tiempo, el guion, etc.) */
+      if(!t||!vis(t)||document.body.classList.contains("sin-ui")||!arriba||!(arriba===t||t.contains(arriba)||arriba.contains(t))){b.hidden=true;continue}b.hidden=false;b.classList.toggle("on",F[actual]===f);b.style.left=Math.round(Math.min(innerWidth-30,r.right-10))+"px";b.style.top=Math.round(r.top-8)+"px"}},200);
+    pintarPan();setTimeout(()=>{try{lzMain.encuadrar(lzMain.limites())}catch(_){}},1500)}else setTimeout(()=>{ir(0);tm=setInterval(tick,250)},1200);
 })()}
 
 </script>
