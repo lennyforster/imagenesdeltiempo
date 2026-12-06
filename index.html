@@ -1278,6 +1278,11 @@ body.barra-abierta .barra-extra.h-extra:not(.abierta){display:none}
 .rc-acc .rc-salto{background:none;color:var(--soft);font-size:13px;padding:8px 4px}
 .rc-pts{display:flex;gap:3px;margin-top:12px;flex-wrap:wrap}.rc-pts span{width:6px;height:6px;border-radius:50%;background:rgba(43,37,32,.15)}.rc-pts span.ya{background:rgba(43,37,32,.45)}.rc-pts span.on{background:var(--ink);width:16px;border-radius:3px}
 .rc-tira{position:fixed;z-index:1003;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#ffe76a;color:var(--ink);font:500 13px var(--ui);padding:6px 6px 6px 14px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.35);white-space:nowrap}
+.rc-tira.mu{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);max-width:calc(100vw - 24px)}
+.mu-ch{position:fixed;z-index:1004;min-width:20px;height:20px;padding:0 5px;border-radius:999px;border:2px solid var(--ink);background:#ffe76a;color:var(--ink);font:700 11px/16px var(--ui);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.mu-ch[hidden]{display:none}
+.mu-bub{position:fixed;z-index:1005;width:280px;background:var(--paper);color:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 14px 34px -8px rgba(0,0,0,.55);font:400 13px/1.4 var(--ui)}
+.mu-bub b{font-weight:700}.mu-bub p{margin:4px 0 0}
 .rc-tira.oculta{opacity:0;pointer-events:none}.rc-tira{transition:opacity .2s}
 .rc-tira button{border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:600 12px var(--ui);padding:5px 11px;cursor:pointer}
 @media (max-width:760px){.rc-tira{top:60px;font-size:12px}.rc-largo{display:none}.rc-bur.centro{width:calc(100vw - 24px)}}
@@ -2475,34 +2480,36 @@ window.claude={use:async n=>{if(INVITADO&&n==="db"){if(!listo)listo=conectar();r
     SEED["tareas/ta1"]={titulo:"9 · LISTA DE TAREAS",tablero:"ideas",enPlancha:true,creado:hoy,x:0,y:720,w:300,lista:[{id:"t1",v:"Las tachás tocando el cuadradito",hecho:hoy},{id:"t2",v:"Le podés poner precio y suma sola",hecho:null,precio:15000},{id:"t3",v:"Un renglón puede apuntar a un post-it",hecho:null,p:ID(11)}]};
     I(10,{texto:"10 · LÁPIZ\nCon el lápiz de la barra de la izquierda dibujás arriba de la plancha (como este círculo).",tipo:"otro",x:380,y:740});
     SEED["trazos/tr1"]={tablero:"ideas",c:"#e23b3b",g:4,pts:(()=>{const a=[];for(let k=0;k<=40;k++){const t=k/40*Math.PI*2;a.push(Math.round(500+190*Math.cos(t)),Math.round(830+150*Math.sin(t)))}return a})(),creado:hoy};
-    I(11,{texto:"11 · POST-IT CON COSAS ADENTRO\nAbrilo: adentro está todo lo que le podés meter a una idea (del 12 al 28).",tipo:"largo",x:760,y:720});
+    I(11,{texto:"11 · POST-IT CON COSAS ADENTRO\nAbrilo: adentro está todo lo que le podés meter a una idea (del 14 al 30).",tipo:"largo",x:760,y:720});
     /* adentro del 11 */
     const B=[],L=(n,tit,txt,cx,cy)=>B.push({id:"lb"+n,t:"tx",v:n+" · "+tit+"\n"+txt,x:cx,y:cy,w:340,s:.8});
     const cel=(i,j)=>[520+i*420,-40+j*470];
-    let [x,y]=cel(0,0);L(12,"POST-IT","Un papelito suelto. Tocalo: «Color» cambia el papel, «Aa» la letra, «Entrar ↗» lo convierte en una idea con cosas adentro.",x,y);B.push({id:"p12",t:"post",v:"Una casa que nunca tiene la luz prendida",c:"#ffe76a",x:x+20,y:y+150});
-    [x,y]=cel(1,0);L(13,"NOTA","Papel blanco para escribir largo. La estirás para cualquier lado con las manijas.",x,y);B.push({id:"n13",t:"txt",v:"Acá va un texto largo, con todo lo que se te ocurra sobre la escena.",x,y:y+150,w:300,h:220});
-    [x,y]=cel(2,0);L(14,"TEXTO","Texto suelto sobre la plancha, como un título. Con las opciones de letra le cambiás tipografía, tamaño y color.",x,y);B.push({id:"x14",t:"tx",v:"UN TÍTULO GRANDE",x,y:y+160,w:340,s:1.6,k:"#ffe76a"});
-    [x,y]=cel(3,0);L(15,"IMAGEN","Arrastrás una foto o la pegás. La recortás y le dibujás arriba con el lápiz.",x,y);B.push({id:"i15",t:"img",a:"demo",alt:"Imagen",x,y:y+150,w:300});
-    [x,y]=cel(0,1);L(16,"LINK","Pegás una dirección y trae el título y la foto. Doble clic para cambiarle el título.",x,y);B.push({id:"k16",t:"link",url:"https://es.wikipedia.org/wiki/Cine",titulo:"Cine — Wikipedia",x,y:y+150,w:260,meta:1});
-    [x,y]=cel(1,1);L(17,"LISTA DE LINKS","Si pegás varios links juntos, quedan en una lista. Arrastrás un link suelto adentro y se suma.",x,y);B.push({id:"k17",t:"links",titulo:"Referencias",items:[{id:"a1",url:"https://es.wikipedia.org/wiki/Cine",titulo:"Cine",meta:1},{id:"a2",url:"https://es.wikipedia.org/wiki/Montaje",titulo:"Montaje",meta:1}],x,y:y+150,w:320});
-    [x,y]=cel(2,1);L(18,"LISTA","Lista de cosas para hacer adentro de la idea. Tachás, ponés precios, ordenás por urgencia.",x,y);B.push({id:"r18",t:"tar",ref:"ta2",x,y:y+150,w:300});
+    let [x,y]=cel(0,0);L(14,"POST-IT","Un papelito suelto. Tocalo: «Color» cambia el papel, «Aa» la letra, «Entrar ↗» lo convierte en una idea con cosas adentro.",x,y);B.push({id:"p12",t:"post",v:"Una casa que nunca tiene la luz prendida",c:"#ffe76a",x:x+20,y:y+150});
+    [x,y]=cel(1,0);L(15,"NOTA","Papel blanco para escribir largo. La estirás para cualquier lado con las manijas.",x,y);B.push({id:"n13",t:"txt",v:"Acá va un texto largo, con todo lo que se te ocurra sobre la escena.",x,y:y+150,w:300,h:220});
+    [x,y]=cel(2,0);L(16,"TEXTO","Texto suelto sobre la plancha, como un título. Con las opciones de letra le cambiás tipografía, tamaño y color.",x,y);B.push({id:"x14",t:"tx",v:"UN TÍTULO GRANDE",x,y:y+160,w:340,s:1.6,k:"#ffe76a"});
+    [x,y]=cel(3,0);L(17,"IMAGEN","Arrastrás una foto o la pegás. La recortás y le dibujás arriba con el lápiz.",x,y);B.push({id:"i15",t:"img",a:"demo",alt:"Imagen",x,y:y+150,w:300});
+    [x,y]=cel(0,1);L(18,"LINK","Pegás una dirección y trae el título y la foto. Doble clic para cambiarle el título.",x,y);B.push({id:"k16",t:"link",url:"https://es.wikipedia.org/wiki/Cine",titulo:"Cine — Wikipedia",x,y:y+150,w:260,meta:1});
+    [x,y]=cel(1,1);L(19,"LISTA DE LINKS","Si pegás varios links juntos, quedan en una lista. Arrastrás un link suelto adentro y se suma.",x,y);B.push({id:"k17",t:"links",titulo:"Referencias",items:[{id:"a1",url:"https://es.wikipedia.org/wiki/Cine",titulo:"Cine",meta:1},{id:"a2",url:"https://es.wikipedia.org/wiki/Montaje",titulo:"Montaje",meta:1}],x,y:y+150,w:320});
+    [x,y]=cel(2,1);L(20,"LISTA","Lista de cosas para hacer adentro de la idea. Tachás, ponés precios, ordenás por urgencia.",x,y);B.push({id:"r18",t:"tar",ref:"ta2",x,y:y+150,w:300});
     SEED["tareas/ta2"]={titulo:"Para el rodaje",tablero:"ideas",enPlancha:false,creado:hoy,lista:[{id:"u1",v:"Pedir permiso al vecino",hecho:null},{id:"u2",v:"Alquilar luces",hecho:null,precio:40000},{id:"u3",v:"Scouting",hecho:hoy}]};
-    [x,y]=cel(3,1);L(19,"CALENDARIO","Un calendario para las fechas de esta idea. Tocás un día y anotás.",x,y);B.push({id:"c19",t:"cal",ev:[{d:dk(hoy+864e5*3),t:"Scouting"},{d:dk(hoy+864e5*10),t:"Rodaje"}],x,y:y+150});
-    [x,y]=cel(0,2);L(20,"ESCALETA","Las escenas en orden, una por renglón. Las arrastrás para reordenarlas.",x,y);B.push({id:"e20",t:"esc",sc:[{id:"s1",t:"Él mira la casa desde la ventana"},{id:"s2",t:"Se prende una luz"},{id:"s3",t:"Cruza la calle"}],x,y:y+150,w:300});
-    [x,y]=cel(2,2);L(21,"VÍNCULO","Un post-it que vive en otro lado, traído acá sin moverlo. Tocalo y lo abrís.",x,y);B.push({id:"v21",t:"ref",ref:ID(2),x,y:y+150});
-    [x,y]=cel(3,2);L(22,"PILA","Post-its apilados adentro de la idea. Arrastrás uno arriba de otro.",x,y);B.push({id:"q22",t:"pila",titulo:"Locaciones",x,y:y+150},{id:"q22a",t:"post",v:"Plaza Dorrego",c:"#9fe3e0",x,y:y+150,en:"q22"},{id:"q22b",t:"post",v:"Bar El Federal",c:"#a9e6b8",x,y:y+150,en:"q22"});
-    [x,y]=cel(0,3);L(23,"FLECHA","Unís dos cosas con una flecha: «↗» de la barra de la izquierda, tocás una y después la otra.",x,y);B.push({id:"h23a",t:"post",v:"Escena 1",c:"#ffc36b",x,y:y+130,esc:.7},{id:"h23b",t:"post",v:"Escena 2",c:"#ffb3cf",x:x+230,y:y+220,esc:.7});
-    [x,y]=cel(1,3);L(24,"LÁPIZ","Dibujás arriba de todo con el lápiz de la barra de la izquierda. Tocás un trazo y lo borrás.",x,y);
-    [x,y]=cel(2,3);L(25,"GUION","Abajo, «Guion»: el guion de esta película, en formato profesional. Exporta a PDF y Final Draft. Esta idea ya tiene uno.",x,y);
-    [x,y]=cel(3,3);L(26,"COMPARTIR","Arriba, en «•••»: «Compartir» da un link para editar juntos en vivo o solo para leer.",x,y);
-    [x,y]=cel(0,4);L(27,"DICTADO","El micrófono 🎤 de la barra: hablás y lo escribe. Si arrancás con «nota», «lista» o «post-it», arma eso.",x,y);
-    [x,y]=cel(1,4);L(28,"AGREGAR","Doble clic en un lugar vacío (o el «+» de la izquierda) y elegís qué poner ahí.",x,y);
+    [x,y]=cel(3,1);L(21,"CALENDARIO","Un calendario para las fechas de esta idea. Tocás un día y anotás.",x,y);B.push({id:"c19",t:"cal",ev:[{d:dk(hoy+864e5*3),t:"Scouting"},{d:dk(hoy+864e5*10),t:"Rodaje"}],x,y:y+150});
+    [x,y]=cel(0,2);L(22,"ESCALETA","Las escenas en orden, una por renglón. Las arrastrás para reordenarlas.",x,y);B.push({id:"e20",t:"esc",sc:[{id:"s1",t:"Él mira la casa desde la ventana"},{id:"s2",t:"Se prende una luz"},{id:"s3",t:"Cruza la calle"}],x,y:y+150,w:300});
+    [x,y]=cel(2,2);L(23,"VÍNCULO","Un post-it que vive en otro lado, traído acá sin moverlo. Tocalo y lo abrís.",x,y);B.push({id:"v21",t:"ref",ref:ID(2),x,y:y+150});
+    [x,y]=cel(3,2);L(24,"PILA","Post-its apilados adentro de la idea. Arrastrás uno arriba de otro.",x,y);B.push({id:"q22",t:"pila",titulo:"Locaciones",x,y:y+150},{id:"q22a",t:"post",v:"Plaza Dorrego",c:"#9fe3e0",x,y:y+150,en:"q22"},{id:"q22b",t:"post",v:"Bar El Federal",c:"#a9e6b8",x,y:y+150,en:"q22"});
+    [x,y]=cel(0,3);L(25,"FLECHA","Unís dos cosas con una flecha: «↗» de la barra de la izquierda, tocás una y después la otra.",x,y);B.push({id:"h23a",t:"post",v:"Escena 1",c:"#ffc36b",x,y:y+130,esc:.7},{id:"h23b",t:"post",v:"Escena 2",c:"#ffb3cf",x:x+230,y:y+220,esc:.7});
+    [x,y]=cel(1,3);L(26,"LÁPIZ","Dibujás arriba de todo con el lápiz de la barra de la izquierda. Tocás un trazo y lo borrás.",x,y);
+    [x,y]=cel(2,3);L(27,"GUION","Abajo, «Guion»: el guion de esta película, en formato profesional. Exporta a PDF y Final Draft. Esta idea ya tiene uno.",x,y);
+    [x,y]=cel(3,3);L(28,"COMPARTIR","Arriba, en «•••»: «Compartir» da un link para editar juntos en vivo o solo para leer.",x,y);
+    [x,y]=cel(0,4);L(29,"DICTADO","El micrófono 🎤 de la barra: hablás y lo escribe. Si arrancás con «nota», «lista» o «post-it», arma eso.",x,y);
+    [x,y]=cel(1,4);L(30,"AGREGAR","Doble clic en un lugar vacío (o el «+» de la izquierda) y elegís qué poner ahí.",x,y);
     const [lx,ly]=cel(1,3);
     SEED["ideas/"+ID(11)].bloques=B;SEED["ideas/"+ID(11)].hilos=[{id:"hh1",a:"h23a",b:"h23b",tipo:"flecha"}];
     SEED["ideas/"+ID(11)].trazos=[{id:"tz1",c:"#ffe76a",g:5,pts:[lx+20,ly+200,lx+80,ly+170,lx+140,ly+230,lx+200,ly+180,lx+260,ly+240,lx+320,ly+190]}];
     SEED["guiones/gu1"]={titulo:"La casa de enfrente",postit:ID(11),creado:hoy,editado:hoy,portada:{},opciones:{},bloques:[{id:"g1",t:"escena",h:"INT. DEPARTAMENTO - NOCHE"},{id:"g2",t:"accion",h:"MARTÍN (30) mira por la ventana la casa de enfrente. Todo apagado."},{id:"g3",t:"personaje",h:"MARTÍN"},{id:"g4",t:"dialogo",h:"Otra vez nada."}]};
     /* frases y diario */
-    SEED["frases/"+ID(30)]={texto:"Esto es una frase: tienen su propia sección arriba, con autor",autor:"Lenny",creado:hoy,numero:1,x:0,y:0};
+    SEED["frases/"+ID(30)]={texto:"12 · FRASE: citas o cosas que leíste y no querés perder. Viven en su sección (arriba, la flechita al lado de «Diario» → Frases). Esto es un vínculo a una.",autor:"Lenny",creado:hoy,numero:1,x:0,y:0};
+    SEED["deco/de4"]={tablero:"ideas",t:"ref",ref:ID(30),k:"frases",x:1300,y:0,w:260,creado:hoy};
+    I(13,{texto:"13 · DIARIO\nArriba, «Diario»: una página por día. Escribís directo y cada renglón queda con su hora. Lo que tachás en las listas se anota solo ahí.",tipo:"negocio",x:1300,y:340});
     SEED["diario/"+HOY]={fecha:HOY,creado:hoy,texto:"Esto es el Diario: arriba, «Diario». Cada día tiene su hoja; escribís y queda la hora.",tramos:[{id:"d1",h:"10:00",texto:"Esto es el Diario: arriba, «Diario». Cada día tiene su hoja; escribís y queda la hora.",rico:""}],bloques:[],rico:""};
   }
   const docs=new Map(GV?[]:Object.entries(JSON.parse(JSON.stringify(SEED))));window.__docs=docs;
@@ -4606,6 +4613,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:150,f:"6 de diciembre",it:[
+  ["En el muestrario ahora también están explicados los botones: Buscar, Mezclar, el orden de la plancha, el engranaje, el Calendario, esconder todo, mitad y mitad y más. Tienen un numerito amarillo: lo tocás y te dice qué hace. También suma la frase y el diario.",null,2]]},
  {n:149,f:"6 de diciembre",it:[
   ["*Hay un muestrario con todas las funciones de la web*, numeradas y explicadas, una al lado de la otra. Está en «Cómo se usa», arriba de todo (o entrando a imagenesdeltiempo.app/#muestra). Es de prueba: tocás lo que quieras y no se guarda nada.",null,1]]},
  {n:148,f:"6 de diciembre",it:[
@@ -7871,7 +7880,7 @@ window.__gcal={abrir};
 if(window.__demo){(function(){
   const raiz=el("div","rc");raiz.innerHTML='<div class="rc-foco nada"></div><div class="rc-marca" hidden></div><div class="rc-bur" role="dialog" aria-live="polite"></div>';document.body.append(raiz);
   const foco=raiz.querySelector(".rc-foco"),marca=raiz.querySelector(".rc-marca"),bur=raiz.querySelector(".rc-bur");
-  const tira=el("div","rc-tira");tira.innerHTML=window.__muestra?'<b>Muestrario</b><span class="rc-largo">: cada número es una función. Abrí el 11 para ver todo lo que va adentro de una idea. No se guarda nada.</span>':'<span class="rc-largo">Estás en una </span><b>Plancha de prueba</b><span class="rc-largo">: probá lo que quieras, no se guarda nada.</span>';const sal=el("button",null,"Salir");sal.type="button";sal.onclick=salir;tira.append(sal);document.body.append(tira);
+  const tira=el("div","rc-tira");if(window.__muestra)tira.classList.add("mu");tira.innerHTML=window.__muestra?'<b>Muestrario</b><span class="rc-largo">: cada número es una función. Abrí el 11 para ver lo que va adentro de una idea, y tocá los numeritos amarillos de los botones. No se guarda nada.</span>':'<span class="rc-largo">Estás en una </span><b>Plancha de prueba</b><span class="rc-largo">: probá lo que quieras, no se guarda nada.</span>';const sal=el("button",null,"Salir");sal.type="button";sal.onclick=salir;tira.append(sal);document.body.append(tira);
   function salir(){location.hash="";location.reload()}
   const vis=e=>{if(!e||!e.isConnected||e.closest("[hidden]"))return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=="hidden"};
   const nodo=t=>[...document.querySelectorAll("#capa-main .nota")].find(n=>n.querySelector(".txt")&&n.querySelector(".txt").textContent.trim().startsWith(t));
@@ -7948,7 +7957,27 @@ if(window.__demo){(function(){
     {const tr=tira.getBoundingClientRect(),tapa=document.body.classList.contains("barra-abierta")||[r,...[...document.querySelectorAll(".agregar-menu,#menu-main,.panel")].filter(vis).map(e=>e.getBoundingClientRect())].some(q=>q&&q.width&&q.left<tr.right&&q.right>tr.left&&q.top<tr.bottom&&q.bottom>tr.top);tira.classList.toggle("oculta",tapa)}
     const mk=p.marca&&p.marca();if(mk){marca.hidden=false;marca.style.left=mk.x+"px";marca.style.top=mk.y+"px"}else marca.hidden=true;ubicar(r&&r.width?r:null)}
   function ir(k){paso=Math.max(0,Math.min(P.length-1,k));const p=P[paso];if(p.antes)p.antes();pintar();bur.classList.add("cambia");setTimeout(()=>bur.classList.remove("cambia"),250);tick()}
-  if(window.__muestra){raiz.hidden=true;setTimeout(()=>{try{lzMain.encuadrar(lzMain.limites())}catch(_){}},1500)}else setTimeout(()=>{ir(0);tm=setInterval(tick,250)},1200);
+  if(window.__muestra){raiz.hidden=true;
+    /* chapitas numeradas sobre los botones de verdad: se tocan y explican qué hace cada uno */
+    const lat=m=>[...document.querySelectorAll('.lateral button[data-m="'+m+'"]')].find(vis),enHoja=()=>!!abierto;
+    const CH=[
+     [31,()=>!enHoja()&&$("tab-diario"),"Diario","Una página por día. Escribís directo, sin abrir nada, y cada renglón queda con su hora."],
+     [32,()=>!enHoja()&&$("tab-mas"),"La flechita","Acá están las Frases, tus Guiones y la Línea de tiempo de tus ideas."],
+     [33,()=>!enHoja()&&!document.body.classList.contains("barra-abierta")&&$("btn-menu"),"El •••","Tocalo: se abre una fila con Buscar, Mezclar, el orden de la plancha y el engranaje. Cada cosa tiene su numerito."],
+     [34,()=>!enHoja()&&$("buscar"),"Buscar en todo","Busca en las ideas, las frases, el diario y también adentro de los post-its."],
+     [35,()=>!enHoja()&&$("btn-tiempo"),"Línea de tiempo","Tus ideas ordenadas por cuándo las anotaste."],
+     [36,()=>!enHoja()&&$("mezclar"),"Mezclar","Junta dos ideas al azar para ver qué sale. Podés elegir qué entra en la mezcla. Para cuando estás trabado."],
+     [37,()=>!enHoja()&&$("vistaseg"),"N.º, Categoría y Grilla","Cómo se acomodan los post-its: por número, juntados por categoría, o en grilla prolija. Si los movés a mano, quedan donde los dejaste."],
+     [38,()=>!enHoja()&&$("btn-conf"),"El engranaje","Tu perfil (nombre y foto), Google Calendar adentro de la web, el fondo cuadriculado y «Cómo se usa», con todo explicado."],
+     [39,()=>!enHoja()&&$("btn-cal"),"Calendario","Todas las fechas juntas: las de los calendarios de tus ideas y, si lo conectás, tu Google Calendar."],
+     [40,()=>lat("ojo"),"Esconder todo","Deja solo la plancha, sin botones. Para volver, el ojito que queda apenas visible o la tecla Tab."],
+     [41,()=>lat("sel"),"Elegir varios","Elegís varias cosas a la vez (también con Shift + arrastrar). Con Ctrl+G las agrupás para que se muevan juntas."],
+     [42,()=>enHoja()&&$("h-mitad"),"Mitad y mitad","Pone la plancha general al lado del post-it. Arrastrás cosas de un lado al otro."],
+     [43,()=>enHoja()&&$("h-mas"),"El ••• del post-it","Compartir (para editar o para leer), Mi link, exportar y más."]];
+    const caja=el("div","mu-chs");document.body.append(caja);const bub=el("div","mu-bub");bub.hidden=true;document.body.append(bub);let abiertoCh=null;
+    const nodos=CH.map(([n,f,t,x])=>{const b=el("button","mu-ch",String(n));b.type="button";b.title=t;b.onclick=e=>{e.stopPropagation();if(abiertoCh===n){bub.hidden=true;abiertoCh=null;return}abiertoCh=n;bub.replaceChildren(el("b",null,n+" · "+t),el("p",null,x));bub.hidden=false;const r=b.getBoundingClientRect();bub.style.left=Math.max(10,Math.min(innerWidth-290,r.left-130))+"px";bub.style.top=(r.bottom+8+bub.offsetHeight>innerHeight?r.top-8-bub.offsetHeight:r.bottom+8)+"px"};caja.append(b);return [b,f]});
+    document.addEventListener("pointerdown",e=>{if(!bub.hidden&&!e.target.closest(".mu-bub,.mu-ch")){bub.hidden=true;abiertoCh=null}},true);
+    setInterval(()=>{for(const [b,f] of nodos){let t=null;try{t=f()}catch(_){}if(!t||!vis(t)||document.body.classList.contains("sin-ui")){b.hidden=true;if(abiertoCh===+b.textContent){bub.hidden=true;abiertoCh=null}continue}const r=t.getBoundingClientRect();b.hidden=false;b.style.left=Math.round(Math.min(innerWidth-30,r.right-10))+"px";b.style.top=Math.round(r.top-8)+"px"}},300);setTimeout(()=>{try{lzMain.encuadrar(lzMain.limites())}catch(_){}},1500)}else setTimeout(()=>{ir(0);tm=setInterval(tick,250)},1200);
 })()}
 
 </script>
