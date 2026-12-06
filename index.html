@@ -4641,6 +4641,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:155,f:"6 de diciembre",it:[
+  ["En el muestrario, si estás adentro del guion (o en la línea de tiempo, o en una pila) y tocás otra cosa de la lista, primero te saca de ahí y te lleva. Y el recuadro ya no marca botones que no se ven.",null,3]]},
  {n:154,f:"6 de diciembre",it:[
   ["En el muestrario, el recuadro amarillo se va cuando entrás a otro lado (una pila, el diario, el guion…) y vuelve cuando volvés.",null,3]]},
  {n:153,f:"6 de diciembre",it:[
@@ -7128,6 +7130,7 @@ function abrirGuion(g,scroll,irA){guardarYa();zoomManual=false;cerrarTL();G={id:
   setTimeout(()=>{if(!G||G.id!==g.id)return;const vieja=pilas.find(p=>p.id===G.doc.pilaLoc||(p.guion===G.id&&/^Locaciones · /.test(p.titulo||"")));if(vieja&&!G.doc.pilaLoc){G.doc.pilaLoc=vieja.id;sucio=true}
     if(vieja){if(peli())sincLocaciones();else{ladoTab="locaciones";pintarSide();elegirPeli()}}},500);if(!mitad){let ab=false;try{ab=localStorage.getItem("gu_lado")==="1"}catch(_){}Q("gu-side").hidden=innerWidth<760||!ab}zoomAuto=true;cargarEnEditor(G.doc,irA);migrarColores();pintarVer();document.querySelector(".gu-avisov")?.remove();
   requestAnimationFrame(()=>{if(scroll!=null)scroller.scrollTop=scroll;else if(!irA)scroller.scrollTop=opc.portada!==false&&lay?Math.max(0,lay.PASO*zoom-20):0;ed.focus({preventScroll:true});if(!irA&&scroll==null){const p=ed.firstElementChild;caret(p,"fin")}})}
+window.ocultarGuion=()=>{try{guardarYa()}catch(_){}ocultar()};
 window.abrirGuiones=()=>{if(abierto){mitadCambia=true;try{cerrar()}finally{mitadCambia=false}}raiz.hidden=false;document.body.classList.add("en-guion");mostrarLista()};
 window.__nGuiones=()=>guiones.filter(esUltima).length;
 function mostrarLista(){guardarYa();salirMitad(true);desconectarVivo();G=null;try{localStorage.removeItem("guion_ult")}catch(_){}Q("gu-ed").hidden=true;Q("gu-lista").hidden=false;pintarLista()}
@@ -8063,6 +8066,10 @@ if(window.__demo){(function(){
     /* ir a una: deja la web en el lugar justo (plancha, ••• abierto o adentro del 11), la encuadra y la marca */
     function ir(i){const f=F[i];if(!f)return;if(actual>=0&&actual!==i&&guiando)vistos.add(actual);actual=i;pintarPan();anillo.hidden=true;
       if(document.body.classList.contains("sin-ui"))document.body.classList.remove("sin-ui");
+      /* si estás en otro lado (guion, línea de tiempo, una pila abierta), primero te saca de ahí */
+      if(document.body.classList.contains("en-guion")&&window.ocultarGuion)window.ocultarGuion();
+      if($("tiempo")&&!$("tiempo").hidden)$("tiempo").hidden=true;
+      if($("pila-vista")&&!$("pila-vista").hidden){try{cerrarPila()}catch(_){}}
       const lugar=f[2];
       if(lugar==="hoja"){if(!abierto||abierto.id!==M11)abrir("ideas",M11)}
       else{if(abierto)cerrar();if(vista!=="ideas"||(typeof enDiario!=="undefined"&&enDiario))$("tab-ideas").click();const ab=barraAb();if((lugar==="barra")!==ab)$("btn-menu").click()}
@@ -8075,7 +8082,7 @@ if(window.__demo){(function(){
       const paso=now=>{if(id!==animLz)return;let k=Math.min(1,(now-t0)/D);k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;lz.s=a.s+(b.s-a.s)*k;lz.tx=a.tx+(b.tx-a.tx)*k;lz.ty=a.ty+(b.ty-a.ty)*k;lz.apply();if(k<1)requestAnimationFrame(paso)};requestAnimationFrame(paso)}
     function marcar(){if(actual<0||anillo.hidden)return;const f=F[actual],enLugar=f[2]==="hoja"?!!(abierto&&abierto.id===M11):(!abierto&&(f[2]!=="barra"||barraAb()));const aLaVista=n=>{if(!vis(n))return false;const r=n.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(r.height/2,24));return !!e&&(e===n||n.contains(e)||e.contains(n))};
       /* si algo la tapa (otra pantalla, una pila abierta, el diario, el guion…), el recuadro se va */
-      const ns=enLugar&&!(typeof enDiario!=="undefined"&&enDiario)&&(f[2]==="hoja"||vista==="ideas")?lista(f).filter(aLaVista):[];if(!ns.length){anillo.style.opacity=0;return}anillo.style.opacity=1;const rs=ns.map(n=>n.getBoundingClientRect()),p=8;
+      const ns=enLugar&&!document.body.classList.contains("en-guion")&&!(typeof enDiario!=="undefined"&&enDiario)&&(f[2]==="hoja"||vista==="ideas")?lista(f).filter(aLaVista):[];if(!ns.length){anillo.style.opacity=0;return}anillo.style.opacity=1;const rs=ns.map(n=>n.getBoundingClientRect()),p=8;
       const l=Math.min(...rs.map(r=>r.left))-p,t=Math.min(...rs.map(r=>r.top))-p,R=Math.max(...rs.map(r=>r.right))+p,B=Math.max(...rs.map(r=>r.bottom))+p;Object.assign(anillo.style,{left:l+"px",top:t+"px",width:(R-l)+"px",height:(B-t)+"px"})}
     let tapa=new Map(),nTapa=0;
     (function cuadro(){marcar();const revisar=(nTapa++%15)===0;for(const [b,f] of chips){const t=lista(f)[0];if(!t||document.body.classList.contains("sin-ui")){b.hidden=true;continue}const r=t.getBoundingClientRect();
