@@ -2443,6 +2443,7 @@ window.claude={use:async n=>{if(INVITADO&&n==="db"){if(!listo)listo=conectar();r
   /* lo que se toque en la prueba (orden, fondo, etc.) no cambia tus preferencias reales */
   if(!GV)try{const m=new Map();for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);m.set(k,localStorage.getItem(k))}
     const falso={getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v))},removeItem:k=>{m.delete(k)},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}};
+    if(MU)for(const k of ["pestana","plano","orden","mezclaFiltro","guion_ult","fondo"])m.delete(k); /* el muestrario arranca siempre igual: en Ideas, sobre la plancha */
     Object.defineProperty(window,"localStorage",{value:falso,configurable:true})}catch(_){}
   const hoy=Date.now(),ID=n=>"demo"+String(n).padStart(16,"0");
   const SEED={
