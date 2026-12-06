@@ -1287,6 +1287,8 @@ body.barra-abierta .barra-extra.h-extra:not(.abierta){display:none}
 .mu-anillo[hidden]{display:none}
 .mu-pan{position:fixed;z-index:1004;right:12px;top:70px;width:270px;max-height:calc(100vh - 170px);display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border-radius:16px;box-shadow:0 14px 34px -8px rgba(0,0,0,.55);font:400 13px/1.35 var(--ui);overflow:hidden}
 .mu-cab{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px}
+.mu-der{display:flex;gap:6px}.mu-salir{border:0;background:var(--ink);color:var(--paper);border-radius:999px;padding:3px 10px;font:600 11px var(--ui);cursor:pointer}
+.mu-sub{margin:0;padding:0 12px 8px;font-size:12px;opacity:.7}.mu-pan.plegado .mu-sub{display:none}
 .mu-pleg{border:0;background:rgba(43,37,32,.08);border-radius:8px;width:26px;height:24px;cursor:pointer;font:600 13px var(--ui);color:var(--ink)}
 .mu-guia{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 12px 10px;border-bottom:1px solid rgba(43,37,32,.12)}
 .mu-guia button{border:0;border-radius:999px;background:rgba(43,37,32,.08);color:var(--ink);font:600 12px var(--ui);padding:6px 10px;cursor:pointer}
@@ -4639,6 +4641,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:153,f:"6 de diciembre",it:[
+  ["En el muestrario, el cartel amarillo de abajo pasó a la lista de la derecha, con su botón «Salir».",null,3]]},
  {n:152,f:"6 de diciembre",it:[
   ["Muestrario más tranquilo: ya no se oscurece el resto, la plancha se desliza suave de una cosa a la otra, los numeritos quedan pegados a lo suyo cuando arrastrás y los textos entran en los post-its.",null,3]]},
  {n:151,f:"6 de diciembre",it:[
@@ -7988,7 +7992,7 @@ if(window.__demo){(function(){
     {const tr=tira.getBoundingClientRect(),tapa=document.body.classList.contains("barra-abierta")||[r,...[...document.querySelectorAll(".agregar-menu,#menu-main,.panel")].filter(vis).map(e=>e.getBoundingClientRect())].some(q=>q&&q.width&&q.left<tr.right&&q.right>tr.left&&q.top<tr.bottom&&q.bottom>tr.top);tira.classList.toggle("oculta",tapa)}
     const mk=p.marca&&p.marca();if(mk){marca.hidden=false;marca.style.left=mk.x+"px";marca.style.top=mk.y+"px"}else marca.hidden=true;ubicar(r&&r.width?r:null)}
   function ir(k){paso=Math.max(0,Math.min(P.length-1,k));const p=P[paso];if(p.antes)p.antes();pintar();bur.classList.add("cambia");setTimeout(()=>bur.classList.remove("cambia"),250);tick()}
-  if(window.__muestra){raiz.hidden=true;
+  if(window.__muestra){raiz.hidden=true;tira.remove();
     /* ===== Muestrario: lista numerada al costado + «Mostrame una por una» (va de a una, la muestra y la tacha) ===== */
     const lat=m=>[...document.querySelectorAll('.lateral button[data-m="'+m+'"]')].find(vis),enHoja=()=>!!abierto,barraAb=()=>document.body.classList.contains("barra-abierta");
     const ID=n=>"demo"+String(n).padStart(16,"0"),M11=ID(11),nota=n=>nodosNota.get("ideas:"+ID(n)),deco=id=>nodosDeco.get(id),hb=(...ids)=>()=>ids.map(i=>nodoHoja(i)).filter(Boolean);
@@ -8044,13 +8048,13 @@ if(window.__demo){(function(){
     /* la lista del costado */
     let actual=-1,vistos=new Set(),guiando=false;
     const pan=el("aside","mu-pan");const cab=el("div","mu-cab");const tit=el("b",null,"Muestrario · "+F.length+" cosas");const plegar=el("button","mu-pleg","–");plegar.type="button";plegar.title="Achicar la lista";
-    plegar.onclick=()=>{pan.classList.toggle("plegado");plegar.textContent=pan.classList.contains("plegado")?"☰":"–"};cab.append(tit,plegar);
+    plegar.onclick=()=>{pan.classList.toggle("plegado");plegar.textContent=pan.classList.contains("plegado")?"☰":"–"};const sx=el("button","mu-salir","Salir");sx.type="button";sx.title="Salir del muestrario";sx.onclick=salir;const der=el("span","mu-der");der.append(sx,plegar);cab.append(tit,der);
     const guia=el("div","mu-guia");const bGo=el("button","mu-go","▶ Mostrame una por una");bGo.type="button";bGo.onclick=()=>{guiando=true;const k=F.findIndex((f,i)=>!vistos.has(i));ir(k<0?0:k)};
     const bAnt=el("button",null,"←");bAnt.type="button";bAnt.title="Anterior";bAnt.onclick=()=>ir(Math.max(0,actual-1));
     const bSig=el("button","mu-go","Siguiente →");bSig.type="button";bSig.onclick=()=>{if(actual>=0)vistos.add(actual);if(actual>=F.length-1){terminar();return}ir(actual+1)};
     const bFin=el("button",null,"Terminar");bFin.type="button";bFin.onclick=terminar;const cuenta=el("span","mu-cuenta");guia.append(bGo,bAnt,cuenta,bSig,bFin);
     const ul=el("ol","mu-lista");const lis=F.map((f,i)=>{const li=el("li");const b=el("button");b.type="button";b.append(el("span","mu-n",String(f[0])),el("span","mu-t",f[1]));const d=el("p","mu-d",f[4]);b.onclick=()=>ir(i);li.append(b,d);ul.append(li);return li});
-    pan.append(cab,guia,ul);document.body.append(pan);
+    pan.append(cab,el("p","mu-sub","Todo lo que tiene la web, numerado. Tocá lo que quieras: no se guarda nada."),guia,ul);document.body.append(pan);
     function terminar(){guiando=false;if(actual>=0)vistos.add(actual);actual=-1;anillo.hidden=true;pintarPan();toast(vistos.size===F.length?"¡Viste todo! Ahora tocá lo que quieras: no se guarda nada.":"Listo. Seguís cuando quieras.")}
     function pintarPan(){pan.classList.toggle("guiando",guiando);lis.forEach((li,i)=>{li.classList.toggle("ya",vistos.has(i));li.classList.toggle("on",i===actual)});cuenta.textContent=actual>=0?(actual+1)+" de "+F.length:"";
       bGo.textContent=vistos.size?"▶ Seguir mostrándome":"▶ Mostrame una por una";if(actual>=0){const li=lis[actual];const r=li.getBoundingClientRect(),u=ul.getBoundingClientRect();if(r.top<u.top||r.bottom>u.bottom)li.scrollIntoView({block:"nearest",behavior:"smooth"})}}
