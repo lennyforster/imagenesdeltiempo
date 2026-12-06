@@ -1262,6 +1262,7 @@ body.barra-abierta .barra-extra.h-extra:not(.abierta){display:none}
 .rc-marca::after{content:"";position:absolute;inset:16px;border-radius:50%;background:rgba(255,253,246,.85);animation:rcLate 1.1s ease-in-out infinite}
 @keyframes rcGira{to{transform:rotate(360deg)}}@keyframes rcLate{50%{transform:scale(.55);opacity:.5}}
 .rc-bur{position:fixed;z-index:1002;width:340px;max-width:calc(100vw - 20px);background:var(--paper);border-radius:16px;padding:16px 18px 14px;box-shadow:0 18px 40px -10px rgba(0,0,0,.6);transition:left .3s ease,top .3s ease}
+.rc-bur:not(.centro){left:auto!important;top:auto!important;right:20px;bottom:20px;transition:none}
 .rc-bur.cambia{animation:rcEntra .25s ease-out}@keyframes rcEntra{from{opacity:.3;transform:scale(.97)}}
 .rc-bur.centro{left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:440px;padding:26px 28px 22px;animation:none}
 .rc-bur h3{margin:6px 0 8px;font:800 22px/1.12 var(--hand);color:var(--ink)}
@@ -1279,11 +1280,10 @@ body.barra-abierta .barra-extra.h-extra:not(.abierta){display:none}
 .rc-pts{display:flex;gap:3px;margin-top:12px;flex-wrap:wrap}.rc-pts span{width:6px;height:6px;border-radius:50%;background:rgba(43,37,32,.15)}.rc-pts span.ya{background:rgba(43,37,32,.45)}.rc-pts span.on{background:var(--ink);width:16px;border-radius:3px}
 .rc-tira{position:fixed;z-index:1003;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#ffe76a;color:var(--ink);font:500 13px var(--ui);padding:6px 6px 6px 14px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.35);white-space:nowrap}
 .rc-tira.mu{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);max-width:calc(100vw - 24px)}
-.mu-ch{position:fixed;z-index:1002;min-width:20px;height:20px;padding:0 5px;border-radius:999px;border:2px solid var(--ink);background:#ffe76a;color:var(--ink);font:700 11px/16px var(--ui);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.mu-ch{position:fixed;left:0;top:0;z-index:1002;min-width:20px;height:20px;padding:0 5px;border-radius:999px;border:2px solid var(--ink);background:#ffe76a;color:var(--ink);font:700 11px/16px var(--ui);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .mu-ch[hidden]{display:none}
-.mu-ch.on{animation:mu-lat 1s ease-in-out infinite}
-@keyframes mu-lat{50%{transform:scale(1.3)}}
-.mu-anillo{position:fixed;z-index:1001;border:3px solid #ffe76a;border-radius:14px;box-shadow:0 0 0 4000px rgba(0,0,0,.28),0 0 18px rgba(255,231,106,.8);pointer-events:none;transition:all .25s ease}
+.mu-ch.on{background:#fff;box-shadow:0 0 0 3px #ffe76a,0 2px 6px rgba(0,0,0,.35)}
+.mu-anillo{position:fixed;z-index:1001;border:3px solid #ffe76a;border-radius:14px;box-shadow:0 0 0 4000px rgba(0,0,0,.28),0 0 18px rgba(255,231,106,.8);pointer-events:none;transition:opacity .2s}
 .mu-anillo[hidden]{display:none}
 .mu-pan{position:fixed;z-index:1004;right:12px;top:70px;width:270px;max-height:calc(100vh - 170px);display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border-radius:16px;box-shadow:0 14px 34px -8px rgba(0,0,0,.55);font:400 13px/1.35 var(--ui);overflow:hidden}
 .mu-cab{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px}
@@ -2486,22 +2486,22 @@ window.claude={use:async n=>{if(INVITADO&&n==="db"){if(!listo)listo=conectar();r
     const I=(n,o)=>{SEED["ideas/"+ID(n)]={creado:hoy-864e5*(40-n),numero:n,bloques:[],...o}};
     SEED["config/categorias"]={lista:[{id:"corto",nombre:"Corto",color:"#ffe76a"},{id:"largo",nombre:"Largo",color:"#ffb3cf"},{id:"obra",nombre:"Obra",color:"#ffc36b"},{id:"serie",nombre:"Serie",color:"#a9e6b8"},{id:"negocio",nombre:"Negocio",color:"#a8d8ff"},{id:"otro",nombre:"Otro",color:"#fff4a8"}]};
     /* la plancha principal */
-    I(1,{texto:"POST-IT\nCada idea es un post-it. Tocalo (o doble clic) para abrirlo. Lo movés arrastrando.",tipo:"corto",x:0,y:0});
-    I(2,{texto:"CATEGORÍA\nEl color dice qué es: corto, largo, obra, serie… Pasá por arriba, tocá el lápiz ✎ y la cambiás.",tipo:"largo",x:320,y:0});
-    I(3,{texto:"ESTADO\nSemilla, en desarrollo, en marcha o descartada. Este está «en desarrollo».",tipo:"obra",estado:"desarrollo",x:640,y:0});
-    I(4,{texto:"FLECHA\nCon «↗» de la barra de la izquierda unís dos post-its. Esta va al 3.",tipo:"serie",x:960,y:0});
+    I(1,{texto:"POST-IT\nCada idea es uno. Tocalo para abrirlo; lo movés arrastrando.",tipo:"corto",x:0,y:0});
+    I(2,{texto:"CATEGORÍA\nEl color dice qué es. La cambiás con el lápiz ✎.",tipo:"largo",x:320,y:0});
+    I(3,{texto:"ESTADO\nSemilla, en desarrollo, en marcha o descartada.",tipo:"obra",estado:"desarrollo",x:640,y:0});
+    I(4,{texto:"FLECHA\nCon «↗» de la izquierda unís dos post-its.",tipo:"serie",x:960,y:0});
     SEED["flechas/fl1"]={tablero:"ideas",a:ID(4),b:ID(3),creado:hoy};
     SEED["pilas/pi1"]={tablero:"ideas",x:0,y:340,titulo:"PILA",creado:hoy};
-    I(5,{texto:"PILA\nVarios post-its apilados, como una carpeta. Arrastrás uno arriba de otro y se arma. Tocala para ver lo que tiene.",tipo:"otro",pila:"pi1",pilaT:1,x:0,y:340});
-    I(6,{texto:"VÍNCULO\nEste post-it vive en la pila 5, pero su vínculo está suelto en la plancha. Doble clic en el fondo → «Vínculo».",tipo:"negocio",pila:"pi1",pilaT:2,x:0,y:340});
+    I(5,{texto:"PILA\nVarios post-its juntos, como una carpeta.",tipo:"otro",pila:"pi1",pilaT:1,x:0,y:340});
+    I(6,{texto:"VÍNCULO\nVive en la pila 5; esto es su vínculo.",tipo:"negocio",pila:"pi1",pilaT:2,x:0,y:340});
     I(7,{texto:"Otro post-it de la pila",tipo:"corto",pila:"pi1",pilaT:3,x:0,y:340});
     SEED["deco/de1"]={tablero:"ideas",t:"ref",ref:ID(6),x:330,y:350,w:240,creado:hoy};
     SEED["deco/de2"]={tablero:"ideas",t:"link",url:"https://es.wikipedia.org/wiki/Cine",titulo:"LINK — pegás una dirección (Ctrl+V) y trae el título y la foto",x:640,y:340,w:260,arriba:true,r:-1,meta:1,creado:hoy};
     SEED["deco/de3"]={tablero:"ideas",t:"links",titulo:"LISTA DE LINKS — pegás varios juntos",items:[{id:"l1",url:"https://es.wikipedia.org/wiki/Cine",titulo:"Cine",meta:1},{id:"l2",url:"https://es.wikipedia.org/wiki/Guion_cinematogr%C3%A1fico",titulo:"Guion cinematográfico",meta:1}],x:960,y:340,w:320,arriba:true,r:0,creado:hoy};
     SEED["tareas/ta1"]={titulo:"LISTA DE TAREAS",tablero:"ideas",enPlancha:true,creado:hoy,x:0,y:720,w:300,lista:[{id:"t1",v:"Las tachás tocando el cuadradito",hecho:hoy},{id:"t2",v:"Le podés poner precio y suma sola",hecho:null,precio:15000},{id:"t3",v:"Un renglón puede apuntar a un post-it",hecho:null,p:ID(11)}]};
-    I(10,{texto:"LÁPIZ\nCon el lápiz de la barra de la izquierda dibujás arriba de la plancha (como este círculo).",tipo:"otro",x:380,y:740});
+    I(10,{texto:"LÁPIZ\nDibujás arriba de la plancha, como este círculo.",tipo:"otro",x:380,y:740});
     SEED["trazos/tr1"]={tablero:"ideas",c:"#e23b3b",g:4,pts:(()=>{const a=[];for(let k=0;k<=40;k++){const t=k/40*Math.PI*2;a.push(Math.round(500+190*Math.cos(t)),Math.round(830+150*Math.sin(t)))}return a})(),creado:hoy};
-    I(11,{texto:"POST-IT CON COSAS ADENTRO\nAbrilo: adentro está todo lo que le podés meter a una idea (del 14 al 30).",tipo:"largo",x:760,y:720});
+    I(11,{texto:"ADENTRO DE UNA IDEA\nAbrilo: está todo lo que le podés meter (14 al 30).",tipo:"largo",x:760,y:720});
     /* adentro del 11 */
     const B=[],L=(n,tit,txt,cx,cy)=>B.push({id:"lb"+n,t:"tx",v:tit+"\n"+txt,x:cx,y:cy,w:340,s:.8});
     const cel=(i,j)=>[520+i*420,-40+j*470];
@@ -2528,9 +2528,9 @@ window.claude={use:async n=>{if(INVITADO&&n==="db"){if(!listo)listo=conectar();r
     SEED["ideas/"+ID(11)].trazos=[{id:"tz1",c:"#ffe76a",g:5,pts:[lx+20,ly+200,lx+80,ly+170,lx+140,ly+230,lx+200,ly+180,lx+260,ly+240,lx+320,ly+190]}];
     SEED["guiones/gu1"]={titulo:"La casa de enfrente",postit:ID(11),creado:hoy,editado:hoy,portada:{},opciones:{},bloques:[{id:"g1",t:"escena",h:"INT. DEPARTAMENTO - NOCHE"},{id:"g2",t:"accion",h:"MARTÍN (30) mira por la ventana la casa de enfrente. Todo apagado."},{id:"g3",t:"personaje",h:"MARTÍN"},{id:"g4",t:"dialogo",h:"Otra vez nada."}]};
     /* frases y diario */
-    SEED["frases/"+ID(30)]={texto:"FRASE: citas o cosas que leíste y no querés perder. Viven en su sección (arriba, la flechita al lado de «Diario» → Frases). Esto es un vínculo a una.",autor:"Lenny",creado:hoy,numero:1,x:0,y:0};
+    SEED["frases/"+ID(30)]={texto:"FRASE: viven en su sección (la flechita de arriba). Esto es un vínculo a una.",autor:"Lenny",creado:hoy,numero:1,x:0,y:0};
     SEED["deco/de4"]={tablero:"ideas",t:"ref",ref:ID(30),k:"frases",x:1300,y:0,w:260,creado:hoy};
-    I(13,{texto:"DIARIO\nArriba, «Diario»: una página por día. Escribís directo y cada renglón queda con su hora. Lo que tachás en las listas se anota solo ahí.",tipo:"negocio",x:1300,y:340});
+    I(13,{texto:"DIARIO\nArriba, «Diario»: una página por día.",tipo:"negocio",x:1300,y:340});
     SEED["diario/"+HOY]={fecha:HOY,creado:hoy,texto:"Esto es el Diario: arriba, «Diario». Cada día tiene su hoja; escribís y queda la hora.",tramos:[{id:"d1",h:"10:00",texto:"Esto es el Diario: arriba, «Diario». Cada día tiene su hoja; escribís y queda la hora.",rico:""}],bloques:[],rico:""};
   }
   const docs=new Map(GV?[]:Object.entries(JSON.parse(JSON.stringify(SEED))));window.__docs=docs;
@@ -4639,6 +4639,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:152,f:"6 de diciembre",it:[
+  ["Muestrario más tranquilo: la plancha se desliza suave de una cosa a la otra, los numeritos quedan pegados a lo suyo cuando arrastrás y los textos entran en los post-its.",null,3]]},
  {n:151,f:"6 de diciembre",it:[
   ["*El muestrario ahora tiene una lista al costado* con todo lo que tiene la web, numerado. Tocás una y te lleva ahí. Y con «Mostrame una por una» te va mostrando cada cosa y la va tachando.",null,2],
   ["En el muestrario ahora anda el Ctrl+Z (deshacer y rehacer), aunque no se guarde nada.",null,3]]},
@@ -7909,7 +7911,7 @@ window.__gcal={abrir};
 if(window.__demo){(function(){
   const raiz=el("div","rc");raiz.innerHTML='<div class="rc-foco nada"></div><div class="rc-marca" hidden></div><div class="rc-bur" role="dialog" aria-live="polite"></div>';document.body.append(raiz);
   const foco=raiz.querySelector(".rc-foco"),marca=raiz.querySelector(".rc-marca"),bur=raiz.querySelector(".rc-bur");
-  const tira=el("div","rc-tira");if(window.__muestra)tira.classList.add("mu");tira.innerHTML=window.__muestra?'<b>Muestrario</b><span class="rc-largo">: todo lo que tiene la web, numerado. Usá la lista de la derecha o «Mostrame una por una». No se guarda nada.</span>':'<span class="rc-largo">Estás en una </span><b>Plancha de prueba</b><span class="rc-largo">: probá lo que quieras, no se guarda nada.</span>';const sal=el("button",null,"Salir");sal.type="button";sal.onclick=salir;tira.append(sal);document.body.append(tira);
+  const tira=el("div","rc-tira");if(window.__muestra)tira.classList.add("mu");tira.innerHTML=window.__muestra?'<b>Muestrario</b><span class="rc-largo">: tocá lo que quieras, no se guarda nada.</span>':'<span class="rc-largo">Estás en una </span><b>Plancha de prueba</b><span class="rc-largo">: probá lo que quieras, no se guarda nada.</span>';const sal=el("button",null,"Salir");sal.type="button";sal.onclick=salir;tira.append(sal);document.body.append(tira);
   function salir(){location.hash="";location.reload()}
   const vis=e=>{if(!e||!e.isConnected||e.closest("[hidden]"))return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=="hidden"};
   const nodo=t=>[...document.querySelectorAll("#capa-main .nota")].find(n=>n.querySelector(".txt")&&n.querySelector(".txt").textContent.trim().startsWith(t));
@@ -8060,12 +8062,18 @@ if(window.__demo){(function(){
       else{if(abierto)cerrar();if(vista!=="ideas"||(typeof enDiario!=="undefined"&&enDiario))$("tab-ideas").click();const ab=barraAb();if((lugar==="barra")!==ab)$("btn-menu").click()}
       setTimeout(()=>{const ns=lista(f);if(!ns.length)return;
         if(f[0]<31){const lz=lugar==="hoja"?lzHoja:lzMain;const rs=ns.map(n=>n.getBoundingClientRect());const a=lz.aMundo(Math.min(...rs.map(r=>r.left)),Math.min(...rs.map(r=>r.top))),b=lz.aMundo(Math.max(...rs.map(r=>r.right)),Math.max(...rs.map(r=>r.bottom)));
-          const w=b.x-a.x,h=b.y-a.y,pad=Math.max(w,h)*.35;lz.encuadrar({x:a.x-pad,y:a.y-pad,w:w+pad*2,h:h+pad*2})}
-        setTimeout(()=>{anillo.hidden=false;marcar()},f[0]>=31?0:350)},lugar==="hoja"?500:250)}
-    function marcar(){if(actual<0||anillo.hidden)return;const ns=lista(F[actual]).filter(vis);if(!ns.length){anillo.style.opacity=0;return}anillo.style.opacity=1;const rs=ns.map(n=>n.getBoundingClientRect()),p=8;
+          const w=b.x-a.x,h=b.y-a.y,pad=Math.max(w,h)*.35;suave(lz,{x:a.x-pad,y:a.y-pad,w:w+pad*2,h:h+pad*2})}
+        anillo.hidden=false;marcar()},lugar==="hoja"?450:200)}
+    /* la plancha se desliza hasta la cosa, sin saltos */
+    let animLz=0;function suave(lz,box){const a={s:lz.s,tx:lz.tx,ty:lz.ty};lz.encuadrar(box);const b={s:lz.s,tx:lz.tx,ty:lz.ty};Object.assign(lz,a);lz.apply();const t0=performance.now(),D=650,id=++animLz;
+      const paso=now=>{if(id!==animLz)return;let k=Math.min(1,(now-t0)/D);k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;lz.s=a.s+(b.s-a.s)*k;lz.tx=a.tx+(b.tx-a.tx)*k;lz.ty=a.ty+(b.ty-a.ty)*k;lz.apply();if(k<1)requestAnimationFrame(paso)};requestAnimationFrame(paso)}
+    function marcar(){if(actual<0||anillo.hidden)return;const f=F[actual],enLugar=f[2]==="hoja"?!!(abierto&&abierto.id===M11):(!abierto&&(f[2]!=="barra"||barraAb()));const ns=enLugar?lista(f).filter(vis):[];if(!ns.length){anillo.style.opacity=0;return}anillo.style.opacity=1;const rs=ns.map(n=>n.getBoundingClientRect()),p=8;
       const l=Math.min(...rs.map(r=>r.left))-p,t=Math.min(...rs.map(r=>r.top))-p,R=Math.max(...rs.map(r=>r.right))+p,B=Math.max(...rs.map(r=>r.bottom))+p;Object.assign(anillo.style,{left:l+"px",top:t+"px",width:(R-l)+"px",height:(B-t)+"px"})}
-    setInterval(()=>{marcar();for(const [b,f] of chips){const t=lista(f)[0];const r=t&&t.getBoundingClientRect(),arriba=r&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);/* solo si el botón está a la vista de verdad (no tapado por la línea de tiempo, el guion, etc.) */
-      if(!t||!vis(t)||document.body.classList.contains("sin-ui")||!arriba||!(arriba===t||t.contains(arriba)||arriba.contains(t))){b.hidden=true;continue}b.hidden=false;b.classList.toggle("on",F[actual]===f);b.style.left=Math.round(Math.min(innerWidth-30,r.right-10))+"px";b.style.top=Math.round(r.top-8)+"px"}},200);
+    let tapa=new Map(),nTapa=0;
+    (function cuadro(){marcar();const revisar=(nTapa++%15)===0;for(const [b,f] of chips){const t=lista(f)[0];if(!t||document.body.classList.contains("sin-ui")){b.hidden=true;continue}const r=t.getBoundingClientRect();
+      if(revisar){const arriba=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);/* solo si está a la vista de verdad (no tapado por la línea de tiempo, el guion, etc.) */tapa.set(b,!vis(t)||!arriba||!(arriba===t||t.contains(arriba)||arriba.contains(t)))}
+      if(tapa.get(b)||r.width===0){b.hidden=true;continue}b.hidden=false;b.classList.toggle("on",F[actual]===f);b.style.transform="translate("+Math.round(Math.min(innerWidth-30,r.right-10))+"px,"+Math.round(r.top-8)+"px)"}
+      requestAnimationFrame(cuadro)})();
     pintarPan();setTimeout(()=>{try{lzMain.encuadrar(lzMain.limites())}catch(_){}},1500)}else setTimeout(()=>{ir(0);tm=setInterval(tick,250)},1200);
 })()}
 
