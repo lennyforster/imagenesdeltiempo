@@ -8,7 +8,7 @@ const LSg=k=>{try{return localStorage.getItem(k)}catch(_){return null}},LSs=(k,v
 if(apagar)return;
 if(window.__invitado||/(?:^#|[#&?])vivo=[a-z0-9]{20,}/.test(location.hash+"&"+location.search.slice(1)))return; /* post-it compartido: se ve el post-it, no la app */
 if(/^#guion(vivo|ver)=/.test(location.hash))return;
-if(location.hash==="#recorrido"&&!forzar)return;
+if((location.hash==="#recorrido"||location.hash==="#muestra")&&!forzar)return;
 const esCelu=document.body.classList.contains("es-celu"),esLenny=LSg("gh_repo")==="banco-de-ideas-datos";
 if(!forzar&&!esCelu)return;
 
