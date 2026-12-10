@@ -8,6 +8,7 @@
    Este archivo es copia de lo que está pegado en el panel de Cloudflare (Workers → imagenes-del-tiempo). */
 const SB_URL = "https://nzgljqcgygzjxpqmvrsh.supabase.co";
 const SB_KEY = "sb_publishable_1MftcxSIE0_Rb5tT57ikhA_z-FSRkHj";
+const PANEL_OK = ["dde0b8cad5f7d2952483e6297adfa9de17acceaac6fe0d36c201e3725c9fc4f2"];
 const ORIGENES = ["https://imagenesdeltiempo.app", "https://www.imagenesdeltiempo.app"];
 const MAX = 20 * 1024 * 1024;
 const sesiones = new Map(); // token -> { id, hasta }
@@ -97,7 +98,7 @@ export default {
     const cors = {
       "Access-Control-Allow-Origin": ORIGENES.includes(origen) ? origen : ORIGENES[0],
       "Access-Control-Allow-Methods": "GET, PUT, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Authorization, Content-Type, X-GH, X-GH-Repo",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, X-GH, X-GH-Repo, X-Llave",
       "Access-Control-Max-Age": "86400",
       "Vary": "Origin",
     };
@@ -138,6 +139,29 @@ export default {
       if (!r.ok) return res("No se pudo", 502);
       const j = await r.json();
       return res(JSON.stringify({ texto: (j.text || "").trim() }), 200, { "Content-Type": "application/json" });
+    }
+    /* Dashboard de otra plancha: su Claude manda el resumen de la mañana con su llave (POST) y su web lo lee con la misma llave (GET).
+       Solo valen las llaves cuya huella (sha-256) está en PANEL_OK; se guarda en R2 como panel/<huella>.json. */
+    if (url.pathname === "/panel") {
+      const llave = req.headers.get("X-Llave") || "";
+      if (!/^[A-Za-z0-9_-]{30,128}$/.test(llave)) return res("Falta la llave", 401);
+      const huella = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(llave)))].map(b => b.toString(16).padStart(2, "0")).join("");
+      if (!PANEL_OK.includes(huella)) return res("Llave no válida", 403);
+      const clave = "panel/" + huella + ".json";
+      if (req.method === "POST" || req.method === "PUT") {
+        const txt = await req.text();
+        if (txt.length > 512 * 1024) return res("Muy grande", 413);
+        let j; try { j = JSON.parse(txt); } catch (_) { return res("No es JSON", 400); }
+        if (!j || typeof j !== "object" || Array.isArray(j)) return res("Tiene que ser un objeto JSON", 400);
+        await env.FOTOS.put(clave, JSON.stringify(j), { httpMetadata: { contentType: "application/json" } });
+        return res(JSON.stringify({ ok: true }), 200, { "Content-Type": "application/json" });
+      }
+      if (req.method === "GET") {
+        const o = await env.FOTOS.get(clave);
+        if (!o) return res("Todavía no hay resumen", 404);
+        return res(o.body, 200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      }
+      return res("Método no permitido", 405);
     }
     const m = /^\/img\/([A-Za-z0-9_-]{1,64}\.(png|jpg|gif|webp|bin))$/.exec(url.pathname);
     if (!m) return res("No existe", 404);
