@@ -1,8 +1,11 @@
-/* ===== Agenda: el panel de Lenny para ver todo de un vistazo (fechas, pendientes y Google Calendar).
+/* ===== Dashboard (antes «Agenda»): el panel de Lenny para ver todo de un vistazo: hoy, proyectos, mails, fechas, pendientes y calendario.
    Solo se prende en la plancha de Lenny. Ojo: este código es público; acá no va ningún dato personal.
    Todo lo suyo se lee en el momento de su repo privado, con el mismo db de la web:
      agenda/<id>.json   una fecha: {t, d:"AAAA-MM-DD", h:"HH:MM" o "", hecho:ms|null, creado}
-     config/agenda.json {listas:[ids de tareas/ que se ven en la agenda], gcid:"client id de Google"}
+     config/agenda.json {listas:[ids de tareas/ que se ven], gcid:"client id de Google", proy:{nombre normalizado: id de idea | ""}, hechos:{fecha, k:[...]}}
+     panel/hoy.json     lo escribe cada mañana el «Buen día» (tarea programada de Claude): {fecha, hecho, saludo, hoy:[{t,proy,urg}],
+                        proyectos:[{nombre,titulo,estado,pend:[],prox:{d,h,t},act}], fechas:[{d,h,t,proy}], mails:[{de,asunto,pide,hasta,url,proy,urg}], avisos:[]}
+   Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
    Los pendientes son listas comunes (tareas/): se tachan, quedan en el diario, se ven en el celu.
    ?agenda#muestra la abre con datos de mentira, en memoria, para probar sin tocar nada. ===== */
 (function(){
@@ -45,6 +48,29 @@ function leerFecha(s){s=String(s||"").replace(/\s+/g," ").trim().replace(/^(?:[-
 /* ---------- estado ---------- */
 let db=null,fechas=[],conf={listas:[]},confCargada=false,gcalConf=null,modoCal=LSg("agenda_cal")||"AGENDA";
 let eventos=[],gEstado="",gHora=0,gCargando=false,verPasadas=false,abierta=false,editando=null;
+let hoyRes=null,hoyCargado=false,guionesL=[],eligiendo=null;
+const ideasL=()=>{try{return data.ideas||[]}catch(_){return []}};
+const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"");
+const primera=i=>String((i&&i.texto)||"").split("\n")[0].trim();
+const colorIdea=i=>{try{return colorDe("ideas",i)}catch(_){return "#fff4a8"}};
+const ideaNum=n=>ideasL().find(i=>String(i.numero)===String(n));
+/* el post-it de un proyecto: el que eligió Lenny, o el que tiene el nombre del proyecto en el título */
+function ideaDeProy(nombre,titulo){const k=norm(nombre);if(!k)return null;const m=conf.proy||{};
+  if(Object.prototype.hasOwnProperty.call(m,k)){const id=m[k];return id?ideasL().find(i=>i.id===id)||null:null}
+  const claves=[k,norm(titulo)].filter(x=>x&&x.length>=4);
+  const cands=ideasL().filter(i=>{const t=norm(primera(i));return t&&claves.some(c=>t.startsWith(c)||(c.length>=8&&t.includes(c)))});
+  cands.sort((a,b)=>((b.bloques||[]).length-(a.bloques||[]).length)||((a.dentro?1:0)-(b.dentro?1:0)));return cands[0]||null}
+function abrirPostit(id){const i=ideasL().find(x=>x.id===id);if(!i){aviso("No encontré ese post-it.");return}salir();try{if(typeof setVista==="function"&&vista!=="ideas")setVista("ideas")}catch(_){}
+  setTimeout(()=>{try{abrir("ideas",id)}catch(e){console.error(e)}},30)}
+function chipIdea(i,extra){const b=btn("ag-pi",null,()=>abrirPostit(i.id),"Abrir el post-it #"+(i.numero||"?"));b.style.setProperty("--c",colorIdea(i));
+  b.append(mk("b",null,"#"+(i.numero||"?")),document.createTextNode(" "+(extra||primera(i)).slice(0,38)));return b}
+function chipProy(nombre){if(!nombre)return null;const pr=((hoyRes&&hoyRes.proyectos)||[]).find(x=>norm(x.nombre)===norm(nombre));const i=ideaDeProy(nombre,pr&&pr.titulo);
+  if(i)return chipIdea(i,nombre);const s=mk("span","ag-pi sin",nombre);return s}
+/* «#9» en el texto de una fecha la une al post-it #9 */
+function sacarRef(t){const m=/(?:^|\s)#(\d{1,5})\b/.exec(t||"");if(!m)return {t,p:null};const i=ideaNum(m[1]);return {t:(t.slice(0,m.index)+t.slice(m.index+m[0].length)).replace(/\s+/g," ").trim()||t,p:i?i.id:null}}
+const hechoK=k=>{const h=conf.hechos;return !!(h&&h.fecha===hoyK()&&(h.k||[]).includes(k))};
+function marcarHecho(k){const hoy=hoyK();const h=conf.hechos&&conf.hechos.fecha===hoy?{fecha:hoy,k:[...(conf.hechos.k||[])]}:{fecha:hoy,k:[]};
+  h.k=h.k.includes(k)?h.k.filter(x=>x!==k):[...h.k,k];conf.hechos=h;guardarConf();pintarHoy();pintarMails()}
 const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Argentina/Buenos_Aires"}catch(_){return "America/Argentina/Buenos_Aires"}})();
 
 /* ---------- estilos ---------- */
@@ -59,9 +85,10 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .ag-cab{max-width:1500px;margin:0 auto 22px;color:var(--paper)}
 .ag-cab h1{margin:0;font:800 clamp(30px,4vw,46px)/1.02 var(--hand);letter-spacing:-.01em}
 .ag-cab p{margin:6px 0 0;font:500 15px var(--ui);color:rgba(255,253,246,.78)}
-.ag-grilla{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:minmax(300px,1fr) minmax(280px,.95fr) minmax(360px,1.25fr);gap:28px;align-items:start}
-@media (max-width:1180px){.ag-grilla{grid-template-columns:1fr 1fr}.ag-c-cal{grid-column:1/-1}}
-@media (max-width:720px){.ag-grilla{grid-template-columns:1fr;gap:22px}#agenda{padding-top:calc(env(safe-area-inset-top,0px) + 70px)}}
+.ag-grilla{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"hoy mails viene" "proy proy viene" "pend cal cal";grid-template-rows:auto 1fr auto;gap:28px;align-items:start}
+.ag-c-hoy{grid-area:hoy}.ag-c-mails{grid-area:mails}.ag-c-viene{grid-area:viene}.ag-c-proy{grid-area:proy}.ag-c-pend{grid-area:pend}.ag-c-cal{grid-area:cal}
+@media (max-width:1180px){.ag-grilla{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"hoy viene" "mails viene" "proy proy" "pend cal";grid-template-rows:auto 1fr auto auto}}
+@media (max-width:720px){.ag-grilla{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"hoy" "viene" "mails" "proy" "pend" "cal";gap:22px}#agenda{padding-top:calc(env(safe-area-inset-top,0px) + 70px)}}
 .ag-tit{display:flex;align-items:center;gap:8px;min-height:34px;margin:0 0 10px;color:var(--paper)}
 .ag-tit h2{margin:0;flex:1;font:800 22px var(--hand)}
 .ag-chip{border:0;border-radius:999px;background:var(--chip-bg);color:var(--ink);font:600 12.5px var(--ui);padding:6px 11px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.22);text-decoration:none;white-space:nowrap}
@@ -107,6 +134,36 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .ag-g .ag-fila{display:flex;gap:8px;margin-top:6px}
 .ag-g input{flex:1;min-width:0;border:1px solid rgba(43,37,32,.2);border-radius:8px;padding:8px 10px;font:13px var(--ui);background:#fff}
 .ag-si{border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:600 13px var(--ui);padding:8px 14px;cursor:pointer;white-space:nowrap}
+/* post-its conectados */
+.ag-pi{display:inline-flex;align-items:center;gap:4px;max-width:100%;border:0;border-radius:999px;background:var(--c,#ece6d8);color:var(--ink);font:600 11px/1 var(--ui);padding:4px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(43,37,32,.12)}
+.ag-pi b{font:700 10.5px var(--mono)}.ag-pi:hover{filter:brightness(.96)}.ag-pi.sin{background:rgba(43,37,32,.07);cursor:default}
+.ag-txt .ag-pi{margin:3px 0 0;display:flex;width:fit-content}.ag-cuerpo .ag-pi{justify-self:start}
+/* Hoy y mails */
+.ag-lin{display:grid;grid-template-columns:22px 1fr;gap:0 8px;align-items:start;padding:7px 0;border-bottom:1px solid rgba(43,37,32,.07);font:500 14.5px/1.35 var(--ui)}
+.ag-lin:last-child{border-bottom:0}
+.ag-ok{width:17px;height:17px;margin-top:1px;border:1.5px solid rgba(43,37,32,.55);border-radius:4px;background:#fff;cursor:pointer;padding:0;font:700 12px/1 var(--ui);color:var(--ink)}
+.ag-lin.hecha .ag-cuerpo>span:first-child{text-decoration:line-through;color:var(--soft)}
+.ag-cuerpo{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.ag-urg{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--danger);margin:0 6px 1px 0;vertical-align:middle}
+.ag-mail-de{font:700 13px var(--ui)}.ag-mail-as{font:500 12.5px var(--ui);color:var(--soft)}
+.ag-cuerpo a.ag-ir{font:600 12px var(--ui);color:var(--link);text-decoration:none}.ag-cuerpo a.ag-ir:hover{text-decoration:underline}
+.ag-avisos{margin:8px 0 2px;padding:8px 10px;border-radius:8px;background:rgba(255,231,106,.35);font:500 12.5px/1.4 var(--ui)}
+/* Proyectos */
+.ag-proys{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:22px;align-items:start}
+.ag-proy{background:var(--paper);border-radius:4px;box-shadow:0 1px 1px rgba(0,0,0,.12),0 12px 18px -10px rgba(20,10,0,.55);overflow:hidden;display:flex;flex-direction:column}
+.ag-proy-cab{background:var(--c,#ece6d8);padding:10px 14px 9px;display:flex;align-items:baseline;gap:8px}
+.ag-proy-cab h3{margin:0;flex:1;font:800 17px/1.15 var(--hand);min-width:0}
+.ag-proy-cab small{font:600 10.5px var(--mono);color:rgba(43,37,32,.65);white-space:nowrap}
+.ag-proy-in{padding:10px 14px 12px;display:grid;gap:8px;font:500 13.5px/1.4 var(--ui)}
+.ag-proy-in p{margin:0}
+.ag-prox{font:600 13px var(--ui)}.ag-prox span{font:600 10.5px var(--mono);color:var(--soft);text-transform:uppercase;margin-left:6px}
+.ag-proy ul{margin:0;padding-left:17px;color:var(--ink)}.ag-proy li{margin:2px 0}
+.ag-mas{font:500 12px var(--ui);color:var(--soft)}
+.ag-conex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px;border-top:1px solid rgba(43,37,32,.08)}
+.ag-tag{font:600 11px var(--ui);color:var(--soft);background:rgba(43,37,32,.06);border-radius:999px;padding:4px 8px;border:0;cursor:pointer}
+.ag-tag:hover{background:rgba(43,37,32,.12);color:var(--ink)}
+.ag-viejo{color:var(--danger)}
+.ag-buscar{width:100%;box-sizing:border-box;border:1px solid rgba(43,37,32,.2);border-radius:8px;padding:7px 9px;font:13px var(--ui);margin-bottom:4px}
 /* Pendientes */
 .ag-pend{display:grid;gap:22px}
 .ag-pend .tareas{position:relative;left:auto;top:auto;width:auto;max-width:none;z-index:auto}
@@ -129,18 +186,75 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 document.head.append(est);
 
 /* ---------- la vista ---------- */
-const raiz=mk("section");raiz.id="agenda";raiz.hidden=true;raiz.setAttribute("aria-label","Agenda");
+const raiz=mk("section");raiz.id="agenda";raiz.hidden=true;raiz.setAttribute("aria-label","Dashboard");
 const cab=mk("div","ag-cab"),h1=mk("h1"),sub=mk("p");cab.append(h1,sub);
 const grilla=mk("div","ag-grilla");
-const cViene=mk("section","ag-c-viene"),cPend=mk("section","ag-c-pend"),cCal=mk("section","ag-c-cal");grilla.append(cViene,cPend,cCal);
+const cHoy=mk("section","ag-c-hoy"),cViene=mk("section","ag-c-viene"),cMails=mk("section","ag-c-mails"),cProy=mk("section","ag-c-proy"),cPend=mk("section","ag-c-pend"),cCal=mk("section","ag-c-cal");grilla.append(cHoy,cViene,cMails,cProy,cPend,cCal);
 raiz.append(cab,grilla);
 let tab=null;
 
 function pintarCab(){const d=new Date();h1.textContent=DIAS_L[d.getDay()]+" "+d.getDate()+" de "+MESES[d.getMonth()];
   const fin=new Date(d.getFullYear(),11,31),n=Math.round((new Date(fin.getFullYear(),fin.getMonth(),fin.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
-  const pend=pendientesHoy();
-  sub.textContent=[pend?pend+(pend===1?" cosa para hoy":" cosas para hoy"):"Nada anotado para hoy",n>0&&n<=31?(n===1?"Mañana termina el año":"Faltan "+n+" días para fin de año"):""].filter(Boolean).join(" · ")}
+  const fresco=hoyRes&&hoyRes.fecha===hoyK();
+  sub.textContent=[fresco&&hoyRes.saludo?hoyRes.saludo:"",n>0&&n<=31?(n===1?"Mañana termina el año":"Faltan "+n+" días para fin de año"):""].filter(Boolean).join(" · ")}
 const pendientesHoy=()=>fechas.filter(f=>!f.hecho&&f.d===hoyK()).length+eventos.filter(e=>e.d===hoyK()).length;
+
+/* ---------- lo que deja el Buen día ---------- */
+function estadoResumen(){if(!hoyCargado)return "Cargando…";if(!hoyRes)return "Todavía no hay resumen: lo deja el «Buen día» cada mañana a las 7:47.";
+  if(hoyRes.fecha!==hoyK())return "Es el resumen del "+corta(hoyRes.fecha)+". El de hoy llega con el «Buen día» de las 7:47.";return ""}
+function pintarHoy(){const t=mk("div","ag-tit");t.append(mk("h2",null,"Hoy conviene"));const h=mk("div","ag-hoja");
+  const its=(hoyRes&&Array.isArray(hoyRes.hoy)?hoyRes.hoy:[]).filter(x=>x&&x.t);const est=estadoResumen();
+  if(est)h.append(mk("p","ag-vacio",est));
+  for(const it of its){const k="h:"+norm(it.t).slice(0,40),hecho=hechoK(k);const r=mk("div","ag-lin"+(hecho?" hecha":""));
+    const ok=btn("ag-ok",hecho?"✓":"",()=>marcarHecho(k),hecho?"Destachar":"Listo, ya está");const c=mk("div","ag-cuerpo");const sp=mk("span");if(it.urg)sp.append(mk("i","ag-urg"));sp.append(it.t);c.append(sp);
+    const ch=chipProy(it.proy);if(ch)c.append(ch);r.append(ok,c);h.append(r)}
+  if(!its.length&&!est)h.append(mk("p","ag-vacio","El Buen día no dejó nada para hoy."));
+  const av=(hoyRes&&hoyRes.fecha===hoyK()&&Array.isArray(hoyRes.avisos)?hoyRes.avisos:[]).filter(Boolean);if(av.length){const a=mk("div","ag-avisos");a.append(av.join(" · "));h.append(a)}
+  cHoy.replaceChildren(t,h)}
+function pintarMails(){const t=mk("div","ag-tit");t.append(mk("h2",null,"Mails que piden algo"));const a=mk("a","ag-chip","↗");a.href="https://mail.google.com/mail/u/0/#inbox";a.target="_blank";a.rel="noopener";a.title="Abrir Gmail";t.append(a);
+  const h=mk("div","ag-hoja");const ms=(hoyRes&&Array.isArray(hoyRes.mails)?hoyRes.mails:[]).filter(x=>x&&(x.asunto||x.pide));
+  const est=estadoResumen();if(est&&!ms.length)h.append(mk("p","ag-vacio",est));else if(hoyRes&&!Array.isArray(hoyRes.mails))h.append(mk("p","ag-vacio","Este resumen no revisó los mails."));else if(!ms.length)h.append(mk("p","ag-vacio","Nada que pida respuesta. 🙌"));
+  ms.sort((x,y)=>(y.urg?1:0)-(x.urg?1:0));
+  for(const m of ms){const k="m:"+norm((m.url||"")+(m.asunto||"")).slice(-40),hecho=hechoK(k);const r=mk("div","ag-lin"+(hecho?" hecha":""));
+    const ok=btn("ag-ok",hecho?"✓":"",()=>marcarHecho(k),hecho?"Destachar":"Ya lo respondí");const c=mk("div","ag-cuerpo");
+    const sp=mk("span");if(m.urg)sp.append(mk("i","ag-urg"));sp.append(m.pide||m.asunto);c.append(sp);
+    const de=mk("div");de.append(mk("span","ag-mail-de",(m.de||"")+(m.hasta?" · hasta el "+corta(m.hasta):"")));c.append(de);
+    if(m.asunto&&m.pide)c.append(mk("span","ag-mail-as",m.asunto));
+    const fila=mk("div");fila.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap";
+    if(m.url&&/^https:\/\/mail\.google\.com\//.test(m.url)){const l=mk("a","ag-ir","Abrir el mail ↗");l.href=m.url;l.target="_blank";l.rel="noopener noreferrer";fila.append(l)}
+    const ch=chipProy(m.proy);if(ch)fila.append(ch);if(fila.children.length)c.append(fila);
+    r.append(ok,c);h.append(r)}
+  cMails.replaceChildren(t,h)}
+/* ---------- Proyectos: el estado del doc + todo lo que tienen en la web ---------- */
+function pintarProy(forzar){if(forzar!==true&&eligiendo&&document.activeElement&&document.activeElement.classList.contains("ag-buscar")&&cProy.contains(document.activeElement))return;
+  const t=mk("div","ag-tit");t.append(mk("h2",null,"Proyectos"));const w=mk("div","ag-proys");
+  const ps=(hoyRes&&Array.isArray(hoyRes.proyectos)?hoyRes.proyectos:[]).filter(p=>p&&p.nombre);
+  if(!ps.length){const h=mk("div","ag-hoja");h.append(mk("p","ag-vacio",estadoResumen()||"El Buen día no trajo proyectos."));w.append(h)}
+  const hoy=hoyK();
+  for(const p of ps){const i=ideaDeProy(p.nombre,p.titulo),card=mk("article","ag-proy");if(i)card.style.setProperty("--c",colorIdea(i));
+    const cab=mk("div","ag-proy-cab");cab.append(mk("h3",null,p.titulo||p.nombre));if(p.act){const sm=mk("small",null,"al "+p.act);if(p.viejo)sm.classList.add("ag-viejo");sm.title="Última actualización en el doc de estado";cab.append(sm)}card.append(cab);
+    const inn=mk("div","ag-proy-in");card.append(inn);
+    if(p.prox&&p.prox.d){const n=entre(hoy,p.prox.d);const pr=mk("div","ag-prox");pr.append("Próximo: "+(p.prox.t||"")+" · "+corta(p.prox.d)+(p.prox.h?" "+p.prox.h:""));pr.append(mk("span",null,n>=0?cuando(p.prox.d):"ya pasó"));inn.append(pr)}
+    if(p.estado)inn.append(mk("p",null,p.estado));
+    const pend=(Array.isArray(p.pend)?p.pend:[]).filter(Boolean);if(pend.length){const ul=mk("ul");for(const x of pend.slice(0,4))ul.append(mk("li",null,x));inn.append(ul);if(pend.length>4)inn.append(mk("span","ag-mas","y "+(pend.length-4)+" más"))}
+    /* lo que tiene en la web */
+    const cx=mk("div","ag-conex");
+    if(i){cx.append(chipIdea(i,"Abrir el post-it"));
+      const tars=(i.bloques||[]).filter(b=>b.t==="tar"&&b.ref).map(b=>misListas().find(l=>l.id===b.ref)).filter(Boolean);
+      for(const L of tars){const n=(L.lista||[]).filter(x=>!x.hecho).length;cx.append(btn("ag-tag","☑ "+((L.titulo||"").trim()||"Lista")+" · "+n,()=>abrirPostit(i.id),"Lista adentro del post-it"))}
+      const gs=guionesL.filter(g=>g.postit===i.id);if(gs.length){const g=gs.sort((a,b)=>(b.editado||0)-(a.editado||0))[0];cx.append(btn("ag-tag","✎ Guion"+(gs.length>1?" · "+gs.length+" versiones":"")+(g.editado?" · "+cuando(claveDe(new Date(g.editado))).toLowerCase():""),()=>{salir();try{window.abrirGuiones&&window.abrirGuiones()}catch(_){}} ,"Ir a los guiones"))}
+      const fs=fechas.filter(f=>f.p===i.id&&!f.hecho&&f.d>=hoy).length;if(fs)cx.append(mk("span","ag-tag",fs+(fs===1?" fecha tuya":" fechas tuyas")))}
+    const cambiar=btn("ag-tag",i?"Cambiar post-it":"Vincular con un post-it",()=>{eligiendo=eligiendo===p.nombre?null:p.nombre;pintarProy(true)},"Elegir con qué post-it se conecta este proyecto");cx.append(cambiar);
+    inn.append(cx);
+    if(eligiendo===p.nombre)inn.append(elegirPostit(p));
+    w.append(card)}
+  cProy.replaceChildren(t,w)}
+function elegirPostit(p){const box=mk("div");const q=mk("input","ag-buscar");q.type="search";q.placeholder="Buscá el post-it (nombre o #número)";const lst=mk("div","ag-elegir");box.append(q,lst);
+  const llenar=()=>{lst.replaceChildren();const v=q.value.trim(),nv=norm(v.replace(/^#/,""));
+    const res=ideasL().filter(i=>!v||String(i.numero)===v.replace(/^#/,"")||norm(i.texto).includes(nv)).slice(0,30);
+    for(const i of res){const b=btn(null,null,()=>{conf.proy={...(conf.proy||{}),[norm(p.nombre)]:i.id};guardarConf();eligiendo=null;pintarProy(true);pintarHoy();pintarMails();pintarViene()});b.append(mk("span",null,"#"+(i.numero||"?")),document.createTextNode(primera(i).slice(0,60)||"(sin texto)"));lst.append(b)}
+    const no=btn(null,null,()=>{conf.proy={...(conf.proy||{}),[norm(p.nombre)]:""};guardarConf();eligiendo=null;pintarProy(true)});no.append(mk("span",null,"—"),document.createTextNode("Ninguno"));lst.append(no)};
+  q.oninput=llenar;q.onkeydown=e=>{e.stopPropagation();if(e.key==="Escape"){eligiendo=null;pintarProy(true)}};llenar();setTimeout(()=>q.focus(),20);return box}
 
 /* ---------- Se viene: fechas propias + eventos de Google, por día ---------- */
 function pintarViene(){const foco=document.activeElement&&cViene.contains(document.activeElement)?document.activeElement:null;
@@ -150,14 +264,17 @@ function pintarViene(){const foco=document.activeElement&&cViene.contains(docume
   if(conf.gcid&&gTok())t.append(btn("ag-chip",gCargando?"Actualizando…":"↻ Google",()=>traerEventos(true),"Volver a traer los eventos de Google Calendar"));
   cViene.append(t);const hoja=mk("div","ag-hoja");cViene.append(hoja);
   const hoy=hoyK(),HASTA=sumar(hoy,21);
-  const items=[...fechas.filter(f=>!f.hecho&&f.d>=hoy).map(f=>({k:"f",d:f.d,h:f.h||"",f})),...eventos.filter(e=>e.d>=hoy&&e.d<=HASTA).map(e=>({k:"e",d:e.d,h:e.h||"",e}))];
+  const mias=fechas.filter(f=>!f.hecho&&f.d>=hoy);
+  const parecida=(b)=>{const nb=norm(b.t);return mias.some(f=>f.d===b.d&&(!f.h||!b.h||f.h===b.h)&&(norm(f.t).includes(nb.slice(0,10))||nb.includes(norm(f.t).slice(0,10))))};
+  const delBrief=((hoyRes&&hoyRes.fechas)||[]).filter(b=>b&&typeof b.d==="string"&&b.d>=hoy&&!parecida(b));
+  const items=[...mias.map(f=>({k:"f",d:f.d,h:f.h||"",f})),...delBrief.map(b=>({k:"b",d:b.d,h:b.h||"",b})),...eventos.filter(e=>e.d>=hoy&&e.d<=HASTA).map(e=>({k:"e",d:e.d,h:e.h||"",e}))];
   items.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.h||"")<(b.h||"")?-1:(a.h||"")>(b.h||"")?1:a.k===b.k?0:a.k==="f"?-1:1);
   if(!items.length)hoja.append(mk("p","ag-vacio",confCargada?"No hay nada anotado para las próximas semanas. Sumá una fecha acá abajo.":"Cargando…"));
   let dia=null,caja=null;
   for(const it of items){if(it.d!==dia){dia=it.d;caja=mk("div","ag-dia"+(it.d===hoy?" hoy":""));const c=mk("div","ag-dia-cab");const n=entre(hoy,it.d);c.append(mk("b",null,n<=1?cuando(it.d):corta(it.d)),mk("span",null,n<=1?corta(it.d):cuando(it.d)));caja.append(c);hoja.append(caja)}
-    caja.append(it.k==="f"?filaFecha(it.f):filaEvento(it.e))}
+    caja.append(it.k==="f"?filaFecha(it.f):it.k==="b"?filaBrief(it.b):filaEvento(it.e))}
   /* sumar fechas */
-  const nu=mk("input","ag-nueva");nu.type="text";nu.placeholder="+ fecha (ej.: 15/12 18:00 Cierra el JIIFF)";nu.setAttribute("aria-label","Sumar una fecha");nu.enterKeyHint="done";
+  const nu=mk("input","ag-nueva");nu.type="text";nu.placeholder="+ fecha (ej.: 15/12 18:00 Cierra el JIIFF #9)";nu.title="Con «#9» queda unida al post-it #9";nu.setAttribute("aria-label","Sumar una fecha");nu.enterKeyHint="done";
   nu.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();const v=nu.value.trim();if(!v)return;const f=leerFecha(v);if(!f){aviso("Poné la fecha al principio, tipo «15/12 18:00 Cierra el JIIFF» o «mañana 10hs llamar».");return}nu.value="";sumarFechas([f])}};
   nu.addEventListener("paste",e=>{const tx=(e.clipboardData&&e.clipboardData.getData("text/plain"))||"";const ls=tx.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(ls.length<2||nu.value.trim())return;e.preventDefault();e.stopPropagation();
     const ok=[],mal=[];for(const l of ls){const f=leerFecha(l.replace(/^[-•*]\s*/,""));if(f)ok.push(f);else mal.push(l)}if(ok.length)sumarFechas(ok);
@@ -174,25 +291,26 @@ function pintarViene(){const foco=document.activeElement&&cViene.contains(docume
   hoja.append(cajaGoogle());
   if(previo){nu.value=previo.v;nu.focus();try{nu.setSelectionRange(previo.a,previo.b)}catch(_){}}}
 function filaFecha(f){const r=mk("div","ag-it fecha"+(f.hecho?" hecha":""));r.append(mk("span","ag-hora",f.h||""),mk("span","ag-punto"));
-  const tx=mk("div","ag-txt",f.t||"");tx.title="Tocá para cambiarla";tx.tabIndex=0;
-  tx.onclick=()=>{if(tx.isContentEditable)return;editando=f.id;tx.contentEditable="true";tx.textContent=(f.d?corta(f.d).replace(/^\S+ /,""):"")+(f.h?" "+f.h:"")+" "+(f.t||"");tx.focus();const s=getSelection(),rg=document.createRange();rg.selectNodeContents(tx);rg.collapse(false);s.removeAllRanges();s.addRange(rg)};
+  const tx=mk("div","ag-txt",f.t||"");tx.title="Tocá para cambiarla";tx.tabIndex=0;const pi=f.p&&ideasL().find(i=>i.id===f.p);
+  tx.onclick=()=>{if(tx.isContentEditable)return;editando=f.id;tx.contentEditable="true";tx.textContent=(f.d?corta(f.d).replace(/^\S+ /,""):"")+(f.h?" "+f.h:"")+" "+(f.t||"")+(pi?" #"+pi.numero:"");tx.focus();const s=getSelection(),rg=document.createRange();rg.selectNodeContents(tx);rg.collapse(false);s.removeAllRanges();s.addRange(rg)};
   tx.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"&&tx.isContentEditable){e.preventDefault();tx.blur()}else if(e.key==="Escape"&&tx.isContentEditable){editando=null;tx.contentEditable="false";pintarViene()}else if(e.key==="Enter")tx.click()};
   tx.onblur=()=>{if(!tx.isContentEditable)return;tx.contentEditable="false";editando=null;const v=tx.textContent.trim();if(!v){pintarViene();return}
-    const n=leerFecha(v)||{d:f.d,h:f.h,t:v};if(n.d!==f.d||n.h!==(f.h||"")||n.t!==f.t)guardarFecha(f.id,{d:n.d,h:n.h,t:n.t});else pintarViene()};
+    const n=leerFecha(v)||{d:f.d,h:f.h,t:v};const r=sacarRef(n.t);if(n.d!==f.d||n.h!==(f.h||"")||r.t!==f.t||(r.p||null)!==(f.p||null))guardarFecha(f.id,{d:n.d,h:n.h,t:r.t,p:r.p||null});else pintarViene()};
   const acc=mk("div","ag-acc");
   acc.append(btn(null,f.hecho?"↺":"✓",()=>guardarFecha(f.id,{hecho:f.hecho?null:Date.now()}),f.hecho?"Destachar":"Tachar (ya está)"));
   const x=btn(null,"×",()=>{if(!x.classList.contains("sure")){x.classList.add("sure");x.textContent="¿?";x.title="Tocá de nuevo para borrarla";clearTimeout(x._t);x._t=setTimeout(()=>{x.classList.remove("sure");x.textContent="×"},3000);return}borrarFecha(f.id)},"Borrar la fecha");
-  acc.append(x);r.append(tx,acc);return r}
+  acc.append(x);if(pi){const c=chipIdea(pi);c.addEventListener("click",e=>e.stopPropagation());tx.append(c)}r.append(tx,acc);return r}
+function filaBrief(b){const r=mk("div","ag-it fecha brief");r.append(mk("span","ag-hora",b.h||""),mk("span","ag-punto"));const tx=mk("div","ag-txt",b.t||"");const c=chipProy(b.proy);if(c)tx.append(c);r.append(tx,mk("span"));return r}
 function filaEvento(e){const r=mk("div","ag-it evento");const pt=mk("span","ag-punto");if(e.c)pt.style.setProperty("--c",e.c);r.append(mk("span","ag-hora",e.h||""),pt);
   const tx=mk("div","ag-txt");if(e.url){const a=mk("a",null,e.t||"(sin título)");a.href=e.url;a.target="_blank";a.rel="noopener noreferrer";a.title="Abrir en Google Calendar";tx.append(a)}else tx.append(e.t||"(sin título)");
   const ex=[e.hasta?"hasta el "+corta(e.hasta):"",e.cal||""].filter(Boolean).join(" · ");if(ex)tx.append(mk("small",null,ex));r.append(tx,mk("span"));return r}
 
 /* ---------- datos: fechas ---------- */
-function sumarFechas(lista){if(!db)return;const col=db.collection("agenda");for(const f of lista)col.add({t:f.t,d:f.d,h:f.h||"",hecho:null,creado:Date.now()}).catch(()=>aviso("No se pudo guardar la fecha. Revisá la conexión."))}
-function guardarFecha(id,cambios){if(!db)return;const f=fechas.find(x=>x.id===id);if(!f)return;const o={t:f.t||"",d:f.d,h:f.h||"",hecho:f.hecho||null,creado:f.creado||Date.now(),...cambios};
+function sumarFechas(lista){if(!db)return;const col=db.collection("agenda");for(const f0 of lista){const r=sacarRef(f0.t),f={...f0,t:r.t};col.add({t:f.t,d:f.d,h:f.h||"",p:r.p||null,hecho:null,creado:Date.now()}).catch(()=>aviso("No se pudo guardar la fecha. Revisá la conexión."))}}
+function guardarFecha(id,cambios){if(!db)return;const f=fechas.find(x=>x.id===id);if(!f)return;const o={t:f.t||"",d:f.d,h:f.h||"",p:f.p||null,hecho:f.hecho||null,creado:f.creado||Date.now(),...cambios};
   db.collection("agenda").doc(id).set(o).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}
 function borrarFecha(id){if(!db)return;db.collection("agenda").doc(id).delete().catch(()=>aviso("No se pudo borrar."))}
-function guardarConf(){if(!db)return;const o={listas:(conf.listas||[]).filter(Boolean)};if(conf.gcid)o.gcid=conf.gcid;db.doc("config/agenda").set(o).catch(()=>aviso("No se pudo guardar la agenda. Revisá la conexión."))}
+function guardarConf(){if(!db)return;const o={listas:(conf.listas||[]).filter(Boolean)};if(conf.gcid)o.gcid=conf.gcid;if(conf.proy&&Object.keys(conf.proy).length)o.proy=conf.proy;if(conf.hechos&&conf.hechos.fecha===hoyK())o.hechos=conf.hechos;db.doc("config/agenda").set(o).catch(()=>aviso("No se pudo guardar la agenda. Revisá la conexión."))}
 
 /* ---------- Google Calendar por la API (opcional): eventos mezclados con las fechas ---------- */
 const SCOPE="https://www.googleapis.com/auth/calendar.readonly";
@@ -259,7 +377,7 @@ function pintarPend(foco){if(typeof foco!=="string")foco=null;if(!foco&&cPend.co
   if(formLista==="nueva")caja.append(formNueva());
   if(formLista==="traer")caja.append(formTraer(ids));
   for(const id of ids){const L=misListas().find(l=>l.id===id);let w=viejos.get(id),c;
-    if(!w){w=mk("div","ag-una");w.dataset.id=id;c=mk("div","tareas en-hoja");w.append(c,btn("ag-sacar","Quitar de la agenda",()=>{conf.listas=conf.listas.filter(x=>x!==id);guardarConf();pintarPend();aviso("La saqué de la agenda. La lista sigue existiendo donde estaba.")},"Sacarla de la agenda (no se borra)"))}
+    if(!w){w=mk("div","ag-una");w.dataset.id=id;c=mk("div","tareas en-hoja");w.append(c,btn("ag-sacar","Quitar del dashboard",()=>{conf.listas=conf.listas.filter(x=>x!==id);guardarConf();pintarPend();aviso("La saqué del dashboard. La lista sigue donde estaba.")},"Sacarla del dashboard (no se borra)"))}
     else c=w.querySelector(".tareas");
     try{if(foco===id){const a=document.activeElement,sel=a&&c.contains(a)?(a.classList.contains("tr-tit")?".tr-tit":".tr-nueva"):".tr-nueva";armarLista(c,L,"hoja");const n=c.querySelector(sel);if(n){n.focus({preventScroll:true});actP=n}}
       else if(!tecleaEn(c)&&c._f!==firmaLista(L,"hoja"))armarLista(c,L,"hoja")}catch(e){console.error(e)}
@@ -301,7 +419,7 @@ function pintarCal(){const u=urlCal(),firma=(u||"")+"|"+!!PRUEBA;if(calHecho===f
   cCal.replaceChildren(t,h)}
 
 /* ---------- entrar y salir ---------- */
-function pintarTodo(){if(!abierta)return;pintarCab();pintarViene();pintarPend();pintarCal()}
+function pintarTodo(){if(!abierta)return;pintarCab();pintarHoy();pintarViene();pintarMails();pintarProy();pintarPend();pintarCal()}
 function entrar(){if(abierta)return;
   try{if(document.body.classList.contains("en-guion")&&window.ocultarGuion)window.ocultarGuion()}catch(_){}
   try{if(typeof abierto!=="undefined"&&abierto)cerrar()}catch(_){}
@@ -321,6 +439,13 @@ function eventosPrueba(){const k=n=>sumar(hoyK(),n);return [
   {d:k(0),h:"11:00",t:"Reunión de preproducción",c:"#4f8fd6",cal:""},{d:k(0),h:"19:30",t:"Cena con amigos",c:"#3fae8c",cal:"Personal"},
   {d:k(1),h:"",t:"Entrega de equipos",c:"#e8890c",cal:"Rental"},{d:k(3),h:"09:00",t:"Rodaje día 1",c:"#d64545",cal:"",hasta:k(4)},
   {d:k(6),h:"16:00",t:"Turno médico",c:"#4f8fd6",cal:""},{d:k(12),h:"",t:"Feriado",c:"#8a4fbf",cal:"Feriados"}]}
+function resumenPrueba(){const k=n=>sumar(hoyK(),n);return {fecha:hoyK(),hecho:Date.now(),saludo:"Hoy pesa la entrega del corte: el resto puede esperar.",
+  hoy:[{t:"Mandar el corte corregido",proy:"Adentro de una idea",urg:true},{t:"Confirmar la locación del sábado",proy:"Adentro de una idea"},{t:"Pagar el alquiler"}],
+  proyectos:[{nombre:"Adentro de una idea",titulo:"Adentro de una idea (largo)",act:corta(hoyK()).replace(/^\S+ /,""),estado:"Montaje casi cerrado; falta el color y la mezcla.",pend:["Mandar el corte corregido","Pedir presupuesto de color","Elegir la música de los créditos","Confirmar la locación del sábado","Mandar la carpeta"],prox:{d:k(5),h:"18:00",t:"Cierra la convocatoria"}},
+    {nombre:"Rental",estado:"Dos alquileres esta semana.",pend:["Revisar la cámara que volvió"],act:"8/12",viejo:true}],
+  fechas:[{d:k(5),h:"18:00",t:"Cierra la convocatoria del laboratorio",proy:"Adentro de una idea"},{d:k(4),h:"",t:"Entrega de la carpeta",proy:"Adentro de una idea"}],
+  mails:[{de:"Productora",asunto:"Re: presupuesto",pide:"Confirmar el presupuesto antes del viernes",hasta:k(1),url:"https://mail.google.com/mail/u/0/#inbox",proy:"Adentro de una idea",urg:true},{de:"Ana",asunto:"Cumple",pide:"Responder si vas al cumple"}],
+  avisos:["La sección «Rental» del doc tiene 2 días sin actualizar."]}}
 function fechasPrueba(){const k=n=>sumar(hoyK(),n);return [
   {t:"Cierra la convocatoria del laboratorio",d:k(5),h:"18:00"},{t:"Mandar el guion corregido",d:k(2),h:""},{t:"Cumpleaños de una amiga",d:k(9),h:""},
   {t:"Pagar el alquiler",d:k(0),h:""},{t:"Cierra el concurso de desarrollo",d:k(13),h:"14:00"},{t:"Algo que ya pasó",d:k(-3),h:""}]}
@@ -330,10 +455,14 @@ async function arrancar(){
   try{db=await window.claude.use("db")}catch(_){db=null}
   if(!db)return;
   if(PRUEBA){/* en la muestra todo es en memoria */
-    try{for(const f of fechasPrueba())await db.collection("agenda").add({...f,hecho:null,creado:Date.now()})}catch(e){console.error(e)}}
+    try{for(const f of fechasPrueba())await db.collection("agenda").add({...f,hecho:null,creado:Date.now()})}catch(e){console.error(e)}
+    try{await db.doc("panel/hoy").set(resumenPrueba())}catch(e){console.error(e)}}
   db.collection("agenda").onSnapshot(s=>{fechas=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f&&typeof f.d==="string");confCargada=true;if(abierta){pintarCab();pintarViene()}},()=>{});
-  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||""};confCargada=true;
-    if(conf.gcid&&!PRUEBA)cargarGsi().catch(()=>{});if(abierta){pintarViene();pintarPend();traerEventos(false)}},()=>{});
+  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},hechos:(d&&d.hechos)||null};confCargada=true;
+    if(conf.gcid&&!PRUEBA)cargarGsi().catch(()=>{});if(abierta){pintarViene();pintarPend();pintarHoy();pintarMails();pintarProy();traerEventos(false)}},()=>{});
+  db.doc("panel/hoy").onSnapshot(s=>{hoyRes=s.exists?s.data():null;hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
+  db.collection("guiones").onSnapshot(s=>{guionesL=s.docs.map(d=>({id:d.id,postit:d.data().postit,editado:d.data().editado}));if(abierta)pintarProy()},()=>{});
+  {let tI=null;db.collection("ideas").onSnapshot(()=>{if(!abierta)return;clearTimeout(tI);tI=setTimeout(()=>{pintarProy();pintarHoy();pintarMails()},400)},()=>{})}
   db.doc("config/gcal").onSnapshot(s=>{gcalConf=s.exists?s.data():null;if(abierta)pintarCal()},()=>{});
   db.collection("tareas").onSnapshot(()=>{if(abierta)setTimeout(pintarPend,0)},()=>{});
   if(PRUEBA){setTimeout(()=>{const ls=misListas();if(ls.length&&!(conf.listas||[]).length){conf.listas=ls.slice(0,2).map(l=>l.id);guardarConf()}if(gTok())traerEventos(true)},600)}
@@ -341,7 +470,7 @@ async function arrancar(){
 }
 function montar(){if(tab)return;
   const g=document.querySelector(".barra .grupo[role=tablist]"),mas=document.getElementById("tab-mas");if(!g)return;
-  tab=mk("button","tab");tab.id="tab-agenda";tab.type="button";tab.setAttribute("role","tab");tab.setAttribute("aria-selected","false");tab.textContent="Agenda";tab.title="Tu agenda: fechas, pendientes y calendario";tab.onclick=entrar;
+  tab=mk("button","tab");tab.id="tab-agenda";tab.type="button";tab.setAttribute("role","tab");tab.setAttribute("aria-selected","false");tab.textContent="Dashboard";tab.title="Todo de un vistazo: hoy, proyectos, mails, fechas, pendientes y calendario";tab.onclick=entrar;
   if(mas)g.insertBefore(tab,mas);else g.append(tab);
   /* cualquier otra pestaña (o la flechita de «Más») te saca de la agenda */
   g.addEventListener("click",e=>{const b=e.target.closest(".tab");if(b&&b!==tab&&b.id!=="tab-mas")salir()},true);
