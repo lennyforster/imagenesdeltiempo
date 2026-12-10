@@ -60,7 +60,9 @@ function ideaDeProy(nombre,titulo){const k=norm(nombre);if(!k)return null;const 
   const claves=[k,norm(titulo)].filter(x=>x&&x.length>=4);
   const cands=ideasL().filter(i=>{const t=norm(primera(i));return t&&claves.some(c=>t.startsWith(c)||(c.length>=8&&t.includes(c)))});
   cands.sort((a,b)=>((b.bloques||[]).length-(a.bloques||[]).length)||((a.dentro?1:0)-(b.dentro?1:0)));return cands[0]||null}
-function abrirPostit(id){const i=ideasL().find(x=>x.id===id);if(!i){aviso("No encontré ese post-it.");return}salir();try{if(typeof setVista==="function"&&vista!=="ideas")setVista("ideas")}catch(_){}
+function abrirPostit(id){const i=ideasL().find(x=>x.id===id);if(!i){aviso("No encontré ese post-it.");return}
+  if(enCelu&&window.__celu&&window.__celu.abrirIdea){window.__celu.abrirIdea(id);return}
+  salir();try{if(typeof setVista==="function"&&vista!=="ideas")setVista("ideas")}catch(_){}
   setTimeout(()=>{try{abrir("ideas",id)}catch(e){console.error(e)}},30)}
 function chipIdea(i,extra){const b=btn("ag-pi",null,()=>abrirPostit(i.id),"Abrir el post-it #"+(i.numero||"?"));b.style.setProperty("--c",colorIdea(i));
   b.append(mk("b",null,"#"+(i.numero||"?")),document.createTextNode(" "+(extra||primera(i)).slice(0,38)));return b}
@@ -93,6 +95,14 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .ag-cab{color:var(--paper);padding-bottom:4px}
 .ag-cab h1{margin:0;font:800 clamp(30px,4vw,46px)/1.02 var(--hand);letter-spacing:-.01em}
 .ag-cab p{margin:6px 0 0;font:500 15px var(--ui);color:rgba(255,253,246,.78)}
+/* en la app del celu: una columna que se recorre para abajo, con la barra de la app abajo */
+#agenda.ag-celu{z-index:51;bottom:var(--celu-tabs,72px)}
+#agenda.ag-celu.ag-tapado{visibility:hidden!important}
+#agenda.ag-celu #ag-vp{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;cursor:auto}
+#agenda.ag-celu #ag-vp>.capa{position:static;transform:none!important;display:flex;flex-direction:column;gap:24px;padding:calc(env(safe-area-inset-top,0px) + 16px) 14px 28px}
+#agenda.ag-celu .ag-mod{position:static!important;width:auto!important}
+#agenda.ag-celu .ag-tit,#agenda.ag-celu .ag-cab-h{cursor:auto;touch-action:auto}
+#agenda.ag-celu .ag-ancho,#agenda.ag-celu .ag-fantasma,#agenda.ag-celu #ag-zoom,#agenda.ag-celu .volver-centro{display:none!important}
 #ag-zoom .ag-reac{width:auto;padding:0 12px;font-size:.8rem;border-radius:999px}
 .ag-tit{display:flex;align-items:center;gap:8px;min-height:34px;margin:0 0 10px;color:var(--paper)}
 .ag-tit h2{margin:0;flex:1;font:800 22px var(--hand)}
@@ -257,7 +267,7 @@ function pintarProy(forzar){if(forzar!==true&&eligiendo&&document.activeElement&
     if(i){cx.append(chipIdea(i,"Abrir el post-it"));
       const tars=(i.bloques||[]).filter(b=>b.t==="tar"&&b.ref).map(b=>misListas().find(l=>l.id===b.ref)).filter(Boolean);
       for(const L of tars){const n=(L.lista||[]).filter(x=>!x.hecho).length;cx.append(btn("ag-tag","☑ "+((L.titulo||"").trim()||"Lista")+" · "+n,()=>abrirPostit(i.id),"Lista adentro del post-it"))}
-      const gs=guionesL.filter(g=>g.postit===i.id);if(gs.length){const g=gs.sort((a,b)=>(b.editado||0)-(a.editado||0))[0];cx.append(btn("ag-tag","✎ Guion"+(gs.length>1?" · "+gs.length+" versiones":"")+(g.editado?" · "+cuando(claveDe(new Date(g.editado))).toLowerCase():""),()=>{salir();try{window.abrirGuiones&&window.abrirGuiones()}catch(_){}} ,"Ir a los guiones"))}
+      const gs=enCelu?[]:guionesL.filter(g=>g.postit===i.id);if(gs.length){const g=gs.sort((a,b)=>(b.editado||0)-(a.editado||0))[0];cx.append(btn("ag-tag","✎ Guion"+(gs.length>1?" · "+gs.length+" versiones":"")+(g.editado?" · "+cuando(claveDe(new Date(g.editado))).toLowerCase():""),()=>{salir();try{window.abrirGuiones&&window.abrirGuiones()}catch(_){}} ,"Ir a los guiones"))}
       const fs=fechas.filter(f=>f.p===i.id&&!f.hecho&&f.d>=hoy).length;if(fs)cx.append(mk("span","ag-tag",fs+(fs===1?" fecha tuya":" fechas tuyas")))}
     const cambiar=btn("ag-tag",i?"Cambiar post-it":"Vincular con un post-it",()=>{eligiendo=eligiendo===p.nombre?null:p.nombre;pintarProy(true)},"Elegir con qué post-it se conecta este proyecto");cx.append(cambiar);
     inn.append(cx);
@@ -447,9 +457,11 @@ function porDefecto(){const vw=innerWidth;
 const okPos=v=>v&&isFinite(v.x)&&isFinite(v.y)&&isFinite(v.w);
 function posActual(){const d=porDefecto(),g=conf.pos&&conf.pos[claveLay()];if(!g)return d;const o={};
   for(const k in MODS)o[k]=okPos(g[k])?{x:+g[k].x,y:+g[k].y,w:Math.min(MAXW,Math.max(k==="cab"?MINW:MINW,+g[k].w))}:d[k];return o}
-let efect={},arr=null,rafA=0;
+let efect={},arr=null,rafA=0,enCelu=false;
 function ponerAncho(k){const a=ANCHOS[k],e=efect[k];if(!a||!e)return;a.style.left=(e.x+e.w)+"px";a.style.top=(e.y+44)+"px";a.style.height=Math.max(0,e.h-44)+"px"}
 function acomodar(){rafA=0;if(!abierta)return;const P=posActual();
+  if(enCelu){Object.keys(MODS).sort((a,b)=>P[a].y-P[b].y||P[a].x-P[b].x).forEach((k,i)=>{MODS[k].style.order=i});return}
+  for(const k in MODS)MODS[k].style.order="";
   for(const k in MODS)if(!(arr&&arr.k===k))MODS[k].style.width=P[k].w+"px";
   const orden=Object.keys(MODS).sort((a,b)=>P[a].y-P[b].y||P[a].x-P[b].x),puestos=[];
   if(arr&&efect[arr.k])puestos.push(efect[arr.k]);
@@ -481,7 +493,7 @@ function armarPlancha(){if(lzA||typeof Lienzo!=="function")return;
   const vb=btn("btn oscuro volver-centro","↩ Volver al dashboard",()=>lzA.encuadrar(limitesA()));vb.hidden=true;raiz.append(vb);lzA.volverBtn=vb;
   if(!lzA.usar("agenda"))vistaInicial();
   /* agarrar un módulo del título (o la fecha de arriba) para moverlo; la manija del costado lo ensancha */
-  capaA.addEventListener("pointerdown",e=>{if(arr||(e.pointerType==="mouse"&&e.button!==0))return;if(lzA.ptrs.size>1)return;
+  capaA.addEventListener("pointerdown",e=>{if(enCelu||arr||(e.pointerType==="mouse"&&e.button!==0))return;if(lzA.ptrs.size>1)return;
     const an=e.target.closest(".ag-ancho"),m=an?MODS[an.dataset.k]:e.target.closest(".ag-mod");if(!m)return;
     if(!an){const agarre=e.target.closest(".ag-tit")||(m===cab?cab:null);if(!agarre||!m.contains(agarre)||e.target.closest(NOARR))return}
     const k=m.dataset.k,ef=efect[k];if(!ef)return;e.preventDefault();e.stopPropagation();
@@ -496,24 +508,25 @@ function armarPlancha(){if(lzA||typeof Lienzo!=="function")return;
     if(a.mov&&!cancel)guardarPos(a.k,a.ancho?{w:Math.round(ef.w)}:{x:Math.round(ef.x),y:Math.round(ef.y)});acomodar()};
   capaA.addEventListener("pointerup",e=>soltar(e,false));capaA.addEventListener("pointercancel",e=>soltar(e,true));
   /* en el celu o la tablet, el dedo arrastra la plancha también desde adentro de un módulo (menos en botones, casillas y textos que se editan) */
-  vpA.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"||arr||e.target===vpA||e.target===capaA)return;if(lzA.ptrs.size>1||e.target.closest(NOARR+",.ag-tit,.ag-c-cab,.ag-ancho"))return;
+  vpA.addEventListener("pointerdown",e=>{if(enCelu||e.pointerType==="mouse"||arr||e.target===vpA||e.target===capaA)return;if(lzA.ptrs.size>1||e.target.closest(NOARR+",.ag-tit,.ag-c-cab,.ag-ancho"))return;
     lzA.pan={x:e.clientX,y:e.clientY,tx:lzA.tx,ty:lzA.ty,mov:false}})}
 
 /* ---------- entrar y salir ---------- */
 function pintarTodo(){if(!abierta)return;pintarCab();pintarHoy();pintarViene();pintarMails();pintarProy();pintarPend();pintarCal();acomodar()}
-function entrar(){if(abierta)return;
+function entrar(op){const celu=!!(op&&op.celu===true);if(celu!==enCelu){enCelu=celu;raiz.classList.toggle("ag-celu",celu);raiz.classList.remove("ag-tapado");if(abierta){pintarProy(true);acomodar()}}
+  if(abierta)return;
   try{if(document.body.classList.contains("en-guion")&&window.ocultarGuion)window.ocultarGuion()}catch(_){}
   try{if(typeof abierto!=="undefined"&&abierto)cerrar()}catch(_){}
   try{if(typeof enDiario!=="undefined"&&enDiario)salirDiario()}catch(_){}
   try{const ti=document.getElementById("tiempo");if(ti&&!ti.hidden)ti.hidden=true}catch(_){}
   for(const id of ["panel-menu","mas-menu","panel-cal","panel-mezcla","panel-cats"]){const n=document.getElementById(id);if(n)n.hidden=true}
   abierta=true;document.body.classList.add("en-agenda");raiz.hidden=false;
-  document.querySelectorAll(".barra .grupo .tab[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b===tab)));
-  LSs("pestana","agenda");pintarTodo();
+  if(!enCelu){document.querySelectorAll(".barra .grupo .tab[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b===tab)));LSs("pestana","agenda")}
+  pintarTodo();
   /* el toque en la pestaña sirve para renovar el permiso de Google sin otro clic */
   if(conf.gcid&&!gTok()&&LSg("agenda_gok"))conectarGoogle(true);else traerEventos(false)}
-function salir(){if(!abierta)return;abierta=false;document.body.classList.remove("en-agenda");raiz.hidden=true;if(tab)tab.setAttribute("aria-selected","false");if(LSg("pestana")==="agenda")LSs("pestana","")}
-window.__agenda={entrar,salir,leerFecha};
+function salir(){if(!abierta)return;abierta=false;document.body.classList.remove("en-agenda");raiz.hidden=true;raiz.classList.remove("ag-tapado");if(enCelu){enCelu=false;raiz.classList.remove("ag-celu");return}if(tab)tab.setAttribute("aria-selected","false");if(LSg("pestana")==="agenda")LSs("pestana","")}
+window.__agenda={entrar,salir,leerFecha,montado:false,abierta:()=>abierta,celu:()=>enCelu};
 
 /* ---------- datos de mentira para ?agenda#muestra ---------- */
 function eventosPrueba(){const k=n=>sumar(hoyK(),n);return [
@@ -560,7 +573,9 @@ function montar(){if(tab)return;
   /* la web repinta sus listas con pintarTareas(id) después de cada cambio: que la agenda también (y deje el cursor donde estaba) */
   try{const orig=window.pintarTareas;if(typeof orig==="function"&&!orig.__agenda){const w=function(foco){const r=orig.apply(this,arguments);try{if(abierta)pintarPend(foco)}catch(e){console.error(e)}return r};w.__agenda=true;window.pintarTareas=w}}catch(e){console.error(e)}
   arrancar();
-  if(PRUEBA||LSg("pestana")==="agenda")setTimeout(entrar,PRUEBA?900:300)}
+  window.__agenda.montado=true;try{dispatchEvent(new Event("agenda-lista"))}catch(_){}
+  /* en la app del celu el dashboard lo abre la app (con su pestaña), no la web */
+  if(PRUEBA||LSg("pestana")==="agenda")setTimeout(()=>{if(!document.documentElement.classList.contains("celu-on"))entrar()},PRUEBA?900:300)}
 /* espera a que la web se conecte; recién ahí se sabe de quién es la plancha */
 let n=0;const t=setInterval(()=>{n++;if(n>120){clearInterval(t);return}
   if(PRUEBA){if(document.querySelector(".barra .grupo[role=tablist]")){clearInterval(t);montar()}return}
