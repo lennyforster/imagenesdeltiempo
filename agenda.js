@@ -75,20 +75,25 @@ const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"Ame
 
 /* ---------- estilos ---------- */
 const est=mk("style");est.id="agenda-css";est.textContent=`
-#agenda{position:fixed;inset:0;z-index:9;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;color:var(--ink);
-  padding:calc(env(safe-area-inset-top,0px) + 78px) clamp(14px,3vw,44px) 70px;background-color:var(--mat);
-  background-image:linear-gradient(45deg,transparent calc(50% - .5px),var(--mat-diag) calc(50% - .5px),var(--mat-diag) calc(50% + .5px),transparent calc(50% + .5px)),linear-gradient(-45deg,transparent calc(50% - .5px),var(--mat-diag) calc(50% - .5px),var(--mat-diag) calc(50% + .5px),transparent calc(50% + .5px)),linear-gradient(var(--mat-major) 1.5px,transparent 1.5px),linear-gradient(90deg,var(--mat-major) 1.5px,transparent 1.5px),linear-gradient(var(--mat-minor) 1px,transparent 1px),linear-gradient(90deg,var(--mat-minor) 1px,transparent 1px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size:400px 400px,400px 400px,100px 100px,100px 100px,20px 20px,20px 20px,180px 180px;background-attachment:local}
+#agenda{position:fixed;inset:0;z-index:9;color:var(--ink)}
 #agenda[hidden]{display:none}
 body.en-agenda .barra>:not(.grupo):not(.mas-menu){display:none!important}
+body.en-agenda>.volver-centro{display:none!important}
 body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,body.en-agenda .lateral,body.en-agenda .composer,body.en-agenda .gcal-p{visibility:hidden!important}
-.ag-cab{max-width:1500px;margin:0 auto 22px;color:var(--paper)}
+#ag-vp{cursor:grab}
+#ag-vp .ag-mod{position:absolute;left:0;top:0;cursor:auto}
+#ag-vp .ag-mod.moviendo{z-index:5;filter:drop-shadow(0 18px 26px rgba(0,0,0,.35))}
+.ag-fantasma{position:absolute;border:2px dashed rgba(255,253,246,.75);border-radius:6px;background:rgba(255,253,246,.08);pointer-events:none}
+#ag-vp .ag-mod.moviendo .ag-tit,#ag-vp .ag-mod.moviendo .ag-cab-h{cursor:grabbing}
+.ag-tit,.ag-cab-h{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.ag-ancho{position:absolute;left:0;top:0;width:18px;cursor:ew-resize;touch-action:none}
+.ag-ancho::after{content:"";position:absolute;left:7px;top:50%;width:4px;height:46px;margin-top:-23px;border-radius:2px;background:rgba(255,253,246,.22);transition:background .15s}
+.ag-ancho:hover::after,.ag-ancho.activo::after{background:rgba(255,253,246,.7)}
+@media (hover:none){.ag-ancho::after{background:rgba(255,253,246,.35)}}
+.ag-cab{color:var(--paper);padding-bottom:4px}
 .ag-cab h1{margin:0;font:800 clamp(30px,4vw,46px)/1.02 var(--hand);letter-spacing:-.01em}
 .ag-cab p{margin:6px 0 0;font:500 15px var(--ui);color:rgba(255,253,246,.78)}
-.ag-grilla{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"hoy mails viene" "proy proy viene" "pend cal cal";grid-template-rows:auto 1fr auto;gap:28px;align-items:start}
-.ag-c-hoy{grid-area:hoy}.ag-c-mails{grid-area:mails}.ag-c-viene{grid-area:viene}.ag-c-proy{grid-area:proy}.ag-c-pend{grid-area:pend}.ag-c-cal{grid-area:cal}
-@media (max-width:1180px){.ag-grilla{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"hoy viene" "mails viene" "proy proy" "pend cal";grid-template-rows:auto 1fr auto auto}}
-@media (max-width:720px){.ag-grilla{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"hoy" "viene" "mails" "proy" "pend" "cal";gap:22px}#agenda{padding-top:calc(env(safe-area-inset-top,0px) + 70px)}}
+#ag-zoom .ag-reac{width:auto;padding:0 12px;font-size:.8rem;border-radius:999px}
 .ag-tit{display:flex;align-items:center;gap:8px;min-height:34px;margin:0 0 10px;color:var(--paper)}
 .ag-tit h2{margin:0;flex:1;font:800 22px var(--hand)}
 .ag-chip{border:0;border-radius:999px;background:var(--chip-bg);color:var(--ink);font:600 12.5px var(--ui);padding:6px 11px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.22);text-decoration:none;white-space:nowrap}
@@ -187,10 +192,20 @@ document.head.append(est);
 
 /* ---------- la vista ---------- */
 const raiz=mk("section");raiz.id="agenda";raiz.hidden=true;raiz.setAttribute("aria-label","Dashboard");
-const cab=mk("div","ag-cab"),h1=mk("h1"),sub=mk("p");cab.append(h1,sub);
-const grilla=mk("div","ag-grilla");
-const cHoy=mk("section","ag-c-hoy"),cViene=mk("section","ag-c-viene"),cMails=mk("section","ag-c-mails"),cProy=mk("section","ag-c-proy"),cPend=mk("section","ag-c-pend"),cCal=mk("section","ag-c-cal");grilla.append(cHoy,cViene,cMails,cProy,cPend,cCal);
-raiz.append(cab,grilla);
+const cab=mk("section","ag-cab ag-c-cab"),h1=mk("h1","ag-cab-h"),sub=mk("p");cab.append(h1,sub);
+const cHoy=mk("section","ag-c-hoy"),cViene=mk("section","ag-c-viene"),cMails=mk("section","ag-c-mails"),cProy=mk("section","ag-c-proy"),cPend=mk("section","ag-c-pend"),cCal=mk("section","ag-c-cal");
+/* el dashboard es una plancha más: se mueve para todos lados (arrastrando el fondo, rueda = zoom, pellizco) y cada módulo se agarra del título */
+const vpA=mk("div","vista"),capaA=mk("div","capa");vpA.id="ag-vp";vpA.append(capaA);
+const MODS={cab,hoy:cHoy,mails:cMails,viene:cViene,proy:cProy,pend:cPend,cal:cCal};
+const ANCHOS={};
+for(const [k,m] of Object.entries(MODS)){m.classList.add("ag-mod");m.dataset.k=k;capaA.append(m);if(k==="cab")continue;const a=mk("div","ag-ancho");a.title="Arrastrá para hacerlo más ancho o más angosto";a.dataset.k=k;capaA.append(a);ANCHOS[k]=a}
+const zoomA=mk("div","zoom grupo");zoomA.id="ag-zoom";
+zoomA.append(btn(null,"−",null,"Alejar"),mk("span","pct"),btn(null,"+",null,"Acercar"),btn("todo","Ver todo",null,"Ver todo el dashboard"));
+{const [a,,b,c]=zoomA.children;a.dataset.z="out";b.dataset.z="in";c.dataset.z="fit"}
+const reac=btn("ag-reac","Reacomodar",()=>{const k=claveLay();if(!conf.pos||!conf.pos[k])return;const pos={...conf.pos};delete pos[k];conf.pos=pos;guardarConf();acomodar();vistaInicial();aviso("Volvió al orden de siempre.")},"Volver los módulos al orden de siempre");
+reac.hidden=true;zoomA.append(reac);
+raiz.append(vpA,zoomA);
+let lzA=null;
 let tab=null;
 
 function pintarCab(){const d=new Date();h1.textContent=DIAS_L[d.getDay()]+" "+d.getDate()+" de "+MESES[d.getMonth()];
@@ -310,7 +325,7 @@ function sumarFechas(lista){if(!db)return;const col=db.collection("agenda");for(
 function guardarFecha(id,cambios){if(!db)return;const f=fechas.find(x=>x.id===id);if(!f)return;const o={t:f.t||"",d:f.d,h:f.h||"",p:f.p||null,hecho:f.hecho||null,creado:f.creado||Date.now(),...cambios};
   db.collection("agenda").doc(id).set(o).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}
 function borrarFecha(id){if(!db)return;db.collection("agenda").doc(id).delete().catch(()=>aviso("No se pudo borrar."))}
-function guardarConf(){if(!db)return;const o={listas:(conf.listas||[]).filter(Boolean)};if(conf.gcid)o.gcid=conf.gcid;if(conf.proy&&Object.keys(conf.proy).length)o.proy=conf.proy;if(conf.hechos&&conf.hechos.fecha===hoyK())o.hechos=conf.hechos;db.doc("config/agenda").set(o).catch(()=>aviso("No se pudo guardar la agenda. Revisá la conexión."))}
+function guardarConf(){if(!db)return;const o={listas:(conf.listas||[]).filter(Boolean)};if(conf.gcid)o.gcid=conf.gcid;if(conf.proy&&Object.keys(conf.proy).length)o.proy=conf.proy;if(conf.hechos&&conf.hechos.fecha===hoyK())o.hechos=conf.hechos;if(conf.pos&&Object.keys(conf.pos).length)o.pos=conf.pos;db.doc("config/agenda").set(o).catch(()=>aviso("No se pudo guardar la agenda. Revisá la conexión."))}
 
 /* ---------- Google Calendar por la API (opcional): eventos mezclados con las fechas ---------- */
 const SCOPE="https://www.googleapis.com/auth/calendar.readonly";
@@ -418,8 +433,74 @@ function pintarCal(){const u=urlCal(),firma=(u||"")+"|"+!!PRUEBA;if(calHecho===f
     if(!PRUEBA){const w=mk("div","ag-pie");w.style.margin="0 0 6px";w.append(btn("ag-si","Elegir mi calendario",()=>{try{window.__gcal.abrir()}catch(_){aviso("Abrilo desde ••• → Google Calendar.")}}));h.append(w)}}
   cCal.replaceChildren(t,h)}
 
+/* ---------- la plancha del dashboard: dónde va cada módulo ---------- */
+/* conf.pos = {c:{hoy:{x,y,w},…}, m:{…}}: «c» es la compu, «m» el celu (pantallas de 720 o menos). Sin pos, el orden de siempre.
+   Los módulos nunca se pisan: si uno crece o lo soltás encima de otro, el de más abajo se corre para abajo. */
+const GAP=28,MINW=260,MAXW=2400;
+const claveLay=()=>innerWidth<=720?"m":"c";
+const margen=()=>innerWidth<=720?14:Math.round(Math.max(14,Math.min(44,innerWidth*.03)));
+function porDefecto(){const vw=innerWidth;
+  if(claveLay()==="m"){const W=Math.max(MINW,vw-28),o={cab:{x:0,y:0,w:W}};["hoy","viene","mails","proy","pend","cal"].forEach((n,i)=>o[n]={x:0,y:i+1,w:W});return o}
+  const W=Math.min(1500,Math.max(700,vw-2*margen()));
+  if(vw>1180){const cw=(W-2*GAP)/3,c1=cw+GAP,c2=2*(cw+GAP);return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},mails:{x:c1,y:1,w:cw},viene:{x:c2,y:1,w:cw},proy:{x:0,y:2,w:2*cw+GAP},pend:{x:0,y:3,w:cw},cal:{x:c1,y:3,w:2*cw+GAP}}}
+  const cw=(W-GAP)/2;return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},viene:{x:cw+GAP,y:1,w:cw},mails:{x:0,y:2,w:cw},proy:{x:0,y:3,w:W},pend:{x:0,y:4,w:cw},cal:{x:cw+GAP,y:4,w:cw}}}
+const okPos=v=>v&&isFinite(v.x)&&isFinite(v.y)&&isFinite(v.w);
+function posActual(){const d=porDefecto(),g=conf.pos&&conf.pos[claveLay()];if(!g)return d;const o={};
+  for(const k in MODS)o[k]=okPos(g[k])?{x:+g[k].x,y:+g[k].y,w:Math.min(MAXW,Math.max(k==="cab"?MINW:MINW,+g[k].w))}:d[k];return o}
+let efect={},arr=null,rafA=0;
+function ponerAncho(k){const a=ANCHOS[k],e=efect[k];if(!a||!e)return;a.style.left=(e.x+e.w)+"px";a.style.top=(e.y+44)+"px";a.style.height=Math.max(0,e.h-44)+"px"}
+function acomodar(){rafA=0;if(!abierta)return;const P=posActual();
+  for(const k in MODS)if(!(arr&&arr.k===k))MODS[k].style.width=P[k].w+"px";
+  const orden=Object.keys(MODS).sort((a,b)=>P[a].y-P[b].y||P[a].x-P[b].x),puestos=[];
+  if(arr&&efect[arr.k])puestos.push(efect[arr.k]);
+  for(const k of orden){if(arr&&arr.k===k)continue;const m=MODS[k],p=P[k],h=m.offsetHeight;let y=p.y,n=0,choca=true;
+    while(choca&&n++<60){choca=false;for(const q of puestos){if(p.x<q.x+q.w&&p.x+p.w>q.x&&y<q.y+q.h+GAP&&y+h+GAP>q.y){y=q.y+q.h+GAP;choca=true;break}}}
+    const e={k,x:p.x,y,w:p.w,h};efect[k]=e;puestos.push(e);m.style.left=e.x+"px";m.style.top=e.y+"px";ponerAncho(k)}
+  reac.hidden=!(conf.pos&&conf.pos[claveLay()])}
+/* al arrastrar: se pega a los bordes de los otros módulos (para armar columnas sin pelearla) y una marca punteada muestra dónde va a quedar */
+const fantasma=mk("div","ag-fantasma");fantasma.hidden=true;capaA.append(fantasma);
+function imantar(k,x){const e=efect[k],tol=36/((lzA&&lzA.s)||1);let mejor=null;
+  for(const j in efect){if(j===k)continue;const q=efect[j];for(const c of [q.x,q.x+q.w-e.w,q.x+q.w+GAP,q.x-e.w-GAP]){const d=Math.abs(c-x);if(d<tol&&(!mejor||d<mejor.d))mejor={d,c}}}
+  if(mejor)return mejor.c;
+  /* si apenas se mete en el módulo de al lado (menos de un tercio), se corre para quedar al costado en vez de caerse abajo */
+  for(const j in efect){if(j===k)continue;const q=efect[j],ov=Math.min(x+e.w,q.x+q.w)-Math.max(x,q.x);
+    if(ov>0&&ov<Math.min(e.w,q.w)/3&&e.y<q.y+q.h&&e.y+e.h>q.y)return x<q.x?q.x-e.w-GAP:q.x+q.w+GAP}
+  return x}
+function caida(k){const e=efect[k],otros=Object.values(efect).filter(q=>q.k!==k&&q.y<=e.y);let y=e.y,n=0,choca=true;
+  while(choca&&n++<60){choca=false;for(const q of otros){if(e.x<q.x+q.w&&e.x+e.w>q.x&&y<q.y+q.h+GAP&&y+e.h+GAP>q.y){y=q.y+q.h+GAP;choca=true;break}}}return y}
+const pedirAcomodar=()=>{if(!rafA)rafA=requestAnimationFrame(acomodar)};
+try{const ro=new ResizeObserver(pedirAcomodar);for(const k in MODS)ro.observe(MODS[k])}catch(_){}
+addEventListener("resize",()=>{if(abierta)pedirAcomodar()});
+function limitesA(){const v=Object.values(efect);if(!v.length)return null;const x=Math.min(...v.map(e=>e.x)),y=Math.min(...v.map(e=>e.y)),R=Math.max(...v.map(e=>e.x+e.w)),B=Math.max(...v.map(e=>e.y+e.h));return {x,y,w:R-x,h:B-y}}
+function vistaInicial(){if(!lzA)return;lzA.s=1;lzA.tx=margen();lzA.ty=innerWidth<=720?70:78;lzA.apply()}
+function guardarPos(k,cambio){const g={};for(const j in MODS){const e=efect[j];if(e)g[j]={x:Math.round(e.x),y:Math.round(e.y),w:Math.round(e.w)}}
+  g[k]={...g[k],...cambio};conf.pos={...(conf.pos||{}),[claveLay()]:g};guardarConf()}
+const NOARR="button,a,input,select,textarea,label,[contenteditable],iframe,.ag-seg";
+function armarPlancha(){if(lzA||typeof Lienzo!=="function")return;
+  lzA=new Lienzo(vpA,capaA,zoomA);lzA.limites=limitesA;
+  const vb=btn("btn oscuro volver-centro","↩ Volver al dashboard",()=>lzA.encuadrar(limitesA()));vb.hidden=true;raiz.append(vb);lzA.volverBtn=vb;
+  if(!lzA.usar("agenda"))vistaInicial();
+  /* agarrar un módulo del título (o la fecha de arriba) para moverlo; la manija del costado lo ensancha */
+  capaA.addEventListener("pointerdown",e=>{if(arr||(e.pointerType==="mouse"&&e.button!==0))return;if(lzA.ptrs.size>1)return;
+    const an=e.target.closest(".ag-ancho"),m=an?MODS[an.dataset.k]:e.target.closest(".ag-mod");if(!m)return;
+    if(!an){const agarre=e.target.closest(".ag-tit")||(m===cab?cab:null);if(!agarre||!m.contains(agarre)||e.target.closest(NOARR))return}
+    const k=m.dataset.k,ef=efect[k];if(!ef)return;e.preventDefault();e.stopPropagation();
+    try{if(document.activeElement&&document.activeElement!==document.body&&!m.contains(document.activeElement))document.activeElement.blur()}catch(_){}
+    arr={k,id:e.pointerId,x0:e.clientX,y0:e.clientY,ex:ef.x,ey:ef.y,ew:ef.w,ancho:!!an,mov:false,el:an||m};try{arr.el.setPointerCapture(e.pointerId)}catch(_){}});
+  capaA.addEventListener("pointermove",e=>{if(!arr||e.pointerId!==arr.id)return;if(lzA.ptrs.size>1){soltar(e,true);return}
+    const dx=(e.clientX-arr.x0)/lzA.s,dy=(e.clientY-arr.y0)/lzA.s;if(!arr.mov&&Math.abs(dx)+Math.abs(dy)<4/lzA.s)return;
+    const m=MODS[arr.k],ef=efect[arr.k];if(!arr.mov){arr.mov=true;if(arr.ancho)arr.el.classList.add("activo");else m.classList.add("moviendo")}
+    if(arr.ancho){ef.w=Math.min(MAXW,Math.max(MINW,arr.ew+dx));m.style.width=ef.w+"px";ef.h=m.offsetHeight}else{ef.y=arr.ey+dy;ef.x=imantar(arr.k,arr.ex+dx);m.style.left=ef.x+"px";m.style.top=ef.y+"px"}
+    ponerAncho(arr.k);if(!arr.ancho){const y=caida(arr.k);Object.assign(fantasma.style,{left:ef.x+"px",top:y+"px",width:ef.w+"px",height:ef.h+"px"});fantasma.hidden=Math.abs(y-ef.y)<8}});
+  const soltar=(e,cancel)=>{if(!arr||e.pointerId!==arr.id)return;const a=arr;arr=null;fantasma.hidden=true;const m=MODS[a.k],ef=efect[a.k];m.classList.remove("moviendo");if(a.ancho)a.el.classList.remove("activo");
+    if(a.mov&&!cancel)guardarPos(a.k,a.ancho?{w:Math.round(ef.w)}:{x:Math.round(ef.x),y:Math.round(ef.y)});acomodar()};
+  capaA.addEventListener("pointerup",e=>soltar(e,false));capaA.addEventListener("pointercancel",e=>soltar(e,true));
+  /* en el celu o la tablet, el dedo arrastra la plancha también desde adentro de un módulo (menos en botones, casillas y textos que se editan) */
+  vpA.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"||arr||e.target===vpA||e.target===capaA)return;if(lzA.ptrs.size>1||e.target.closest(NOARR+",.ag-tit,.ag-c-cab,.ag-ancho"))return;
+    lzA.pan={x:e.clientX,y:e.clientY,tx:lzA.tx,ty:lzA.ty,mov:false}})}
+
 /* ---------- entrar y salir ---------- */
-function pintarTodo(){if(!abierta)return;pintarCab();pintarHoy();pintarViene();pintarMails();pintarProy();pintarPend();pintarCal()}
+function pintarTodo(){if(!abierta)return;pintarCab();pintarHoy();pintarViene();pintarMails();pintarProy();pintarPend();pintarCal();acomodar()}
 function entrar(){if(abierta)return;
   try{if(document.body.classList.contains("en-guion")&&window.ocultarGuion)window.ocultarGuion()}catch(_){}
   try{if(typeof abierto!=="undefined"&&abierto)cerrar()}catch(_){}
@@ -458,7 +539,7 @@ async function arrancar(){
     try{for(const f of fechasPrueba())await db.collection("agenda").add({...f,hecho:null,creado:Date.now()})}catch(e){console.error(e)}
     try{await db.doc("panel/hoy").set(resumenPrueba())}catch(e){console.error(e)}}
   db.collection("agenda").onSnapshot(s=>{fechas=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f&&typeof f.d==="string");confCargada=true;if(abierta){pintarCab();pintarViene()}},()=>{});
-  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},hechos:(d&&d.hechos)||null};confCargada=true;
+  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},hechos:(d&&d.hechos)||null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();
     if(conf.gcid&&!PRUEBA)cargarGsi().catch(()=>{});if(abierta){pintarViene();pintarPend();pintarHoy();pintarMails();pintarProy();traerEventos(false)}},()=>{});
   db.doc("panel/hoy").onSnapshot(s=>{hoyRes=s.exists?s.data():null;hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
   db.collection("guiones").onSnapshot(s=>{guionesL=s.docs.map(d=>({id:d.id,postit:d.data().postit,editado:d.data().editado}));if(abierta)pintarProy()},()=>{});
@@ -475,7 +556,7 @@ function montar(){if(tab)return;
   /* cualquier otra pestaña (o la flechita de «Más») te saca de la agenda */
   g.addEventListener("click",e=>{const b=e.target.closest(".tab");if(b&&b!==tab&&b.id!=="tab-mas")salir()},true);
   const mm=document.getElementById("mas-menu");if(mm)mm.addEventListener("click",e=>{if(e.target.closest("button"))salir()},true);
-  document.body.append(raiz);
+  document.body.append(raiz);armarPlancha();
   /* la web repinta sus listas con pintarTareas(id) después de cada cambio: que la agenda también (y deje el cursor donde estaba) */
   try{const orig=window.pintarTareas;if(typeof orig==="function"&&!orig.__agenda){const w=function(foco){const r=orig.apply(this,arguments);try{if(abierta)pintarPend(foco)}catch(e){console.error(e)}return r};w.__agenda=true;window.pintarTareas=w}}catch(e){console.error(e)}
   arrancar();
