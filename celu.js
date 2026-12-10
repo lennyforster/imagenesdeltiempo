@@ -24,6 +24,7 @@ const I={
   atras:'<path d="m15 18-6-6 6-6"/>',buscar:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',mas:'<path d="M12 5v14M5 12h14"/>',
   foto:'<path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',flecha:'<path d="M5 12h14M13 6l6 6-6 6"/>',
   basura:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',link:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  dash:'<rect x="3.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.5"/>',
   check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',stop:'<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>',chev:'<path d="m9 6 6 6-6 6"/>',web:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>'};
 const hoyK=()=>hoyDia();
 const fechaCorta=t=>{const d=new Date(t),hoy=new Date();const dias=Math.floor((new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
@@ -40,7 +41,7 @@ const nombreUsuario=()=>{try{const r=typeof NOMBRES_REPO!=="undefined"&&NOMBRES_
 document.documentElement.classList.add("celu-app");
 const est=document.createElement("style");est.textContent=`
 html.celu-app.celu-on{overflow:hidden!important}html.celu-app.celu-on body{overflow:hidden!important;background:transparent!important}
-html.celu-app.celu-on body>:not(#celu-host):not(#conectar):not(#novedades):not(#ayuda):not(#cargando):not(#nombre-vivo):not(#toast):not(.guia){visibility:hidden!important}
+html.celu-app.celu-on body>:not(#celu-host):not(#conectar):not(#novedades):not(#ayuda):not(#cargando):not(#nombre-vivo):not(#toast):not(.guia):not(#agenda.ag-celu){visibility:hidden!important}
 html.celu-app.celu-on #toast{z-index:70;bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 html.celu-app.celu-on .rc-tira,html.celu-app.celu-on .rc-bur,html.celu-app.celu-on .rc-velo{display:none!important}
 #celu-host{position:fixed;inset:0;z-index:50}
@@ -279,14 +280,24 @@ function aviso(t,accion,fn){tst.replaceChildren(h("span",null,t));if(accion){tst
 const deshacerBtn=()=>{if(window.deshacer&&window.deshacer())aviso("Listo, lo volví atrás.")};
 
 /* ---------- pestañas ---------- */
-const P={};const tabsEl=h("nav",{class:"tabs"});let tab=LSg("celu_tab")||"inicio";
+const P={};const tabsEl=h("nav",{class:"tabs"});let tab=LSg("celu_tab")||"inicio";const tabGuardada=tab;
 const TABS=[["inicio","Anotar",I.anotar],["ideas","Ideas",I.ideas],["diario","Diario",I.diario],["listas","Listas",I.listas]];
-for(const [id,nom,ic] of TABS){P[id]=h("section",{class:"pant",id:"p-"+id,hidden:true});app.append(P[id]);
-  const b=h("button",{type:"button","data-t":id,onclick:()=>{if(tab===id){P[id].scrollTo({top:0,behavior:"smooth"});return}irTab(id)}},ico(ic,25),nom);tabsEl.append(b)}
+function sumarTab(id,nom,ic){P[id]=h("section",{class:"pant",id:"p-"+id,hidden:true});if(tabsEl.isConnected)app.insertBefore(P[id],tabsEl);else app.append(P[id]);
+  const b=h("button",{type:"button","data-t":id,onclick:()=>{if(tab===id){if(id==="dash"){const v=document.getElementById("ag-vp");if(v)v.scrollTo({top:0,behavior:"smooth"})}else P[id].scrollTo({top:0,behavior:"smooth"});return}irTab(id)}},ico(ic,25),nom);tabsEl.append(b)}
+for(const [id,nom,ic] of TABS)sumarTab(id,nom,ic);
 app.append(tabsEl);
-function colorArriba(){const v=tab==="inicio"&&!capas.length?"#1f6b4a":"#f5efe3";const m=document.querySelector('meta[name="theme-color"]');if(m&&m.content!==v)m.content=v;/* lo que asoma debajo de la barra de abajo (iPhone) tiene que ser del mismo color que la barra */
+/* el Dashboard (agenda.js) es solo de Lenny: la pestaña aparece cuando la web lo arma */
+function sumarDash(){if(P.dash||!window.__agenda||!window.__agenda.montado)return;TABS.push(["dash","Dashboard",I.dash]);sumarTab("dash","Dashboard",I.dash);tabsEl.style.gridTemplateColumns="repeat(5,1fr)";
+  if(tabGuardada==="dash"&&tab==="inicio"&&!capas.length)irTab("dash")}
+addEventListener("agenda-lista",sumarDash);setTimeout(sumarDash,0);
+function dashAbrir(){const a=window.__agenda;if(!a||host.hidden)return;document.documentElement.style.setProperty("--celu-tabs",Math.round(tabsEl.getBoundingClientRect().height)+"px");a.entrar({celu:true})}
+function dashCerrar(){const a=window.__agenda;if(a&&a.celu&&a.celu())a.salir()}
+/* un post-it que se abre desde el Dashboard: se ve como cualquier idea de la app y al volver aparece el Dashboard otra vez */
+window.__celu={abrirIdea(id){if(!todasIdeas().some(i=>i.id===id)){aviso("No encontré ese post-it.");return}const ag=document.getElementById("agenda");if(ag)ag.classList.add("ag-tapado");
+  abrirIdea(id,"Dashboard");const c=capaArriba();if(!c){if(ag)ag.classList.remove("ag-tapado");return}const prev=c._alCerrar;c._alCerrar=()=>{try{if(prev)prev()}finally{if(!capas.length&&ag)ag.classList.remove("ag-tapado")}}}};
+function colorArriba(){const v=(tab==="inicio"||tab==="dash")&&!capas.length?"#1f6b4a":"#f5efe3";const m=document.querySelector('meta[name="theme-color"]');if(m&&m.content!==v)m.content=v;/* lo que asoma debajo de la barra de abajo (iPhone) tiene que ser del mismo color que la barra */
   const b=capas.length?"#f5efe3":tab==="inicio"?"#104b31":"#f9f5ec";document.documentElement.style.setProperty("background",b,"important")}
-function irTab(id){tab=id;setTimeout(colorArriba);app.classList.toggle("en-inicio",id==="inicio");tst.classList.remove("in");LSs("celu_tab",id);cerrarCapas();for(const [k] of TABS){P[k].hidden=k!==id;tabsEl.querySelector(`[data-t="${k}"]`).classList.toggle("on",k===id)}pintar()}
+function irTab(id){tab=id;setTimeout(colorArriba);app.classList.toggle("en-inicio",id==="inicio");tst.classList.remove("in");LSs("celu_tab",id);cerrarCapas();for(const [k] of TABS){P[k].hidden=k!==id;tabsEl.querySelector(`[data-t="${k}"]`).classList.toggle("on",k===id)}if(id==="dash")dashAbrir();else dashCerrar();pintar()}
 /* que el teclado no tape: mientras se escribe se esconde la barra de abajo */
 root.addEventListener("focusin",e=>{if(e.target.matches("textarea,input"))app.classList.add("tecleando")});
 root.addEventListener("focusout",()=>setTimeout(()=>{const a=root.activeElement;if(!a||!a.matches("textarea,input"))app.classList.remove("tecleando")},60));
@@ -600,7 +611,7 @@ function abrirAjustes(){tst.classList.remove("in");const velo=h("div",{class:"ve
 
 /* web completa ↔ app */
 const volverBtn=h("button",{id:"celu-volver",type:"button",onclick:()=>modoWeb(false)},"← Volver a la app");
-function modoWeb(si){LSs("celu_web",si?"1":"0");document.documentElement.classList.toggle("celu-on",!si);host.hidden=si;if(si){if(!volverBtn.isConnected)document.body.append(volverBtn);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#1f6b4a";document.documentElement.style.removeProperty("background")}else{volverBtn.remove();pintar()}}
+function modoWeb(si){LSs("celu_web",si?"1":"0");document.documentElement.classList.toggle("celu-on",!si);host.hidden=si;if(tab==="dash"){if(si)dashCerrar();else setTimeout(dashAbrir)}if(si){if(!volverBtn.isConnected)document.body.append(volverBtn);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#1f6b4a";document.documentElement.style.removeProperty("background")}else{volverBtn.remove();pintar()}}
 
 /* ---------- pintar ---------- */
 let tP=null;
