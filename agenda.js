@@ -1,5 +1,6 @@
 /* ===== Dashboard (antes «Agenda»): el panel de Lenny para ver todo de un vistazo: hoy, proyectos, mails, fechas, pendientes y calendario.
-   Solo se prende en la plancha de Lenny. Ojo: este código es público; acá no va ningún dato personal.
+   Se prende en la plancha de Lenny y en la de quien tenga «activo»:true en su config/agenda.json. Eso lo escribe su link personal de activación
+   («…/#dashboard=<llave>», ver LLAVES_OK más abajo): no hay botón, así no lo ve nadie más. Ojo: este código es público; acá no va ningún dato personal ni el nombre de nadie.
    Todo lo suyo se lee en el momento de su repo privado, con el mismo db de la web:
      agenda/<id>.json   una fecha: {t, d:"AAAA-MM-DD", h:"HH:MM" o "", hecho:ms|null, creado}
      config/agenda.json {listas:[ids de tareas/ que se ven], gcid:"client id de Google", proy:{nombre normalizado: id de idea | ""}, hechos:{fecha, k:[...]}}
@@ -16,7 +17,12 @@ if(window.__invitado||window.__guionInv||window.__lado)return;
 if(window.__demo&&!PRUEBA)return;
 const LSg=k=>{try{return localStorage.getItem(k)}catch(_){return null}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}},LSd=k=>{try{localStorage.removeItem(k)}catch(_){}};
 const esLenny=()=>LSg("plancha_modo")!=="nube"&&LSg("gh_repo")==="banco-de-ideas-datos";
-if(!PRUEBA&&LSg("plancha_modo")==="nube")return;
+/* Activación para otra plancha: un link personal «…/#dashboard=<llave>». La llave (larga y al azar) solo la tiene esa persona;
+   acá va su huella (sha-256), que no sirve para adivinarla. La misma llave usa su Claude para mandarle el resumen al Worker. */
+const LLAVES_OK=["dde0b8cad5f7d2952483e6297adfa9de17acceaac6fe0d36c201e3725c9fc4f2"];
+const WORKER="https://imagenes-del-tiempo.rental-bff.workers.dev";
+{const m=/(?:^#|&)dashboard=([A-Za-z0-9_-]{30,128})/.exec(location.hash);if(m){LSs("agenda_activar",m[1]);const resto=location.hash.slice(1).replace(/(?:^|&)dashboard=[^&]+/,"").replace(/^&/,"");try{history.replaceState(null,"",location.pathname+location.search+(resto?"#"+resto:""))}catch(_){}}}
+async function huella(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 
 /* ---------- helpers ---------- */
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -255,8 +261,8 @@ function pintarCab(){const d=new Date();h1.textContent=DIAS_L[d.getDay()]+" "+d.
 const pendientesHoy=()=>fechas.filter(f=>!f.hecho&&f.d===hoyK()).length+eventos.filter(e=>e.d===hoyK()).length;
 
 /* ---------- lo que deja el Buen día ---------- */
-function estadoResumen(){if(!hoyCargado)return "Cargando…";if(!hoyRes)return "Todavía no hay resumen: lo deja el «Buen día» cada mañana a las 7:47.";
-  if(hoyRes.fecha!==hoyK())return "Es el resumen del "+corta(hoyRes.fecha)+". El de hoy llega con el «Buen día» de las 7:47.";return ""}
+function estadoResumen(){if(!hoyCargado)return "Cargando…";if(!hoyRes)return "Todavía no hay resumen: lo deja el «Buen día» cada mañana.";
+  if(hoyRes.fecha!==hoyK())return "Es el resumen del "+corta(hoyRes.fecha)+". El de hoy llega con el «Buen día» de la mañana.";return ""}
 function pintarHoy(){const t=mk("div","ag-tit");t.append(mk("h2",null,"Hoy conviene"));const h=mk("div","ag-hoja");
   const its=(hoyRes&&Array.isArray(hoyRes.hoy)?hoyRes.hoy:[]).filter(x=>x&&x.t);const est=estadoResumen();
   if(est)h.append(mk("p","ag-vacio",est));
@@ -330,8 +336,8 @@ function pintarViene(){const foco=document.activeElement&&cViene.contains(docume
   for(const it of items){if(it.d!==dia){dia=it.d;caja=mk("div","ag-dia"+(it.d===hoy?" hoy":""));const c=mk("div","ag-dia-cab");const n=entre(hoy,it.d);c.append(mk("b",null,n<=1?cuando(it.d):corta(it.d)),mk("span",null,n<=1?corta(it.d):cuando(it.d)));caja.append(c);hoja.append(caja)}
     caja.append(it.k==="f"?filaFecha(it.f):it.k==="b"?filaBrief(it.b):filaEvento(it.e))}
   /* sumar fechas */
-  const nu=mk("input","ag-nueva");nu.type="text";nu.placeholder="+ fecha (ej.: 15/12 18:00 Cierra el JIIFF #9, o «videoclip el viernes»)";nu.title="Con «#9» queda unida al post-it #9";nu.setAttribute("aria-label","Sumar una fecha");nu.enterKeyHint="done";
-  nu.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();const v=nu.value.trim();if(!v)return;const f=leerFecha(v);if(!f){aviso("No encontré la fecha. Probá con «15/12 18:00 Cierra el JIIFF», «videoclip el 18/12» o «mañana 10hs llamar».");return}nu.value="";sumarFechas([f])}};
+  const nu=mk("input","ag-nueva");nu.type="text";nu.placeholder="+ fecha (ej.: 15/12 18:00 Cierra la convocatoria #9, o «rodaje el viernes»)";nu.title="Con «#9» queda unida al post-it #9";nu.setAttribute("aria-label","Sumar una fecha");nu.enterKeyHint="done";
+  nu.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();const v=nu.value.trim();if(!v)return;const f=leerFecha(v);if(!f){aviso("No encontré la fecha. Probá con «15/12 18:00 Cierra la convocatoria», «rodaje el 18/12» o «mañana 10hs llamar».");return}nu.value="";sumarFechas([f])}};
   nu.addEventListener("paste",e=>{const tx=(e.clipboardData&&e.clipboardData.getData("text/plain"))||"";const ls=tx.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(ls.length<2||nu.value.trim())return;e.preventDefault();e.stopPropagation();
     const ok=[],mal=[];for(const l of ls){const f=leerFecha(l.replace(/^[-•*]\s*/,""));if(f)ok.push(f);else mal.push(l)}if(ok.length)sumarFechas(ok);
     if(mal.length){nu.value=mal.join(" / ");aviso(ok.length?`Sumé ${ok.length}. ${mal.length===1?"Una no la entendí":mal.length+" no las entendí"}: quedó acá para que la corrijas.`:"No encontré las fechas: cada renglón necesita una, tipo «18/12» o «el viernes».")}});
@@ -373,7 +379,7 @@ function sumarFechas(lista){if(!db)return;const col=db.collection("agenda");for(
 function guardarFecha(id,cambios){if(!db)return;const f=fechas.find(x=>x.id===id);if(!f)return;const o={t:f.t||"",d:f.d,h:f.h||"",p:f.p||null,hecho:f.hecho||null,creado:f.creado||Date.now(),...cambios};
   db.collection("agenda").doc(id).set(o).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}
 function borrarFecha(id){if(!db)return;db.collection("agenda").doc(id).delete().catch(()=>aviso("No se pudo borrar."))}
-function guardarConf(){if(!db)return;const o={listas:(conf.listas||[]).filter(Boolean)};if(conf.gcid)o.gcid=conf.gcid;if(conf.proy&&Object.keys(conf.proy).length)o.proy=conf.proy;if(conf.hechos&&conf.hechos.fecha===hoyK())o.hechos=conf.hechos;if(conf.pos&&Object.keys(conf.pos).length)o.pos=conf.pos;db.doc("config/agenda").set(o).catch(()=>aviso("No se pudo guardar la agenda. Revisá la conexión."))}
+function guardarConf(){if(!db)return;const o={listas:(conf.listas||[]).filter(Boolean)};if(conf.gcid)o.gcid=conf.gcid;if(conf.proy&&Object.keys(conf.proy).length)o.proy=conf.proy;if(conf.hechos&&conf.hechos.fecha===hoyK())o.hechos=conf.hechos;if(conf.pos&&Object.keys(conf.pos).length)o.pos=conf.pos;if(conf.activo)o.activo=true;if(conf.llave)o.llave=conf.llave;db.doc("config/agenda").set(o).catch(()=>aviso("No se pudo guardar la agenda. Revisá la conexión."))}
 
 /* ---------- Google Calendar por la API (opcional): eventos mezclados con las fechas ---------- */
 const SCOPE="https://www.googleapis.com/auth/calendar.readonly";
@@ -562,7 +568,7 @@ function entrar(op){const celu=!!(op&&op.celu===true);if(celu!==enCelu){enCelu=c
   for(const id of ["panel-menu","mas-menu","panel-cal","panel-mezcla","panel-cats"]){const n=document.getElementById(id);if(n)n.hidden=true}
   abierta=true;document.body.classList.add("en-agenda");raiz.hidden=false;
   if(!enCelu){document.querySelectorAll(".barra .grupo .tab[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b===tab)));LSs("pestana","agenda")}
-  pintarTodo();
+  pintarTodo();traerPanel(false);
   /* el toque en la pestaña sirve para renovar el permiso de Google sin otro clic */
   if(GOOGLE_EN_VIENE){if(conf.gcid&&!gTok()&&LSg("agenda_gok"))conectarGoogle(true);else traerEventos(false)}}
 function salir(){if(!abierta)return;abierta=false;document.body.classList.remove("en-agenda");raiz.hidden=true;raiz.classList.remove("ag-tapado");if(enCelu){enCelu=false;raiz.classList.remove("ag-celu");return}if(tab)tab.setAttribute("aria-selected","false");if(LSg("pestana")==="agenda")LSs("pestana","")}
@@ -584,6 +590,13 @@ function fechasPrueba(){const k=n=>sumar(hoyK(),n);return [
   {t:"Cierra la convocatoria del laboratorio",d:k(5),h:"18:00"},{t:"Mandar el guion corregido",d:k(2),h:""},{t:"Cumpleaños de una amiga",d:k(9),h:""},
   {t:"Pagar el alquiler",d:k(0),h:""},{t:"Cierra el concurso de desarrollo",d:k(13),h:"14:00"},{t:"Algo que ya pasó",d:k(-3),h:""}]}
 
+/* ---------- el resumen: panel/hoy.json de la plancha, o lo que su Claude mandó al Worker con su llave (gana el más nuevo) ---------- */
+let resDb=null,resW=null,tPanel=0;
+function elegirRes(){const a=resDb,b=resW;hoyRes=!a?b:!b?a:(((b.fecha||"")>(a.fecha||""))||((b.fecha||"")===(a.fecha||"")&&(+b.hecho||0)>(+a.hecho||0))?b:a)}
+async function traerPanel(forzar){if(PRUEBA||!conf.llave)return;if(!forzar&&Date.now()-tPanel<60e3)return;tPanel=Date.now();
+  try{const r=await fetch(WORKER+"/panel",{headers:{"X-Llave":conf.llave},cache:"no-store"});if(!r.ok)return;const j=await r.json();
+    if(j&&typeof j==="object"&&!Array.isArray(j)){resW=j;elegirRes();hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}}}catch(_){}}
+
 /* ---------- arranque: espera al db de la web ---------- */
 async function arrancar(){
   try{db=await window.claude.use("db")}catch(_){db=null}
@@ -592,15 +605,15 @@ async function arrancar(){
     try{for(const f of fechasPrueba())await db.collection("agenda").add({...f,hecho:null,creado:Date.now()})}catch(e){console.error(e)}
     try{await db.doc("panel/hoy").set(resumenPrueba())}catch(e){console.error(e)}}
   db.collection("agenda").onSnapshot(s=>{fechas=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f&&typeof f.d==="string");confCargada=true;if(abierta){pintarCab();pintarViene()}},()=>{});
-  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},hechos:(d&&d.hechos)||null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();
+  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},activo:!!(d&&d.activo===true),llave:(d&&typeof d.llave==="string")?d.llave:"",hechos:(d&&d.hechos)||null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();traerPanel(false);
     if(conf.gcid&&!PRUEBA)cargarGsi().catch(()=>{});if(abierta){pintarViene();pintarPend();pintarHoy();pintarMails();pintarProy();traerEventos(false)}},()=>{});
-  db.doc("panel/hoy").onSnapshot(s=>{hoyRes=s.exists?s.data():null;hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
+  db.doc("panel/hoy").onSnapshot(s=>{resDb=s.exists?s.data():null;elegirRes();hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
   db.collection("guiones").onSnapshot(s=>{guionesL=s.docs.map(d=>({id:d.id,postit:d.data().postit,editado:d.data().editado}));if(abierta)pintarProy()},()=>{});
   {let tI=null;db.collection("ideas").onSnapshot(()=>{if(!abierta)return;clearTimeout(tI);tI=setTimeout(()=>{pintarProy();pintarHoy();pintarMails()},400)},()=>{})}
   db.doc("config/gcal").onSnapshot(s=>{gcalConf=s.exists?s.data():null;if(abierta)pintarCal()},()=>{});
   db.collection("tareas").onSnapshot(()=>{if(abierta)setTimeout(pintarPend,0)},()=>{});
   if(PRUEBA){setTimeout(()=>{const ls=misListas();if(ls.length&&!(conf.listas||[]).length){conf.listas=ls.slice(0,2).map(l=>l.id);guardarConf()}if(gTok())traerEventos(true)},600)}
-  setInterval(()=>{if(abierta&&!document.hidden){pintarCab();traerEventos(false);if(!editando&&!(document.activeElement&&cViene.contains(document.activeElement)))pintarViene()}},5*60e3);
+  setInterval(()=>{if(abierta&&!document.hidden){pintarCab();traerEventos(false);traerPanel(true);if(!editando&&!(document.activeElement&&cViene.contains(document.activeElement)))pintarViene()}},5*60e3);
 }
 function montar(){if(tab)return;
   const g=document.querySelector(".barra .grupo[role=tablist]"),mas=document.getElementById("tab-mas");if(!g)return;
@@ -619,5 +632,11 @@ function montar(){if(tab)return;
 /* espera a que la web se conecte; recién ahí se sabe de quién es la plancha */
 let n=0;const t=setInterval(()=>{n++;if(n>120){clearInterval(t);return}
   if(PRUEBA){if(document.querySelector(".barra .grupo[role=tablist]")){clearInterval(t);montar()}return}
-  if(typeof dbRef==="undefined"||!dbRef)return;clearInterval(t);if(esLenny())montar()},500);
+  if(typeof dbRef==="undefined"||!dbRef)return;clearInterval(t);if(esLenny()){montar();return}
+  /* otra plancha: solo si su config/agenda.json dice activo:true, o si abrió su link de activación */
+  Promise.resolve(window.claude.use("db")).then(async d=>{let listo=false;
+    const k=LSg("agenda_activar");if(k){LSd("agenda_activar");
+      if(LLAVES_OK.includes(await huella(k))){try{const s=await d.doc("config/agenda").get();const x=(s.exists&&s.data())||{};await d.doc("config/agenda").set({...x,activo:true,llave:k});aviso("¡Listo! Se activó el Dashboard en tu plancha. Lo ves en la pestaña «Dashboard».");setTimeout(()=>{try{entrar()}catch(_){}},1200)}catch(e){console.error(e);aviso("No pude activar el Dashboard. Probá de nuevo con el link.")}}
+      else aviso("Ese link de activación no es válido.")}
+    d.doc("config/agenda").onSnapshot(s=>{const x=s.exists?s.data():null;if(!listo&&x&&x.activo===true){listo=true;montar()}},()=>{})}).catch(()=>{})},500);
 })();
