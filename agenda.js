@@ -34,16 +34,41 @@ const aviso=t=>{try{toast(t)}catch(_){}};
 const nid=()=>{try{return bid()}catch(_){return Math.random().toString(36).slice(2,9)}};
 
 /* «15/12 18:00 Cierra el JIIFF», «mañana 10hs llamar», «vie 23/12 14:00 INCAA» → {d,h,t} */
-function leerFecha(s){s=String(s||"").replace(/\s+/g," ").trim().replace(/^(?:[-–•*]|\[ ?\])\s*/,"");if(!s)return null;const hoy=new Date();let d=null,resto=s,m;
-  if((m=/^(hoy|mañana|manana|pasado mañana|pasado manana)\b[\s,:-]*/i.exec(resto))){const w=m[1].toLowerCase();d=sumar(hoyK(),w.startsWith("pasado")?2:w==="hoy"?0:1);resto=resto.slice(m[0].length)}
-  else if((m=/^(?:(?:lun|mar|mi[eé]|jue|vie|s[aá]b|dom)[a-záéíóú]*\.?,?\s+)?(\d{1,2})\s*[\/.-]\s*(\d{1,2})(?:\s*[\/.-]\s*(\d{2,4}))?\b[\s,]*/i.exec(resto))){
-    const dd=+m[1],mm=+m[2];let yy=m[3]?+m[3]:hoy.getFullYear();if(yy<100)yy+=2000;if(mm<1||mm>12||dd<1||dd>31)return null;
-    let f=new Date(yy,mm-1,dd);if(f.getMonth()!==mm-1)return null;
-    if(!m[3]&&entre(hoyK(),claveDe(f))<-60)f=new Date(yy+1,mm-1,dd); /* «10/1» en diciembre es el año que viene */
-    d=claveDe(f);resto=resto.slice(m[0].length)}
-  if(!d)return null;let h="";
-  if((m=/^(?:a las\s*)?(\d{1,2})(?:[:.](\d{2})\s*(?:hs?|hrs?\.?)?|\s*(?:hs?|hrs?)\.?)(?=\s|$|[,:-])[\s,:-]*/i.exec(resto))){const H=+m[1],M=m[2]?+m[2]:0;if(H<24&&M<60){h=p2(H)+":"+p2(M);resto=resto.slice(m[0].length)}}
-  resto=resto.replace(/^[-–—·:,\s]+/,"").trim();if(!resto)return null;return {d,h,t:resto}}
+/* acepta la fecha al principio o en cualquier lado: «videoclip 18/12», «18 de enero rodaje», «vie 18 scouting», «el viernes llamar a Isa», «mañana 10hs llamar» */
+const MES_RX="ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:t(?:iembre)?)?|set(?:iembre)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?";
+const MES_N=w=>{const k=w.toLowerCase().slice(0,3);return ({ene:1,feb:2,mar:3,abr:4,may:5,jun:6,jul:7,ago:8,sep:9,set:9,oct:10,nov:11,dic:12})[k]||0};
+const DIA_RX="lunes|lun|martes|mar|mi[eé]rcoles|mi[eé]|jueves|jue|viernes|vie|s[aá]bado|s[aá]b|domingo|dom";
+const DIA_N=w=>{const k=w.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").slice(0,2);return ({do:0,lu:1,ma:2,mi:3,ju:4,vi:5,sa:6})[k]};
+const PRE="(?:(?:para|desde|hasta|a partir del?)\\s+)?(?:el\\s+)?";
+function armarDia(yy,mm,dd,conAnio){if(mm<1||mm>12||dd<1||dd>31)return null;if(yy<100)yy+=2000;let f=new Date(yy,mm-1,dd);if(f.getMonth()!==mm-1)return null;
+  if(!conAnio&&entre(hoyK(),claveDe(f))<-60)f=new Date(yy+1,mm-1,dd); /* «10/1» en diciembre es el año que viene */
+  return claveDe(f)}
+function proximoNumero(dd,wd){const h=deClave(hoyK());let prim=null;for(let n=0;n<400;n++){const f=new Date(h.getFullYear(),h.getMonth(),h.getDate()+n);if(f.getDate()!==dd)continue;if(wd==null||f.getDay()===wd)return claveDe(f);if(!prim)prim=claveDe(f)}return prim}
+function proximoDia(wd){const h=deClave(hoyK());for(let n=0;n<7;n++){const f=new Date(h.getFullYear(),h.getMonth(),h.getDate()+n);if(f.getDay()===wd)return claveDe(f)}return null}
+function leerFecha(s){s=String(s||"").replace(/\s+/g," ").trim().replace(/^(?:[-–•*]|\[ ?\])\s*/,"");if(!s)return null;const hoyY=new Date().getFullYear();let d=null,m=null;
+  const B="(?<![\\wáéíóúñ/.:,-])",F="(?![\\wáéíóúñ/]|[.:,-]\\d)";
+  const prueba=[
+    /* 18/12, vie 18/12, 18/12/27 (con barra; con punto o guion solo si no es una hora) */
+    [new RegExp(B+PRE+"(?:(?:"+DIA_RX+")\\.?,?\\s+)?(\\d{1,2})\\s*\\/\\s*(\\d{1,2})(?:\\s*\\/\\s*(\\d{2,4}))?"+F,"i"),x=>armarDia(x[3]?+x[3]:hoyY,+x[2],+x[1],!!x[3])],
+    [new RegExp(B+PRE+"(?:(?:"+DIA_RX+")\\.?,?\\s+)?(\\d{1,2})-(\\d{1,2})(?:-(\\d{2,4}))?"+F,"i"),x=>armarDia(x[3]?+x[3]:hoyY,+x[2],+x[1],!!x[3])],
+    [new RegExp(B+PRE+"(?:(?:"+DIA_RX+")\\.?,?\\s+)?(\\d{1,2})\\.(\\d{1,2})\\.(\\d{2,4})"+F,"i"),x=>armarDia(+x[3],+x[2],+x[1],true)],
+    /* 18 de enero, 18 ene 2027 */
+    [new RegExp(B+PRE+"(?:(?:"+DIA_RX+")\\.?,?\\s+)?(\\d{1,2})\\s*(?:de\\s+)?("+MES_RX+")\\.?(?:\\s*(?:de\\s+|del\\s+)?(\\d{4}))?"+F,"i"),x=>armarDia(x[3]?+x[3]:hoyY,MES_N(x[2]),+x[1],!!x[3])],
+    /* vie 18, viernes 18 (el próximo 18 que cae viernes) */
+    [new RegExp(B+PRE+"("+DIA_RX+")\\.?,?\\s+(\\d{1,2})(?![\\d/.:-]|\\s*(?:hs?|hrs?)\\b)","i"),x=>proximoNumero(+x[2],DIA_N(x[1]))],
+    /* el 18 */
+    [new RegExp(B+"(?:(?:para|desde|hasta)\\s+)?el\\s+(\\d{1,2})(?![\\d/.:-]|\\s*(?:hs?|hrs?)\\b|\\s+(?:de\\s+)?(?:"+MES_RX+"))","i"),x=>proximoNumero(+x[1],null)],
+    /* hoy, mañana, pasado mañana (no «a la mañana») */
+    [new RegExp("(?<![\\wáéíóúñ])(?<!la\\s)(?<!de\\s)(?<!por\\s)(pasado\\s+ma[nñ]ana|ma[nñ]ana|hoy)(?![\\wáéíóúñ])","i"),x=>{const w=x[1].toLowerCase();return sumar(hoyK(),w.startsWith("pasado")?2:w==="hoy"?0:1)}],
+    /* el viernes, viernes (nombres enteros) */
+    [new RegExp("(?<![\\wáéíóúñ])"+PRE+"(?:este\\s+|pr[oó]ximo\\s+)?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?![\\wáéíóúñ])","i"),x=>proximoDia(DIA_N(x[1]))]];
+  for(const [rx,fn] of prueba){const x=rx.exec(s);if(!x)continue;const k=fn(x);if(!k)continue;d=k;m=x;break}
+  if(!d)return null;
+  let resto=(s.slice(0,m.index)+" "+s.slice(m.index+m[0].length)).replace(/\s+/g," ").trim();let h="";
+  /* la hora: «18:00», «19.30», «10hs», «a las 10» (al principio o en cualquier lado) */
+  const hx=[/^(?:a las\s*)?(\d{1,2})(?:[:.](\d{2})\s*(?:hs?|hrs?\.?)?|\s*(?:hs?|hrs?)\.?)(?=\s|$|[,:-])/i,/(?<![\w/.:])(?:a las\s*)?(\d{1,2}):(\d{2})\s*(?:hs?|hrs?\.?)?(?![\w:])/i,/(?<![\w/.:])(?:a las\s*)?(\d{1,2})\s*(?:hs|hrs|h)\.?(?![\w])/i,/(?<![\w/.:])a las\s*(\d{1,2})(?:\.(\d{2}))?(?![\w:.])/i];
+  for(const rx of hx){const x=rx.exec(resto);if(!x)continue;const H=+x[1],M=x[2]?+x[2]:0;if(H<24&&M<60){h=p2(H)+":"+p2(M);resto=(resto.slice(0,x.index)+" "+resto.slice(x.index+x[0].length)).replace(/\s+/g," ").trim();break}}
+  resto=resto.replace(/^[-–—·:,\s]+/,"").replace(/[\s,:–—-]+$/,"").replace(/\s+(?:el|para el|para|a las)$/i,"").trim();if(!resto)return null;return {d,h,t:resto}}
 
 /* ---------- estado ---------- */
 let db=null,fechas=[],conf={listas:[]},confCargada=false,gcalConf=null,modoCal=LSg("agenda_cal")||"AGENDA";
@@ -193,6 +218,8 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .ag-elegir button{display:flex;gap:10px;align-items:baseline;text-align:left;border:0;background:none;border-radius:7px;padding:8px;font:500 14px var(--ui);color:var(--ink);cursor:pointer}
 .ag-elegir button:hover{background:rgba(43,37,32,.06)}
 .ag-elegir span{font:600 11px var(--mono);color:var(--soft);white-space:nowrap}
+@keyframes agRecien{0%,40%{background:rgba(255,214,90,.55)}100%{background:transparent}}
+.ag-it.ag-recien{animation:agRecien 2.6s ease-out;border-radius:4px}
 /* Calendario */
 .ag-cal{padding:0;overflow:hidden;display:flex;flex-direction:column;height:min(760px,calc(100vh - 250px));min-height:460px}
 .ag-cal iframe{flex:1;border:0;width:100%;background:#fff}
@@ -261,7 +288,7 @@ function pintarProy(forzar){if(forzar!==true&&eligiendo&&document.activeElement&
     const inn=mk("div","ag-proy-in");card.append(inn);
     if(p.prox&&p.prox.d){const n=entre(hoy,p.prox.d);const pr=mk("div","ag-prox");pr.append("Próximo: "+(p.prox.t||"")+" · "+corta(p.prox.d)+(p.prox.h?" "+p.prox.h:""));pr.append(mk("span",null,n>=0?cuando(p.prox.d):"ya pasó"));inn.append(pr)}
     if(p.estado)inn.append(mk("p",null,p.estado));
-    const pend=(Array.isArray(p.pend)?p.pend:[]).filter(Boolean);if(pend.length){const ul=mk("ul");for(const x of pend.slice(0,4))ul.append(mk("li",null,x));inn.append(ul);if(pend.length>4)inn.append(mk("span","ag-mas","y "+(pend.length-4)+" más"))}
+    const pend=(Array.isArray(p.pend)?p.pend:[]).filter(Boolean);if(pend.length){const ul=mk("ul");for(const x of pend)ul.append(mk("li",null,x));inn.append(ul)}
     /* lo que tiene en la web */
     const cx=mk("div","ag-conex");
     if(i){cx.append(chipIdea(i,"Abrir el post-it"));
@@ -299,11 +326,11 @@ function pintarViene(){const foco=document.activeElement&&cViene.contains(docume
   for(const it of items){if(it.d!==dia){dia=it.d;caja=mk("div","ag-dia"+(it.d===hoy?" hoy":""));const c=mk("div","ag-dia-cab");const n=entre(hoy,it.d);c.append(mk("b",null,n<=1?cuando(it.d):corta(it.d)),mk("span",null,n<=1?corta(it.d):cuando(it.d)));caja.append(c);hoja.append(caja)}
     caja.append(it.k==="f"?filaFecha(it.f):it.k==="b"?filaBrief(it.b):filaEvento(it.e))}
   /* sumar fechas */
-  const nu=mk("input","ag-nueva");nu.type="text";nu.placeholder="+ fecha (ej.: 15/12 18:00 Cierra el JIIFF #9)";nu.title="Con «#9» queda unida al post-it #9";nu.setAttribute("aria-label","Sumar una fecha");nu.enterKeyHint="done";
-  nu.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();const v=nu.value.trim();if(!v)return;const f=leerFecha(v);if(!f){aviso("Poné la fecha al principio, tipo «15/12 18:00 Cierra el JIIFF» o «mañana 10hs llamar».");return}nu.value="";sumarFechas([f])}};
+  const nu=mk("input","ag-nueva");nu.type="text";nu.placeholder="+ fecha (ej.: 15/12 18:00 Cierra el JIIFF #9, o «videoclip el viernes»)";nu.title="Con «#9» queda unida al post-it #9";nu.setAttribute("aria-label","Sumar una fecha");nu.enterKeyHint="done";
+  nu.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();const v=nu.value.trim();if(!v)return;const f=leerFecha(v);if(!f){aviso("No encontré la fecha. Probá con «15/12 18:00 Cierra el JIIFF», «videoclip el 18/12» o «mañana 10hs llamar».");return}nu.value="";sumarFechas([f])}};
   nu.addEventListener("paste",e=>{const tx=(e.clipboardData&&e.clipboardData.getData("text/plain"))||"";const ls=tx.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(ls.length<2||nu.value.trim())return;e.preventDefault();e.stopPropagation();
     const ok=[],mal=[];for(const l of ls){const f=leerFecha(l.replace(/^[-•*]\s*/,""));if(f)ok.push(f);else mal.push(l)}if(ok.length)sumarFechas(ok);
-    if(mal.length){nu.value=mal.join(" / ");aviso(ok.length?`Sumé ${ok.length}. ${mal.length===1?"Una no la entendí":mal.length+" no las entendí"}: quedó acá para que la corrijas.`:"No entendí las fechas. Ponelas al principio de cada renglón.")}else aviso(ok.length===1?"Sumé 1 fecha.":`Sumé ${ok.length} fechas.`)});
+    if(mal.length){nu.value=mal.join(" / ");aviso(ok.length?`Sumé ${ok.length}. ${mal.length===1?"Una no la entendí":mal.length+" no las entendí"}: quedó acá para que la corrijas.`:"No encontré las fechas: cada renglón necesita una, tipo «18/12» o «el viernes».")}});
   hoja.append(nu);
   /* pie: Google y lo que ya pasó */
   const pie=mk("div","ag-pie");
@@ -315,12 +342,12 @@ function pintarViene(){const foco=document.activeElement&&cViene.contains(docume
   if(verPasadas&&viejas.length){const pz=mk("div","ag-pasadas");for(const f of viejas.slice(0,60)){const r=filaFecha(f);r.querySelector(".ag-hora").textContent=corta(f.d).replace(/^\S+ /,"");pz.append(r)}hoja.append(pz)}
   hoja.append(cajaGoogle());
   if(previo){nu.value=previo.v;nu.focus();try{nu.setSelectionRange(previo.a,previo.b)}catch(_){}}}
-function filaFecha(f){const r=mk("div","ag-it fecha"+(f.hecho?" hecha":""));r.append(mk("span","ag-hora",f.h||""),mk("span","ag-punto"));
+function filaFecha(f){const r=mk("div","ag-it fecha"+(f.hecho?" hecha":"")+(recien&&Date.now()-recien.ts<5000&&recien.k.includes(f.d+"|"+f.t)?" ag-recien":""));r.append(mk("span","ag-hora",f.h||""),mk("span","ag-punto"));
   const tx=mk("div","ag-txt",f.t||"");tx.title="Tocá para cambiarla";tx.tabIndex=0;const pi=f.p&&ideasL().find(i=>i.id===f.p);
   tx.onclick=()=>{if(tx.isContentEditable)return;editando=f.id;tx.contentEditable="true";tx.textContent=(f.d?corta(f.d).replace(/^\S+ /,""):"")+(f.h?" "+f.h:"")+" "+(f.t||"")+(pi?" #"+pi.numero:"");tx.focus();const s=getSelection(),rg=document.createRange();rg.selectNodeContents(tx);rg.collapse(false);s.removeAllRanges();s.addRange(rg)};
   tx.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"&&tx.isContentEditable){e.preventDefault();tx.blur()}else if(e.key==="Escape"&&tx.isContentEditable){editando=null;tx.contentEditable="false";pintarViene()}else if(e.key==="Enter")tx.click()};
   tx.onblur=()=>{if(!tx.isContentEditable)return;tx.contentEditable="false";editando=null;const v=tx.textContent.trim();if(!v){pintarViene();return}
-    const n=leerFecha(v)||{d:f.d,h:f.h,t:v};const r=sacarRef(n.t);if(n.d!==f.d||n.h!==(f.h||"")||r.t!==f.t||(r.p||null)!==(f.p||null))guardarFecha(f.id,{d:n.d,h:n.h,t:r.t,p:r.p||null});else pintarViene()};
+    const n=leerFecha(v)||{d:f.d,h:f.h,t:v};const r=sacarRef(n.t);if(n.d!==f.d||n.h!==(f.h||"")||r.t!==f.t||(r.p||null)!==(f.p||null)){guardarFecha(f.id,{d:n.d,h:n.h,t:r.t,p:r.p||null});if(n.d!==f.d||n.h!==(f.h||""))dondeQuedo([{d:n.d,h:n.h,t:r.t}])}else pintarViene()};
   const acc=mk("div","ag-acc");
   acc.append(btn(null,f.hecho?"↺":"✓",()=>guardarFecha(f.id,{hecho:f.hecho?null:Date.now()}),f.hecho?"Destachar":"Tachar (ya está)"));
   const x=btn(null,"×",()=>{if(!x.classList.contains("sure")){x.classList.add("sure");x.textContent="¿?";x.title="Tocá de nuevo para borrarla";clearTimeout(x._t);x._t=setTimeout(()=>{x.classList.remove("sure");x.textContent="×"},3000);return}borrarFecha(f.id)},"Borrar la fecha");
@@ -331,7 +358,14 @@ function filaEvento(e){const r=mk("div","ag-it evento");const pt=mk("span","ag-p
   const ex=[e.hasta?"hasta el "+corta(e.hasta):"",e.cal||""].filter(Boolean).join(" · ");if(ex)tx.append(mk("small",null,ex));r.append(tx,mk("span"));return r}
 
 /* ---------- datos: fechas ---------- */
-function sumarFechas(lista){if(!db)return;const col=db.collection("agenda");for(const f0 of lista){const r=sacarRef(f0.t),f={...f0,t:r.t};col.add({t:f.t,d:f.d,h:f.h||"",p:r.p||null,hecho:null,creado:Date.now()}).catch(()=>aviso("No se pudo guardar la fecha. Revisá la conexión."))}}
+/* después de sumar o cambiar una fecha: te dice dónde quedó (y la marca un ratito), así no se pierde si cae lejos o ya pasó */
+let recien=null;
+function dondeQuedo(lista){if(!lista.length)return;const hoy=hoyK();recien={k:lista.map(f=>f.d+"|"+f.t),ts:Date.now()};
+  if(lista.length>1){const pas=lista.filter(f=>f.d<hoy).length;aviso(`Sumé ${lista.length} fechas, cada una en su día.`+(pas?` Ojo: ${pas===1?"una ya pasó":pas+" ya pasaron"} y ${pas===1?"quedó":"quedaron"} en «las que pasaron».`:""));return}
+  const f=lista[0],dd=deClave(f.d),dia=(f.d<hoy?DIAS[dd.getDay()]+" "+dd.getDate()+"/"+(dd.getMonth()+1)+"/"+String(dd.getFullYear()).slice(2):corta(f.d))+(f.h?" "+f.h:"");
+  if(f.d<hoy)aviso("Ojo: el "+dia+" ya pasó, así que quedó en «las que pasaron». Si era otra fecha, tocala y cambiala.");else aviso("Quedó el "+dia+" ("+cuando(f.d).toLowerCase()+").")}
+function sumarFechas(lista){if(!db)return;const col=db.collection("agenda");for(const f0 of lista){const r=sacarRef(f0.t),f={...f0,t:r.t};col.add({t:f.t,d:f.d,h:f.h||"",p:r.p||null,hecho:null,creado:Date.now()}).catch(()=>aviso("No se pudo guardar la fecha. Revisá la conexión."))}
+  dondeQuedo(lista.map(f0=>({...f0,t:sacarRef(f0.t).t})))}
 function guardarFecha(id,cambios){if(!db)return;const f=fechas.find(x=>x.id===id);if(!f)return;const o={t:f.t||"",d:f.d,h:f.h||"",p:f.p||null,hecho:f.hecho||null,creado:f.creado||Date.now(),...cambios};
   db.collection("agenda").doc(id).set(o).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}
 function borrarFecha(id){if(!db)return;db.collection("agenda").doc(id).delete().catch(()=>aviso("No se pudo borrar."))}
