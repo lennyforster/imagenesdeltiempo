@@ -4,7 +4,7 @@
      agenda/<id>.json   una fecha: {t, d:"AAAA-MM-DD", h:"HH:MM" o "", hecho:ms|null, creado}
      config/agenda.json {listas:[ids de tareas/ que se ven], gcid:"client id de Google", proy:{nombre normalizado: id de idea | ""}, hechos:{fecha, k:[...]}}
      panel/hoy.json     lo escribe cada mañana el «Buen día» (tarea programada de Claude): {fecha, hecho, saludo, hoy:[{t,proy,urg}],
-                        proyectos:[{nombre,titulo,estado,pend:[],prox:{d,h,t},act}], fechas:[{d,h,t,proy}], mails:[{de,asunto,pide,hasta,url,proy,urg}], avisos:[]}
+                        proyectos:[{nombre,titulo,estado,pend:[],prox:{d,h,t} o [{d,h,t},…],act}], fechas:[{d,h,t,proy}], mails:[{de,asunto,pide,hasta,url,proy,urg}], avisos:[]}
    Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
    Los pendientes son listas comunes (tareas/): se tachan, quedan en el diario, se ven en el celu.
    ?agenda#muestra la abre con datos de mentira, en memoria, para probar sin tocar nada. ===== */
@@ -222,7 +222,10 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .ag-it.ag-recien{animation:agRecien 2.6s ease-out;border-radius:4px}
 /* Calendario */
 .ag-cal{padding:0;overflow:hidden;display:flex;flex-direction:column;height:min(760px,calc(100vh - 250px));min-height:460px}
-.ag-cal iframe{flex:1;border:0;width:100%;background:#fff}
+/* el pie de Google («Añadir a Google Calendar» y el logo) queda afuera: el iframe es más alto que la caja y la caja lo recorta */
+.ag-cal{container-type:inline-size}
+.ag-cal iframe{flex:none;height:calc(100% + 48px);border:0;width:100%;background:#fff}
+@container (max-width:560px){.ag-cal iframe{height:calc(100% + 72px)}}
 .ag-cal .ag-vacio{margin:18px}
 `;
 document.head.append(est);
@@ -240,7 +243,7 @@ const zoomA=mk("div","zoom grupo");zoomA.id="ag-zoom";
 zoomA.append(btn(null,"−",null,"Alejar"),mk("span","pct"),btn(null,"+",null,"Acercar"),btn("todo","Ver todo",null,"Ver todo el dashboard"));
 {const [a,,b,c]=zoomA.children;a.dataset.z="out";b.dataset.z="in";c.dataset.z="fit"}
 const reac=btn("ag-reac","Reacomodar",()=>{const k=claveLay();if(!conf.pos||!conf.pos[k])return;const pos={...conf.pos};delete pos[k];conf.pos=pos;guardarConf();acomodar();vistaInicial();aviso("Volvió al orden de siempre.")},"Volver los módulos al orden de siempre");
-reac.hidden=true;zoomA.append(reac);
+reac.hidden=true; /* Lenny no lo quiere en la barra del zoom: queda armado pero fuera de la vista */
 raiz.append(vpA,zoomA);
 let lzA=null;
 let tab=null;
@@ -286,7 +289,8 @@ function pintarProy(forzar){if(forzar!==true&&eligiendo&&document.activeElement&
   for(const p of ps){const i=ideaDeProy(p.nombre,p.titulo),card=mk("article","ag-proy");if(i)card.style.setProperty("--c",colorIdea(i));
     const cab=mk("div","ag-proy-cab");cab.append(mk("h3",null,p.titulo||p.nombre));if(p.act){const sm=mk("small",null,"al "+p.act);if(p.viejo)sm.classList.add("ag-viejo");sm.title="Última actualización en el doc de estado";cab.append(sm)}card.append(cab);
     const inn=mk("div","ag-proy-in");card.append(inn);
-    if(p.prox&&p.prox.d){const n=entre(hoy,p.prox.d);const pr=mk("div","ag-prox");pr.append("Próximo: "+(p.prox.t||"")+" · "+corta(p.prox.d)+(p.prox.h?" "+p.prox.h:""));pr.append(mk("span",null,n>=0?cuando(p.prox.d):"ya pasó"));inn.append(pr)}
+    /* prox puede ser una fecha o varias */
+    for(const px of (Array.isArray(p.prox)?p.prox:[p.prox]).filter(x=>x&&typeof x.d==="string").sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)){const n=entre(hoy,px.d);const pr=mk("div","ag-prox");pr.append("Próximo: "+(px.t||"")+" · "+corta(px.d)+(px.h?" "+px.h:""));pr.append(mk("span",null,n>=0?cuando(px.d):"ya pasó"));inn.append(pr)}
     if(p.estado)inn.append(mk("p",null,p.estado));
     const pend=(Array.isArray(p.pend)?p.pend:[]).filter(Boolean);if(pend.length){const ul=mk("ul");for(const x of pend)ul.append(mk("li",null,x));inn.append(ul)}
     /* lo que tiene en la web */
@@ -464,8 +468,8 @@ function formTraer(ya){const h=mk("div","ag-hoja");const ls=misListas().filter(l
   const fila=mk("div","ag-form");const c=mk("div","ag-fila");c.append(btn("ag-no","Cancelar",()=>{formLista=null;pintarPend()}));fila.append(c);h.append(w,fila);return h}
 
 /* ---------- Calendario embebido (el mismo que se elige en ••• → Google Calendar) ---------- */
-function urlCal(){const c=gcalConf;if(!c)return null;try{if(c.emb){const x=new URL(c.emb);x.searchParams.set("mode",modoCal);if(!x.searchParams.get("hl"))x.searchParams.set("hl","es");if(!x.searchParams.get("ctz"))x.searchParams.set("ctz",tz);return x.href}
-  if(c.src)return `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(c.src)}&ctz=${encodeURIComponent(tz)}&mode=${modoCal}&wkst=2&hl=es&showTitle=0&showPrint=0&showCalendars=0&showTz=0`}catch(_){}return null}
+function urlCal(){const c=gcalConf;if(!c)return null;try{if(c.emb){const x=new URL(c.emb);x.searchParams.set("mode",modoCal);if(!x.searchParams.get("hl"))x.searchParams.set("hl","es");if(!x.searchParams.get("ctz"))x.searchParams.set("ctz",tz);for(const k of ["showTitle","showTz","showPrint","showCalendars","showTabs"])x.searchParams.set(k,"0");return x.href}
+  if(c.src)return `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(c.src)}&ctz=${encodeURIComponent(tz)}&mode=${modoCal}&wkst=2&hl=es&showTitle=0&showPrint=0&showCalendars=0&showTz=0&showTabs=0`}catch(_){}return null}
 let calHecho="";
 function pintarCal(){const u=urlCal(),firma=(u||"")+"|"+!!PRUEBA;if(calHecho===firma&&cCal.children.length)return;calHecho=firma;
   const t=mk("div","ag-tit");t.append(mk("h2",null,"Calendario"));
