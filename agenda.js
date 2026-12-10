@@ -317,13 +317,13 @@ function pintarViene(){const foco=document.activeElement&&cViene.contains(docume
   if(foco&&foco.isContentEditable)return; /* está cambiando una fecha: no se la piso */
   const previo=foco&&foco.classList.contains("ag-nueva")?{v:foco.value,a:foco.selectionStart,b:foco.selectionEnd}:null;
   cViene.replaceChildren();const t=mk("div","ag-tit");t.append(mk("h2",null,"Se viene"));
-  if(conf.gcid&&gTok())t.append(btn("ag-chip",gCargando?"Actualizando…":"↻ Google",()=>traerEventos(true),"Volver a traer los eventos de Google Calendar"));
+  if(GOOGLE_EN_VIENE&&conf.gcid&&gTok())t.append(btn("ag-chip",gCargando?"Actualizando…":"↻ Google",()=>traerEventos(true),"Volver a traer los eventos de Google Calendar"));
   cViene.append(t);const hoja=mk("div","ag-hoja");cViene.append(hoja);
   const hoy=hoyK(),HASTA=sumar(hoy,21);
   const mias=fechas.filter(f=>!f.hecho&&f.d>=hoy);
   const parecida=(b)=>{const nb=norm(b.t);return mias.some(f=>f.d===b.d&&(!f.h||!b.h||f.h===b.h)&&(norm(f.t).includes(nb.slice(0,10))||nb.includes(norm(f.t).slice(0,10))))};
   const delBrief=((hoyRes&&hoyRes.fechas)||[]).filter(b=>b&&typeof b.d==="string"&&b.d>=hoy&&!parecida(b));
-  const items=[...mias.map(f=>({k:"f",d:f.d,h:f.h||"",f})),...delBrief.map(b=>({k:"b",d:b.d,h:b.h||"",b})),...eventos.filter(e=>e.d>=hoy&&e.d<=HASTA).map(e=>({k:"e",d:e.d,h:e.h||"",e}))];
+  const items=[...mias.map(f=>({k:"f",d:f.d,h:f.h||"",f})),...delBrief.map(b=>({k:"b",d:b.d,h:b.h||"",b})),...(GOOGLE_EN_VIENE?eventos:[]).filter(e=>e.d>=hoy&&e.d<=HASTA).map(e=>({k:"e",d:e.d,h:e.h||"",e}))];
   items.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.h||"")<(b.h||"")?-1:(a.h||"")>(b.h||"")?1:a.k===b.k?0:a.k==="f"?-1:1);
   if(!items.length)hoja.append(mk("p","ag-vacio",confCargada?"No hay nada anotado para las próximas semanas. Sumá una fecha acá abajo.":"Cargando…"));
   let dia=null,caja=null;
@@ -344,7 +344,7 @@ function pintarViene(){const foco=document.activeElement&&cViene.contains(docume
   if(gEstado)pie.append(mk("span",null,gEstado));
   if(pie.children.length)hoja.append(pie);
   if(verPasadas&&viejas.length){const pz=mk("div","ag-pasadas");for(const f of viejas.slice(0,60)){const r=filaFecha(f);r.querySelector(".ag-hora").textContent=corta(f.d).replace(/^\S+ /,"");pz.append(r)}hoja.append(pz)}
-  hoja.append(cajaGoogle());
+  if(GOOGLE_EN_VIENE)hoja.append(cajaGoogle());
   if(previo){nu.value=previo.v;nu.focus();try{nu.setSelectionRange(previo.a,previo.b)}catch(_){}}}
 function filaFecha(f){const r=mk("div","ag-it fecha"+(f.hecho?" hecha":"")+(recien&&Date.now()-recien.ts<5000&&recien.k.includes(f.d+"|"+f.t)?" ag-recien":""));r.append(mk("span","ag-hora",f.h||""),mk("span","ag-punto"));
   const tx=mk("div","ag-txt",f.t||"");tx.title="Tocá para cambiarla";tx.tabIndex=0;const pi=f.p&&ideasL().find(i=>i.id===f.p);
@@ -389,7 +389,9 @@ function conectarGoogle(silencio){if(PRUEBA){traerEventos(true);return}const c=c
   try{c.requestAccessToken({prompt:LSg("agenda_gok")?"":"consent"})}catch(e){console.error(e)}}
 async function gapi(url){const t=gTok();if(!t)throw Object.assign(new Error("sin token"),{status:401});const r=await fetch(url,{headers:{Authorization:"Bearer "+t}});
   if(!r.ok){const e=new Error("Google "+r.status);e.status=r.status;throw e}return r.json()}
-async function traerEventos(forzar){if(!conf.gcid&&!PRUEBA)return;if(gCargando)return;if(!forzar&&gHora&&Date.now()-gHora<5*60e3)return;if(!gTok()){pintarViene();return}
+/* Lenny (10/12): «Se viene» es solo lo importante (lo que sale de los proyectos, los chats y lo que anota él); Google Calendar queda en su módulo, sin mezclarse */
+const GOOGLE_EN_VIENE=false;
+async function traerEventos(forzar){if(!GOOGLE_EN_VIENE)return;if(!conf.gcid&&!PRUEBA)return;if(gCargando)return;if(!forzar&&gHora&&Date.now()-gHora<5*60e3)return;if(!gTok()){pintarViene();return}
   gCargando=true;pintarViene();
   try{if(PRUEBA){eventos=eventosPrueba();gHora=Date.now();gEstado="";return}
     const desde=deClave(hoyK()),hasta=deClave(sumar(hoyK(),22));
@@ -562,7 +564,7 @@ function entrar(op){const celu=!!(op&&op.celu===true);if(celu!==enCelu){enCelu=c
   if(!enCelu){document.querySelectorAll(".barra .grupo .tab[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b===tab)));LSs("pestana","agenda")}
   pintarTodo();
   /* el toque en la pestaña sirve para renovar el permiso de Google sin otro clic */
-  if(conf.gcid&&!gTok()&&LSg("agenda_gok"))conectarGoogle(true);else traerEventos(false)}
+  if(GOOGLE_EN_VIENE){if(conf.gcid&&!gTok()&&LSg("agenda_gok"))conectarGoogle(true);else traerEventos(false)}}
 function salir(){if(!abierta)return;abierta=false;document.body.classList.remove("en-agenda");raiz.hidden=true;raiz.classList.remove("ag-tapado");if(enCelu){enCelu=false;raiz.classList.remove("ag-celu");return}if(tab)tab.setAttribute("aria-selected","false");if(LSg("pestana")==="agenda")LSs("pestana","")}
 window.__agenda={entrar,salir,leerFecha,montado:false,abierta:()=>abierta,celu:()=>enCelu};
 
