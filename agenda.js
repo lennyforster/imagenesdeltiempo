@@ -4,7 +4,7 @@
    Todo lo suyo se lee en el momento de su repo privado, con el mismo db de la web:
      agenda/<id>.json   una fecha: {t, d:"AAAA-MM-DD", h:"HH:MM" o "", hecho:ms|null, creado}
      config/agenda.json {listas:[ids de tareas/ que se ven], gcid:"client id de Google", proy:{nombre normalizado: id de idea | ""}, hechos:{fecha, k:[...]}, cambios:{fecha, k:{clave: texto nuevo}} = frases de «Hoy conviene» que cambiaste hoy}
-     panel/hoy.json     lo escribe cada mañana el «Buen día» (tarea programada de Claude): {fecha, hecho, saludo, hoy:[{t,proy,urg}],
+     panel/hoy.json     lo escribe cada mañana el «Buen día» (tarea programada de Claude): {fecha, hecho, saludo, hoy:[{t,proy,urg,sub:["subtarea",…] opcional}],
                         proyectos:[{nombre,titulo,estado,pend:[],prox:{d,h,t} o [{d,h,t},…],act}], fechas:[{d,h,t,proy}], mails:[{de,asunto,pide,hasta,url,proy,urg}], avisos:[]}
    Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
    Los pendientes son listas comunes (tareas/): se tachan, quedan en el diario, se ven en el celu.
@@ -104,6 +104,9 @@ function sacarRef(t){const m=/(?:^|\s)#(\d{1,5})\b/.exec(t||"");if(!m)return {t,
 const hechoK=k=>{const h=conf.hechos;return !!(h&&h.fecha===hoyK()&&(h.k||[]).includes(k))};
 function marcarHecho(k){const hoy=hoyK();const h=conf.hechos&&conf.hechos.fecha===hoy?{fecha:hoy,k:[...(conf.hechos.k||[])]}:{fecha:hoy,k:[]};
   h.k=h.k.includes(k)?h.k.filter(x=>x!==k):[...h.k,k];conf.hechos=h;guardarConf();pintarHoy();pintarMails()}
+/* tacha (o destacha) varias claves de una: el tilde grande de un ítem con subtareas */
+function marcarVarios(poner,quitar){const hoy=hoyK();const h=conf.hechos&&conf.hechos.fecha===hoy?{fecha:hoy,k:[...(conf.hechos.k||[])]}:{fecha:hoy,k:[]};
+  const set=new Set(h.k);for(const k of poner||[])set.add(k);for(const k of quitar||[])set.delete(k);h.k=[...set];conf.hechos=h;guardarConf();pintarHoy()}
 /* el texto de una frase de «Hoy conviene» se puede cambiar: el cambio vale para el resumen de hoy (config/agenda.json → cambios), como los tachados */
 const cambioK=k=>{const c=conf.cambios;return c&&c.fecha===hoyK()&&c.k&&typeof c.k[k]==="string"?c.k[k]:""};
 function guardarCambio(k,v,orig){const hoy=hoyK();const m=conf.cambios&&conf.cambios.fecha===hoy&&conf.cambios.k?{...conf.cambios.k}:{};
@@ -199,6 +202,10 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .ag-lin:last-child{border-bottom:0}
 .ag-ok{width:17px;height:17px;margin-top:1px;border:1.5px solid rgba(43,37,32,.55);border-radius:4px;background:#fff;cursor:pointer;padding:0;font:700 12px/1 var(--ui);color:var(--ink)}
 .ag-lin.hecha .ag-cuerpo>span:first-child{text-decoration:line-through;color:var(--soft)}
+.ag-subs{display:grid;gap:2px;margin:3px 0 1px}
+.ag-sub{display:grid;grid-template-columns:18px 1fr;gap:0 7px;align-items:start;font:500 13.5px/1.35 var(--ui)}
+.ag-sub .ag-ok{width:15px;height:15px;font-size:10.5px;margin-top:1px}
+.ag-sub.hecha .ag-txt{text-decoration:line-through;color:var(--soft)}
 .ag-cuerpo{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
 .ag-urg{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--danger);margin:0 6px 1px 0;vertical-align:middle}
 .ag-mail-de{font:700 13px var(--ui)}.ag-mail-as{font:500 12.5px var(--ui);color:var(--soft)}
@@ -277,9 +284,15 @@ function pintarHoy(){if(document.activeElement&&cHoy.contains(document.activeEle
   const t=mk("div","ag-tit");t.append(mk("h2",null,"Hoy conviene"));const h=mk("div","ag-hoja");
   const its=(hoyRes&&Array.isArray(hoyRes.hoy)?hoyRes.hoy:[]).filter(x=>x&&x.t);const est=estadoResumen();
   if(est)h.append(mk("p","ag-vacio",est));
-  for(const it of its){const k="h:"+norm(it.t).slice(0,40),hecho=hechoK(k);const r=mk("div","ag-lin"+(hecho?" hecha":""));
-    const ok=btn("ag-ok",hecho?"✓":"",()=>marcarHecho(k),hecho?"Destachar":"Listo, ya está");const c=mk("div","ag-cuerpo");const sp=mk("span");if(it.urg)sp.append(mk("i","ag-urg"));
+  for(const it of its){const k="h:"+norm(it.t).slice(0,40);
+    /* «sub»: subtareas que se tildan de a una; el ítem queda hecho cuando están todas */
+    const subs=(Array.isArray(it.sub)?it.sub:[]).filter(x=>typeof x==="string"&&x.trim()).map(x=>({t:x.trim(),k:k+"|"+norm(x).slice(0,40)}));
+    const hecho=hechoK(k)||(subs.length>0&&subs.every(x=>hechoK(x.k)));const r=mk("div","ag-lin"+(hecho?" hecha":""));
+    const ok=btn("ag-ok",hecho?"✓":"",()=>{if(!subs.length){marcarHecho(k);return}const ks=[k,...subs.map(x=>x.k)];if(hecho)marcarVarios([],ks);else marcarVarios(ks,[])},hecho?"Destachar":subs.length?"Listo, ya está todo":"Listo, ya está");const c=mk("div","ag-cuerpo");const sp=mk("span");if(it.urg)sp.append(mk("i","ag-urg"));
     const tx=mk("span","ag-txt ag-frase",cambioK(k)||it.t);tx.title="Tocá para cambiar el texto";tx.tabIndex=0;sp.append(tx);editableHoy(tx,k,it.t);c.append(sp);
+    if(subs.length){const ul=mk("div","ag-subs");for(const x of subs){const sh=hecho||hechoK(x.k);const f=mk("div","ag-sub"+(sh?" hecha":""));
+        const b=btn("ag-ok",sh?"✓":"",()=>{if(hechoK(k)){marcarVarios(subs.filter(y=>y!==x).map(y=>y.k),[k,x.k]);return}marcarHecho(x.k)},sh?"Destachar":"Listo, esta ya está");
+        f.append(b,mk("span","ag-txt",x.t));ul.append(f)}c.append(ul)}
     const ch=chipProy(it.proy);if(ch)c.append(ch);r.append(ok,c);h.append(r)}
   if(!its.length&&!est)h.append(mk("p","ag-vacio","El Buen día no dejó nada para hoy."));
   const av=(hoyRes&&hoyRes.fecha===hoyK()&&Array.isArray(hoyRes.avisos)?hoyRes.avisos:[]).filter(Boolean);if(av.length){const a=mk("div","ag-avisos");a.append(av.join(" · "));h.append(a)}
@@ -592,7 +605,7 @@ function eventosPrueba(){const k=n=>sumar(hoyK(),n);return [
   {d:k(1),h:"",t:"Entrega de equipos",c:"#e8890c",cal:"Rental"},{d:k(3),h:"09:00",t:"Rodaje día 1",c:"#d64545",cal:"",hasta:k(4)},
   {d:k(6),h:"16:00",t:"Turno médico",c:"#4f8fd6",cal:""},{d:k(12),h:"",t:"Feriado",c:"#8a4fbf",cal:"Feriados"}]}
 function resumenPrueba(){const k=n=>sumar(hoyK(),n);return {fecha:hoyK(),hecho:Date.now(),saludo:"Hoy pesa la entrega del corte: el resto puede esperar.",
-  hoy:[{t:"Mandar el corte corregido",proy:"Adentro de una idea",urg:true},{t:"Confirmar la locación del sábado",proy:"Adentro de una idea"},{t:"Pagar el alquiler"}],
+  hoy:[{t:"Mandar el corte corregido",proy:"Adentro de una idea",urg:true,sub:["Corregir las erratas de los títulos","Exportar en baja","Subirlo al Drive y mandar el link"]},{t:"Confirmar la locación del sábado",proy:"Adentro de una idea"},{t:"Pagar el alquiler"}],
   proyectos:[{nombre:"Adentro de una idea",titulo:"Adentro de una idea (largo)",act:corta(hoyK()).replace(/^\S+ /,""),estado:"Montaje casi cerrado; falta el color y la mezcla.",pend:["Mandar el corte corregido","Pedir presupuesto de color","Elegir la música de los créditos","Confirmar la locación del sábado","Mandar la carpeta"],prox:{d:k(5),h:"18:00",t:"Cierra la convocatoria"}},
     {nombre:"Rental",estado:"Dos alquileres esta semana.",pend:["Revisar la cámara que volvió"],act:"8/12",viejo:true}],
   fechas:[{d:k(5),h:"18:00",t:"Cierra la convocatoria del laboratorio",proy:"Adentro de una idea"},{d:k(4),h:"",t:"Entrega de la carpeta",proy:"Adentro de una idea"}],
