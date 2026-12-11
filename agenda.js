@@ -3,7 +3,7 @@
    («…/#dashboard=<llave>», ver LLAVES_OK más abajo): no hay botón, así no lo ve nadie más. Ojo: este código es público; acá no va ningún dato personal ni el nombre de nadie.
    Todo lo suyo se lee en el momento de su repo privado, con el mismo db de la web:
      agenda/<id>.json   una fecha: {t, d:"AAAA-MM-DD", h:"HH:MM" o "", hecho:ms|null, creado}
-     config/agenda.json {listas:[ids de tareas/ que se ven], gcid:"client id de Google", proy:{nombre normalizado: id de idea | ""}, hechos:{fecha, k:[...]}}
+     config/agenda.json {listas:[ids de tareas/ que se ven], gcid:"client id de Google", proy:{nombre normalizado: id de idea | ""}, hechos:{fecha, k:[...]}, cambios:{fecha, k:{clave: texto nuevo}} = frases de «Hoy conviene» que cambiaste hoy}
      panel/hoy.json     lo escribe cada mañana el «Buen día» (tarea programada de Claude): {fecha, hecho, saludo, hoy:[{t,proy,urg}],
                         proyectos:[{nombre,titulo,estado,pend:[],prox:{d,h,t} o [{d,h,t},…],act}], fechas:[{d,h,t,proy}], mails:[{de,asunto,pide,hasta,url,proy,urg}], avisos:[]}
    Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
@@ -104,6 +104,15 @@ function sacarRef(t){const m=/(?:^|\s)#(\d{1,5})\b/.exec(t||"");if(!m)return {t,
 const hechoK=k=>{const h=conf.hechos;return !!(h&&h.fecha===hoyK()&&(h.k||[]).includes(k))};
 function marcarHecho(k){const hoy=hoyK();const h=conf.hechos&&conf.hechos.fecha===hoy?{fecha:hoy,k:[...(conf.hechos.k||[])]}:{fecha:hoy,k:[]};
   h.k=h.k.includes(k)?h.k.filter(x=>x!==k):[...h.k,k];conf.hechos=h;guardarConf();pintarHoy();pintarMails()}
+/* el texto de una frase de «Hoy conviene» se puede cambiar: el cambio vale para el resumen de hoy (config/agenda.json → cambios), como los tachados */
+const cambioK=k=>{const c=conf.cambios;return c&&c.fecha===hoyK()&&c.k&&typeof c.k[k]==="string"?c.k[k]:""};
+function guardarCambio(k,v,orig){const hoy=hoyK();const m=conf.cambios&&conf.cambios.fecha===hoy&&conf.cambios.k?{...conf.cambios.k}:{};
+  if(!v||v===orig)delete m[k];else m[k]=v;conf.cambios={fecha:hoy,k:m};guardarConf();pintarHoy()}
+function editableHoy(tx,k,orig){
+  tx.onclick=()=>{if(tx.isContentEditable)return;tx.contentEditable="true";tx.focus();const s=getSelection(),rg=document.createRange();rg.selectNodeContents(tx);rg.collapse(false);s.removeAllRanges();s.addRange(rg)};
+  tx.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"&&tx.isContentEditable){e.preventDefault();tx.blur()}else if(e.key==="Escape"&&tx.isContentEditable){tx.contentEditable="false";pintarHoy()}else if(e.key==="Enter")tx.click()};
+  tx.onblur=()=>{if(!tx.isContentEditable)return;tx.contentEditable="false";const v=tx.textContent.replace(/\s+/g," ").trim();
+    if(v===(cambioK(k)||orig)){pintarHoy();return}guardarCambio(k,v,orig);if(!v)aviso("Volvió al texto original.")}}
 const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Argentina/Buenos_Aires"}catch(_){return "America/Argentina/Buenos_Aires"}})();
 
 /* ---------- estilos ---------- */
@@ -159,6 +168,7 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .ag-txt small{display:block;font:500 11.5px var(--ui);color:var(--soft)}
 .ag-txt[contenteditable="true"]{outline:0;background:rgba(255,231,106,.35);border-radius:3px;cursor:text}
 .ag-it.fecha .ag-txt{cursor:text}
+.ag-frase{cursor:text;border-radius:3px}.ag-frase:hover{background:rgba(255,231,106,.2)}
 .ag-acc{display:flex;gap:2px;opacity:0;transition:opacity .15s}
 .ag-it:hover .ag-acc,.ag-it:focus-within .ag-acc{opacity:1}
 @media (hover:none){.ag-acc{opacity:.7}}
@@ -263,11 +273,13 @@ const pendientesHoy=()=>fechas.filter(f=>!f.hecho&&f.d===hoyK()).length+eventos.
 /* ---------- lo que deja el Buen día ---------- */
 function estadoResumen(){if(!hoyCargado)return "Cargando…";if(!hoyRes)return "Todavía no hay resumen: lo deja el «Buen día» cada mañana.";
   if(hoyRes.fecha!==hoyK())return "Es el resumen del "+corta(hoyRes.fecha)+". El de hoy llega con el «Buen día» de la mañana.";return ""}
-function pintarHoy(){const t=mk("div","ag-tit");t.append(mk("h2",null,"Hoy conviene"));const h=mk("div","ag-hoja");
+function pintarHoy(){if(document.activeElement&&cHoy.contains(document.activeElement)&&document.activeElement.isContentEditable)return; /* está cambiando una frase: no se la piso */
+  const t=mk("div","ag-tit");t.append(mk("h2",null,"Hoy conviene"));const h=mk("div","ag-hoja");
   const its=(hoyRes&&Array.isArray(hoyRes.hoy)?hoyRes.hoy:[]).filter(x=>x&&x.t);const est=estadoResumen();
   if(est)h.append(mk("p","ag-vacio",est));
   for(const it of its){const k="h:"+norm(it.t).slice(0,40),hecho=hechoK(k);const r=mk("div","ag-lin"+(hecho?" hecha":""));
-    const ok=btn("ag-ok",hecho?"✓":"",()=>marcarHecho(k),hecho?"Destachar":"Listo, ya está");const c=mk("div","ag-cuerpo");const sp=mk("span");if(it.urg)sp.append(mk("i","ag-urg"));sp.append(it.t);c.append(sp);
+    const ok=btn("ag-ok",hecho?"✓":"",()=>marcarHecho(k),hecho?"Destachar":"Listo, ya está");const c=mk("div","ag-cuerpo");const sp=mk("span");if(it.urg)sp.append(mk("i","ag-urg"));
+    const tx=mk("span","ag-txt ag-frase",cambioK(k)||it.t);tx.title="Tocá para cambiar el texto";tx.tabIndex=0;sp.append(tx);editableHoy(tx,k,it.t);c.append(sp);
     const ch=chipProy(it.proy);if(ch)c.append(ch);r.append(ok,c);h.append(r)}
   if(!its.length&&!est)h.append(mk("p","ag-vacio","El Buen día no dejó nada para hoy."));
   const av=(hoyRes&&hoyRes.fecha===hoyK()&&Array.isArray(hoyRes.avisos)?hoyRes.avisos:[]).filter(Boolean);if(av.length){const a=mk("div","ag-avisos");a.append(av.join(" · "));h.append(a)}
@@ -379,7 +391,7 @@ function sumarFechas(lista){if(!db)return;const col=db.collection("agenda");for(
 function guardarFecha(id,cambios){if(!db)return;const f=fechas.find(x=>x.id===id);if(!f)return;const o={t:f.t||"",d:f.d,h:f.h||"",p:f.p||null,hecho:f.hecho||null,creado:f.creado||Date.now(),...cambios};
   db.collection("agenda").doc(id).set(o).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}
 function borrarFecha(id){if(!db)return;db.collection("agenda").doc(id).delete().catch(()=>aviso("No se pudo borrar."))}
-function guardarConf(){if(!db)return;const o={listas:(conf.listas||[]).filter(Boolean)};if(conf.gcid)o.gcid=conf.gcid;if(conf.proy&&Object.keys(conf.proy).length)o.proy=conf.proy;if(conf.hechos&&conf.hechos.fecha===hoyK())o.hechos=conf.hechos;if(conf.pos&&Object.keys(conf.pos).length)o.pos=conf.pos;if(conf.activo)o.activo=true;if(conf.llave)o.llave=conf.llave;db.doc("config/agenda").set(o).catch(()=>aviso("No se pudo guardar la agenda. Revisá la conexión."))}
+function guardarConf(){if(!db)return;const o={listas:(conf.listas||[]).filter(Boolean)};if(conf.gcid)o.gcid=conf.gcid;if(conf.proy&&Object.keys(conf.proy).length)o.proy=conf.proy;if(conf.hechos&&conf.hechos.fecha===hoyK())o.hechos=conf.hechos;if(conf.cambios&&conf.cambios.fecha===hoyK()&&conf.cambios.k&&Object.keys(conf.cambios.k).length)o.cambios=conf.cambios;if(conf.pos&&Object.keys(conf.pos).length)o.pos=conf.pos;if(conf.activo)o.activo=true;if(conf.llave)o.llave=conf.llave;db.doc("config/agenda").set(o).catch(()=>aviso("No se pudo guardar la agenda. Revisá la conexión."))}
 
 /* ---------- Google Calendar por la API (opcional): eventos mezclados con las fechas ---------- */
 const SCOPE="https://www.googleapis.com/auth/calendar.readonly";
@@ -605,7 +617,7 @@ async function arrancar(){
     try{for(const f of fechasPrueba())await db.collection("agenda").add({...f,hecho:null,creado:Date.now()})}catch(e){console.error(e)}
     try{await db.doc("panel/hoy").set(resumenPrueba())}catch(e){console.error(e)}}
   db.collection("agenda").onSnapshot(s=>{fechas=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f&&typeof f.d==="string");confCargada=true;if(abierta){pintarCab();pintarViene()}},()=>{});
-  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},activo:!!(d&&d.activo===true),llave:(d&&typeof d.llave==="string")?d.llave:"",hechos:(d&&d.hechos)||null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();traerPanel(false);
+  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},activo:!!(d&&d.activo===true),llave:(d&&typeof d.llave==="string")?d.llave:"",hechos:(d&&d.hechos)||null,cambios:(d&&d.cambios&&typeof d.cambios==="object")?d.cambios:null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();traerPanel(false);
     if(conf.gcid&&!PRUEBA)cargarGsi().catch(()=>{});if(abierta){pintarViene();pintarPend();pintarHoy();pintarMails();pintarProy();traerEventos(false)}},()=>{});
   db.doc("panel/hoy").onSnapshot(s=>{resDb=s.exists?s.data():null;elegirRes();hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
   db.collection("guiones").onSnapshot(s=>{guionesL=s.docs.map(d=>({id:d.id,postit:d.data().postit,editado:d.data().editado}));if(abierta)pintarProy()},()=>{});
