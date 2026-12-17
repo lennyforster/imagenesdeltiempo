@@ -325,6 +325,12 @@ const categorias=()=>{const usadas=new Map();for(const i of ideas())usadas.set(i
 const usoListas=()=>{try{return JSON.parse(LSg("celu_uso_listas")||"{}")||{}}catch(_){return {}}};
 const marcarUsoLista=id=>{const u=usoListas();u[id]=Date.now();LSs("celu_uso_listas",JSON.stringify(u))};
 const listasOrden=()=>{const u=usoListas();return [...misListas()].sort((a,b)=>(u[b.id]||0)-(u[a.id]||0)||(b.creado||0)-(a.creado||0))};
+/* las listas que se arman en el celu van también a la plancha (arriba a la izquierda): si no, en la compu no aparecían en ningún lado */
+const nuevaListaCelu=extra=>nuevaLista({enPlancha:true,w:280,...extra});
+const enRefs=id=>{try{return refsLista(id).length>0}catch(_){return true}};
+function aLaPlancha(L){if(!L||L.enPlancha||enRefs(L.id))return;L.enPlancha=true;guardarLista(L);try{pintarTareas()}catch(_){}}
+/* en el iPhone el teclado solo se abre si el foco se pide en el mismo toque: se lo damos a un campo invisible y después pasa al título */
+function retenerTeclado(){const t=h("input",{type:"text","aria-hidden":"true",tabindex:"-1",style:"position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0"});app.append(t);try{t.focus()}catch(_){}setTimeout(()=>t.remove(),1500);return t}
 const sigNumero=arr=>arr.reduce((a,i)=>Math.max(a,+i.numero||0),0)+1;
 const colorCat=i=>i.colorPropio||cat(i.tipo).color;
 
@@ -379,7 +385,7 @@ function pintarComp(){if(!comp.ta)return;for(const b of comp.ds.children)b.class
   else if(dest==="frase"){comp.autor=comp.autor||h("input",{class:"autor",type:"text",placeholder:"¿De quién es? (si sabés)",autocomplete:"off"});x.append(comp.autor)}
   else if(dest==="lista"){const r=h("div",{class:"ctx"});const ls=listasOrden();if(!ls.some(l=>l.id===listaSel))listaSel=ls[0]?ls[0].id:"";
     for(const L of ls)r.append(h("button",{type:"button",class:"chip"+(L.id===listaSel?" on":""),onclick:()=>{listaSel=L.id;LSs("celu_lista",L.id);pintarComp()}},nombreLista(L)));
-    r.append(h("button",{type:"button",class:"chip nuevo",onclick:async()=>{const n=prompt("¿Cómo se llama la lista nueva?","");if(n===null)return;const id=await nuevaLista({titulo:n.trim()});if(id){listaSel=id;LSs("celu_lista",id);marcarUsoLista(id);setTimeout(pintarComp,50)}}},"+ Nueva"));x.append(r)}
+    r.append(h("button",{type:"button",class:"chip nuevo",onclick:async()=>{const n=prompt("¿Cómo se llama la lista nueva?","");if(n===null)return;const id=await nuevaListaCelu({titulo:n.trim()});if(id){listaSel=id;LSs("celu_lista",id);marcarUsoLista(id);setTimeout(pintarComp,50)}}},"+ Nueva"));x.append(r)}
   else x.append(h("div",{class:"ctx-txt"},"Va a la página de hoy, con la hora."));
   autosize(comp.ta);estadoGuardar()}
 const RX_URL=/^(https?:\/\/\S+|www\.\S+)$/i;
@@ -392,14 +398,14 @@ async function guardarComp(){if(guardando)return;const t=comp.ta.value.trim();if
   else if(dest==="frase"){const autor=(comp.autor&&comp.autor.value.trim())||"";await cols.frases.add({texto:t,autor,creado:Date.now(),numero:sigNumero(frases()),origen:"celu"});if(comp.autor)comp.autor.value="";vibrar();aviso("Frase guardada.","Ver",()=>{irTab("ideas");segIdeas="frases";pintar()})}
   else if(dest==="diario"){if(!anotarEnDiario(t)){aviso("El diario todavía está cargando. Probá en un toque.");return}vibrar();aviso("Anotado en el diario de hoy.","Ver",()=>irTab("diario"))}
   else if(dest==="lista"){let L=misListas().find(l=>l.id===listaSel);
-    if(!L){const id=await nuevaLista({titulo:"Lista"});await new Promise(r=>setTimeout(r,60));L=misListas().find(l=>l.id===id);if(!L){aviso("No se pudo crear la lista.");return}listaSel=id;LSs("celu_lista",id)}
+    if(!L){const id=await nuevaListaCelu({titulo:"Lista"});await new Promise(r=>setTimeout(r,60));L=misListas().find(l=>l.id===id);if(!L){aviso("No se pudo crear la lista.");return}listaSel=id;LSs("celu_lista",id)}
     const n=sumarALista(L,t);marcarUsoLista(L.id);vibrar();aviso((n===1?"Sumado a ":`Sumé ${n} cosas a `)+nombreLista(L)+".","Ver",()=>abrirLista(L.id))}
   comp.ta.value="";LSs("celu_borrador","");autosize(comp.ta);pintarComp();
   }finally{guardando=false}}
 function sumarALista(L,txt,arriba){if(!Array.isArray(L.lista))L.lista=[];const nuevos=[];
   for(const ln of txt.split(/\n+/).map(s=>s.trim()).filter(Boolean)){if(RX_URL.test(ln)){const u=/^www\./i.test(ln)?"https://"+ln:ln;nuevos.push(itemLink(u))}else nuevos.push({id:bid(),v:ln,hecho:null})}
   if(arriba)L.lista.unshift(...nuevos);else L.lista.push(...nuevos);
-  guardarLista(L);try{pintarTareas()}catch(_){}for(const it of nuevos)if(it.url)try{completarItem(L,it)}catch(_){}return nuevos.length}
+  if(!L.enPlancha&&!enRefs(L.id))L.enPlancha=true;guardarLista(L);try{pintarTareas()}catch(_){}for(const it of nuevos)if(it.url)try{completarItem(L,it)}catch(_){}return nuevos.length}
 function filaIdea(i,k){const esF=k==="frases";const t=textoIdea(i);
   const meta=h("div",{class:"f-meta"});if(esF){if(i.autor)meta.append(h("span",null,i.autor+" ·"))}else meta.append(h("span",null,"#"+(i.numero||"")+" · "+cat(i.tipo).nombre+" ·"));meta.append(h("span",null,fechaCorta(i.creado||0)));
   if(!esF&&i.estado){const e=estadoDe(i.estado);if(e)meta.append(h("span",{class:"est"},h("i",{style:"background:"+e.color}),e.nombre))}
@@ -516,16 +522,16 @@ function abrirDia(k){abrirCapa("Diario",(cu,der,capa)=>{const d=h("div",{class:"
 /* ================= LISTAS ================= */
 const listUI={};
 function armarListas(){const p=P.listas;p.replaceChildren();
-  p.append(h("div",{class:"cab"},h("div",null,h("h1",null,"Listas"),listUI.sub=h("p",{class:"sub"})),h("div",{class:"cab-der"},h("button",{type:"button",class:"redondo verde","aria-label":"Lista nueva",onclick:async()=>{const id=await nuevaLista({titulo:""});if(id){marcarUsoLista(id);setTimeout(()=>abrirLista(id,"Listas",true),80)}}},ico(I.mas,22)))));
+  p.append(h("div",{class:"cab"},h("div",null,h("h1",null,"Listas"),listUI.sub=h("p",{class:"sub"})),h("div",{class:"cab-der"},h("button",{type:"button",class:"redondo verde","aria-label":"Lista nueva",onclick:async()=>{retenerTeclado();const id=await nuevaListaCelu({titulo:""});if(id){marcarUsoLista(id);setTimeout(()=>abrirLista(id,"Listas",true),80)}}},ico(I.mas,22)))));
   listUI.c=h("div",{class:"sec",style:"padding-top:8px"});p.append(listUI.c);pintarListasC()}
 function pintarListasC(){if(!listUI.c)return;const ls=listasOrden();listUI.sub.textContent=listo?(ls.length===1?"1 lista":ls.length+" listas"):"Cargando…";const c=listUI.c;c.replaceChildren();
   if(!ls.length){c.append(h("div",{class:"grupo"},h("div",{class:"vacio-box"},h("b",null,"Ninguna lista todavía"),"Tocá el + para armar la primera.")));return}
   for(const L of ls){const pend=(L.lista||[]).filter(t=>!t.hecho);const ul=h("ul");for(const t of pend.slice(0,3))ul.append(h("li",null,txtItem(t)||"…"));
     c.append(h("button",{type:"button",class:"l-card",onclick:()=>abrirLista(L.id)},h("div",{class:"t"},nombreLista(L),(L.lista||[]).length?null:h("span",null,"vacía")),pend.length?ul:null,L.precios&&totalLista(L).hay?h("div",{class:"l-tot"},"Total "+fmtPrecio(totalLista(L).tot)):null))}}
-function abrirLista(id,volver,nueva){marcarUsoLista(id);abrirCapa(volver||"Listas",(cu,der,capa)=>{const d=h("div",{class:"det",style:"padding-top:0"});cu.append(d);
+function abrirLista(id,volver,nueva){marcarUsoLista(id);{const L=misListas().find(l=>l.id===id);if(L&&((L.titulo||"").trim()||(L.lista||[]).length))aLaPlancha(L)}abrirCapa(volver||"Listas",(cu,der,capa)=>{const d=h("div",{class:"det",style:"padding-top:0"});cu.append(d);
   const L0=()=>misListas().find(l=>l.id===id);
   const tit=h("input",{class:"l-tit",type:"text",placeholder:"Nombre de la lista","aria-label":"Nombre de la lista",enterkeyhint:"next"});let tT2=null;
-  const gTit=()=>{clearTimeout(tT2);const L=L0();if(L&&(L.titulo||"")!==tit.value){L.titulo=tit.value;guardarLista(L)}};
+  const gTit=()=>{clearTimeout(tT2);const L=L0();if(L&&(L.titulo||"")!==tit.value){L.titulo=tit.value;if(!L.enPlancha&&!enRefs(L.id))L.enPlancha=true;guardarLista(L)}};
   tit.oninput=()=>{clearTimeout(tT2);tT2=setTimeout(gTit,700)};tit.onblur=gTit;tit.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add.focus()}};
   const cnt=h("div",{class:"meta",style:"margin:2px 0 0"});
   const pesos=h("button",{type:"button",class:"pesos-btn",onclick:()=>{const L=L0();if(!L)return;L.precios=!L.precios;guardarLista(L);try{pintarTareas()}catch(_){}vibrar();capa._pintar(true)}});
@@ -536,7 +542,7 @@ function abrirLista(id,volver,nueva){marcarUsoLista(id);abrirCapa(volver||"Lista
   const agregar=()=>{const v=add.value.trim();if(!v)return;const L=L0();if(!L)return;sumarALista(L,v);add.value="";autosize(add);vibrar();capa._pintar(true)};
   const items=h("div");d.append(tit,h("div",{class:"l-sub"},cnt,h("div",{class:"l-bts"},impB,pesos)),h("div",{class:"l-add"},h("span",{class:"mas"},ico(I.mas,22)),add,botonMic(()=>add,true)),items);
   let verHechas=false;
-  capa._alCerrar=()=>{gTit();const L=L0();if(L&&!(L.titulo||"").trim()&&!(L.lista||[]).length&&!L.enPlancha&&!refsLista(L.id).length)colTareas.doc(L.id).delete().catch(()=>{})};
+  capa._alCerrar=()=>{gTit();const L=L0();if(L&&!(L.titulo||"").trim()&&!(L.lista||[]).length&&(!L.enPlancha||nueva)&&!refsLista(L.id).length)colTareas.doc(L.id).delete().catch(()=>{})};
   capa._pintar=forzarItems=>{const L=L0();if(!L){cerrarCapa(capa);return}if(root.activeElement!==tit)tit.value=L.titulo||"";
     const todas=L.lista||[],pend=todas.filter(t=>!t.hecho),hechas=todas.filter(t=>t.hecho);cnt.textContent=todas.length?"":"Vacía. Escribí abajo del título.";
     pesos.textContent=L.precios?"Sacar precios":(pareceCompras(L)?"$ Sumar precios":"$ Precios");pesos.classList.toggle("on",!!L.precios);pesos.classList.toggle("sug",!L.precios&&pareceCompras(L));impB.classList.toggle("on",!!L.imp);impB.setAttribute("aria-pressed",L.imp?"true":"false");capa._total();
