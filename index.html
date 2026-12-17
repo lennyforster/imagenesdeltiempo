@@ -4609,7 +4609,7 @@ const AYUDA=[
   [null,"En el celu la web abre como una app pensada para anotar rápido. La plancha, los hilos y el guion quedan para la compu."],
   [{chip:"Anotar"},"Escribís y elegís a dónde va: Idea (con su categoría y, si querés, una foto), Diario (con la hora), Frase o Lista."],
   [{chip:"Ideas"},"Buscás, filtrás por categoría y abrís cada idea para cambiarle el texto, la categoría o el estado, o sumarle algo adentro."],
-  [{chip:"Listas"},"Agregás renglones, los tachás con el círculo (se quedan en su lugar) y deslizás a la izquierda para sacarlos. Con «$ Precios» le ponés precio a cada cosa y ves el total."],
+  [{chip:"Listas"},"Las que armás en el celu aparecen también en la plancha de la compu, arriba a la izquierda. Agregás renglones, los tachás con el círculo (se quedan en su lugar) y deslizás a la izquierda para sacarlos. Con «$ Precios» le ponés precio a cada cosa y ves el total."],
   [{chip:"🎙"},"Tocás el micrófono, hablás y lo tocás de nuevo: el texto aparece escrito para que lo revises. Anda mejor que el dictado del celu."],
   [null,"Tocando el círculo de arriba a la derecha: Novedades, Ver la web completa y Salir."]]},
  {t:"Contacto",it:[
@@ -4641,6 +4641,9 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:167,f:"17 de diciembre",it:[
+  ["*Las listas que armás en el celu ahora aparecen en la compu.* Antes quedaban solo en el celu y en la plancha no estaban por ningún lado. Ahora van también a la plancha, arriba a la izquierda, y de ahí las movés a donde quieras.",null,1],
+  ["En el celu, al tocar el + de Listas se abre el teclado directo en el nombre de la lista.",null,3]]},
  {n:166,f:"17 de diciembre",mio:true,it:[
   ["En el *Dashboard*, lo que tachás ahora se va: queda un segundo tachado y desaparece. Vale para «Hoy conviene», los mails y las listas de Pendientes. Si te equivocaste, abajo de cada uno tocás «Ver lo que tachaste» (o «Ver las tachadas» en las listas) y lo destachás.",null,1]]},
  {n:165,f:"11 de diciembre",mio:true,it:[
@@ -8227,7 +8230,7 @@ if(window.__demo){(function(){
 })();
 </script>
 <script src="dictado.js?v=1"></script>
-<script src="celu.js?v=20"></script>
+<script src="celu.js?v=21"></script>
 <script src="agenda.js?v=11"></script>
 </body>
 </html>
