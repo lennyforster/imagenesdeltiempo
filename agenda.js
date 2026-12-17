@@ -8,6 +8,7 @@
                         proyectos:[{nombre,titulo,estado,pend:[],prox:{d,h,t} o [{d,h,t},…],act}], fechas:[{d,h,t,proy}], mails:[{de,asunto,pide,hasta,url,proy,urg}], avisos:[]}
    Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
    Los pendientes son listas comunes (tareas/): se tachan, quedan en el diario, se ven en el celu.
+   Lo que tachás se va: queda un segundo tachado y se esconde («Ver lo que tachaste» / «Ver las tachadas» lo muestra para destacharlo).
    ?agenda#muestra la abre con datos de mentira, en memoria, para probar sin tocar nada. ===== */
 (function(){
 "use strict";
@@ -102,11 +103,18 @@ function chipProy(nombre){if(!nombre)return null;const pr=((hoyRes&&hoyRes.proye
 /* «#9» en el texto de una fecha la une al post-it #9 */
 function sacarRef(t){const m=/(?:^|\s)#(\d{1,5})\b/.exec(t||"");if(!m)return {t,p:null};const i=ideaNum(m[1]);return {t:(t.slice(0,m.index)+t.slice(m.index+m[0].length)).replace(/\s+/g," ").trim()||t,p:i?i.id:null}}
 const hechoK=k=>{const h=conf.hechos;return !!(h&&h.fecha===hoyK()&&(h.k||[]).includes(k))};
+/* lo que tachás se va: queda un ratito tachado (se desvanece) y desaparece. «Ver lo que tachaste» lo muestra para destacharlo */
+const SALE_MS=900,sale=new Map();let verTachHoy=false,verTachMails=false;
+const saliendo=k=>sale.has(k)&&Date.now()-sale.get(k)<SALE_MS;
+function despedir(ks){const t=Date.now();for(const k of ks)sale.set(k,t);clearTimeout(despedir.t);despedir.t=setTimeout(()=>{limpiarSale();pintarHoy();pintarMails()},SALE_MS+50)}
+function limpiarSale(){const t=Date.now();for(const [k,x] of sale)if(t-x>=SALE_MS)sale.delete(k)}
+function conSale(el,k){if(!el)return el;el.classList.add("ag-sale");el.style.animationDelay=-(Date.now()-(sale.get(k)||Date.now()))+"ms";return el}
+function pieTach(n,ver,fn){if(!n&&!ver)return null;const w=mk("div","ag-pie");w.append(btn("ag-link",ver?"Ocultar lo que tachaste":"Ver lo que tachaste hoy ("+n+")",fn));return w}
 function marcarHecho(k){const hoy=hoyK();const h=conf.hechos&&conf.hechos.fecha===hoy?{fecha:hoy,k:[...(conf.hechos.k||[])]}:{fecha:hoy,k:[]};
-  h.k=h.k.includes(k)?h.k.filter(x=>x!==k):[...h.k,k];conf.hechos=h;guardarConf();pintarHoy();pintarMails()}
+  if(h.k.includes(k))h.k=h.k.filter(x=>x!==k);else{h.k=[...h.k,k];despedir([k])}conf.hechos=h;guardarConf();pintarHoy();pintarMails()}
 /* tacha (o destacha) varias claves de una: el tilde grande de un ítem con subtareas */
 function marcarVarios(poner,quitar){const hoy=hoyK();const h=conf.hechos&&conf.hechos.fecha===hoy?{fecha:hoy,k:[...(conf.hechos.k||[])]}:{fecha:hoy,k:[]};
-  const set=new Set(h.k);for(const k of poner||[])set.add(k);for(const k of quitar||[])set.delete(k);h.k=[...set];conf.hechos=h;guardarConf();pintarHoy()}
+  const set=new Set(h.k);for(const k of poner||[])set.add(k);for(const k of quitar||[])set.delete(k);h.k=[...set];conf.hechos=h;if(poner&&poner.length)despedir(poner);guardarConf();pintarHoy()}
 /* el texto de una frase de «Hoy conviene» se puede cambiar: el cambio vale para el resumen de hoy (config/agenda.json → cambios), como los tachados */
 const cambioK=k=>{const c=conf.cambios;return c&&c.fecha===hoyK()&&c.k&&typeof c.k[k]==="string"?c.k[k]:""};
 function guardarCambio(k,v,orig){const hoy=hoyK();const m=conf.cambios&&conf.cambios.fecha===hoy&&conf.cambios.k?{...conf.cambios.k}:{};
@@ -200,6 +208,10 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 /* Hoy y mails */
 .ag-lin{display:grid;grid-template-columns:22px 1fr;gap:0 8px;align-items:start;padding:7px 0;border-bottom:1px solid rgba(43,37,32,.07);font:500 14.5px/1.35 var(--ui)}
 .ag-lin:last-child{border-bottom:0}
+.ag-sale{animation:ag-sale .9s ease-in forwards;pointer-events:none}
+@keyframes ag-sale{0%,45%{opacity:1}100%{opacity:0}}
+.ag-una:not(.ver-hechas) .tr-item.hecha:not(.ag-sale){display:none}
+.ag-una-pie{display:flex;justify-content:space-between;gap:12px;margin-top:6px}.ag-una-pie .ag-sacar{margin:0}.ag-una-pie>.ag-sacar:last-child{margin-left:auto}
 .ag-ok{width:17px;height:17px;margin-top:1px;border:1.5px solid rgba(43,37,32,.55);border-radius:4px;background:#fff;cursor:pointer;padding:0;font:700 12px/1 var(--ui);color:var(--ink)}
 .ag-lin.hecha .ag-cuerpo>span:first-child{text-decoration:line-through;color:var(--soft)}
 .ag-subs{display:grid;gap:2px;margin:3px 0 1px}
@@ -257,6 +269,7 @@ document.head.append(est);
 const raiz=mk("section");raiz.id="agenda";raiz.hidden=true;raiz.setAttribute("aria-label","Dashboard");
 const cab=mk("section","ag-cab ag-c-cab"),h1=mk("h1","ag-cab-h"),sub=mk("p");cab.append(h1,sub);
 const cHoy=mk("section","ag-c-hoy"),cViene=mk("section","ag-c-viene"),cMails=mk("section","ag-c-mails"),cProy=mk("section","ag-c-proy"),cPend=mk("section","ag-c-pend"),cCal=mk("section","ag-c-cal");
+cPend.addEventListener("click",tachoEnPend,true);
 /* el dashboard es una plancha más: se mueve para todos lados (arrastrando el fondo, rueda = zoom, pellizco) y cada módulo se agarra del título */
 const vpA=mk("div","vista"),capaA=mk("div","capa");vpA.id="ag-vp";vpA.append(capaA);
 const MODS={cab,hoy:cHoy,mails:cMails,viene:cViene,proy:cProy,pend:cPend,cal:cCal};
@@ -284,24 +297,30 @@ function pintarHoy(){if(document.activeElement&&cHoy.contains(document.activeEle
   const t=mk("div","ag-tit");t.append(mk("h2",null,"Hoy conviene"));const h=mk("div","ag-hoja");
   const its=(hoyRes&&Array.isArray(hoyRes.hoy)?hoyRes.hoy:[]).filter(x=>x&&x.t);const est=estadoResumen();
   if(est)h.append(mk("p","ag-vacio",est));
+  let ocultos=0,vistos=0;
   for(const it of its){const k="h:"+norm(it.t).slice(0,40);
     /* «sub»: subtareas que se tildan de a una; el ítem queda hecho cuando están todas */
     const subs=(Array.isArray(it.sub)?it.sub:[]).filter(x=>typeof x==="string"&&x.trim()).map(x=>({t:x.trim(),k:k+"|"+norm(x).slice(0,40)}));
-    const hecho=hechoK(k)||(subs.length>0&&subs.every(x=>hechoK(x.k)));const r=mk("div","ag-lin"+(hecho?" hecha":""));
+    const hecho=hechoK(k)||(subs.length>0&&subs.every(x=>hechoK(x.k)));const seVa=hecho&&(saliendo(k)||subs.some(x=>saliendo(x.k)));
+    if(hecho&&!verTachHoy&&!seVa){ocultos++;continue}vistos++;
+    const r=mk("div","ag-lin"+(hecho?" hecha":""));if(seVa&&!verTachHoy)conSale(r,saliendo(k)?k:(subs.find(x=>saliendo(x.k))||{}).k);
     const ok=btn("ag-ok",hecho?"✓":"",()=>{if(!subs.length){marcarHecho(k);return}const ks=[k,...subs.map(x=>x.k)];if(hecho)marcarVarios([],ks);else marcarVarios(ks,[])},hecho?"Destachar":subs.length?"Listo, ya está todo":"Listo, ya está");const c=mk("div","ag-cuerpo");const sp=mk("span");if(it.urg)sp.append(mk("i","ag-urg"));
     const tx=mk("span","ag-txt ag-frase",cambioK(k)||it.t);tx.title="Tocá para cambiar el texto";tx.tabIndex=0;sp.append(tx);editableHoy(tx,k,it.t);c.append(sp);
-    if(subs.length){const ul=mk("div","ag-subs");for(const x of subs){const sh=hecho||hechoK(x.k);const f=mk("div","ag-sub"+(sh?" hecha":""));
+    if(subs.length){const ul=mk("div","ag-subs");for(const x of subs){const sh=hecho||hechoK(x.k);if(sh&&!hecho&&!verTachHoy&&!saliendo(x.k)){ocultos++;continue}const f=mk("div","ag-sub"+(sh?" hecha":""));if(sh&&!hecho&&!verTachHoy&&saliendo(x.k))conSale(f,x.k);
         const b=btn("ag-ok",sh?"✓":"",()=>{if(hechoK(k)){marcarVarios(subs.filter(y=>y!==x).map(y=>y.k),[k,x.k]);return}marcarHecho(x.k)},sh?"Destachar":"Listo, esta ya está");
         f.append(b,mk("span","ag-txt",x.t));ul.append(f)}c.append(ul)}
     const ch=chipProy(it.proy);if(ch)c.append(ch);r.append(ok,c);h.append(r)}
   if(!its.length&&!est)h.append(mk("p","ag-vacio","El Buen día no dejó nada para hoy."));
+  else if(its.length&&!vistos&&!est)h.append(mk("p","ag-vacio","Ya tachaste todo lo de hoy. 🙌"));
+  {const p=pieTach(ocultos,verTachHoy,()=>{verTachHoy=!verTachHoy;pintarHoy()});if(p)h.append(p)}
   const av=(hoyRes&&hoyRes.fecha===hoyK()&&Array.isArray(hoyRes.avisos)?hoyRes.avisos:[]).filter(Boolean);if(av.length){const a=mk("div","ag-avisos");a.append(av.join(" · "));h.append(a)}
   cHoy.replaceChildren(t,h)}
 function pintarMails(){const t=mk("div","ag-tit");t.append(mk("h2",null,"Mails que piden algo"));const a=mk("a","ag-chip","↗");a.href="https://mail.google.com/mail/u/0/#inbox";a.target="_blank";a.rel="noopener";a.title="Abrir Gmail";t.append(a);
   const h=mk("div","ag-hoja");const ms=(hoyRes&&Array.isArray(hoyRes.mails)?hoyRes.mails:[]).filter(x=>x&&(x.asunto||x.pide));
   const est=estadoResumen();if(est&&!ms.length)h.append(mk("p","ag-vacio",est));else if(hoyRes&&!Array.isArray(hoyRes.mails))h.append(mk("p","ag-vacio","Este resumen no revisó los mails."));else if(!ms.length)h.append(mk("p","ag-vacio","Nada que pida respuesta. 🙌"));
-  ms.sort((x,y)=>(y.urg?1:0)-(x.urg?1:0));
-  for(const m of ms){const k="m:"+norm((m.url||"")+(m.asunto||"")).slice(-40),hecho=hechoK(k);const r=mk("div","ag-lin"+(hecho?" hecha":""));
+  ms.sort((x,y)=>(y.urg?1:0)-(x.urg?1:0));let ocultos=0,vistos=0;
+  for(const m of ms){const k="m:"+norm((m.url||"")+(m.asunto||"")).slice(-40),hecho=hechoK(k);if(hecho&&!verTachMails&&!saliendo(k)){ocultos++;continue}vistos++;
+    const r=mk("div","ag-lin"+(hecho?" hecha":""));if(hecho&&!verTachMails&&saliendo(k))conSale(r,k);
     const ok=btn("ag-ok",hecho?"✓":"",()=>marcarHecho(k),hecho?"Destachar":"Ya lo respondí");const c=mk("div","ag-cuerpo");
     const sp=mk("span");if(m.urg)sp.append(mk("i","ag-urg"));sp.append(m.pide||m.asunto);c.append(sp);
     const de=mk("div");de.append(mk("span","ag-mail-de",(m.de||"")+(m.hasta?" · hasta el "+corta(m.hasta):"")));c.append(de);
@@ -310,6 +329,8 @@ function pintarMails(){const t=mk("div","ag-tit");t.append(mk("h2",null,"Mails q
     if(m.url&&/^https:\/\/mail\.google\.com\//.test(m.url)){const l=mk("a","ag-ir","Abrir el mail ↗");l.href=m.url;l.target="_blank";l.rel="noopener noreferrer";fila.append(l)}
     const ch=chipProy(m.proy);if(ch)fila.append(ch);if(fila.children.length)c.append(fila);
     r.append(ok,c);h.append(r)}
+  if(ms.length&&!vistos)h.append(mk("p","ag-vacio","Ya respondiste todo. 🙌"));
+  {const p=pieTach(ocultos,verTachMails,()=>{verTachMails=!verTachMails;pintarMails()});if(p)h.append(p)}
   cMails.replaceChildren(t,h)}
 /* ---------- Proyectos: el estado del doc + todo lo que tienen en la web ---------- */
 function pintarProy(forzar){if(forzar!==true&&eligiendo&&document.activeElement&&document.activeElement.classList.contains("ag-buscar")&&cProy.contains(document.activeElement))return;
@@ -462,6 +483,11 @@ function cajaGoogle(){const g=mk("div","ag-g");
 
 /* ---------- Pendientes: listas comunes, las mismas de la plancha y el celu ---------- */
 let formLista=null; /* "nueva" | "traer" | null */
+const verHechasP=new Set(); /* listas en las que pediste ver las tachadas */
+/* una tarea que tachás acá se desvanece y se va (las tachadas se esconden; «Ver las tachadas» las muestra) */
+function tachoEnPend(e){const b=e.target.closest&&e.target.closest(".tr-ok");if(!b)return;const it=b.closest(".tr-item"),u=b.closest(".ag-una");if(!it||!u||it.classList.contains("hecha"))return;
+  const kk=u.dataset.id+"|"+it.dataset.id;sale.set(kk,Date.now());clearTimeout(tachoEnPend.t);
+  tachoEnPend.t=setTimeout(()=>{for(const n of cPend.querySelectorAll(".tr-item.ag-sale")){const k2=n.closest(".ag-una").dataset.id+"|"+n.dataset.id;if(!saliendo(k2)){n.classList.remove("ag-sale");n.style.animationDelay=""}}limpiarSale();pintarPend()},SALE_MS+50)}
 const misListas=()=>{try{return listas}catch(_){return []}};
 function pintarPend(foco){if(typeof foco!=="string")foco=null;if(!foco&&cPend.contains(document.activeElement)&&document.activeElement.matches("input,textarea,[contenteditable]")&&!document.activeElement.closest(".tareas")) return;
   let actP=document.activeElement&&cPend.contains(document.activeElement)?document.activeElement:null;const focoAhora=()=>actP;
@@ -473,10 +499,17 @@ function pintarPend(foco){if(typeof foco!=="string")foco=null;if(!foco&&cPend.co
   if(formLista==="nueva")caja.append(formNueva());
   if(formLista==="traer")caja.append(formTraer(ids));
   for(const id of ids){const L=misListas().find(l=>l.id===id);let w=viejos.get(id),c;
-    if(!w){w=mk("div","ag-una");w.dataset.id=id;c=mk("div","tareas en-hoja");w.append(c,btn("ag-sacar","Quitar del dashboard",()=>{conf.listas=conf.listas.filter(x=>x!==id);guardarConf();pintarPend();aviso("La saqué del dashboard. La lista sigue donde estaba.")},"Sacarla del dashboard (no se borra)"))}
+    if(!w){w=mk("div","ag-una");w.dataset.id=id;c=mk("div","tareas en-hoja");const pie=mk("div","ag-una-pie");w.append(c,pie);
+      const vt=btn("ag-sacar ag-vertach","",()=>{if(verHechasP.has(id))verHechasP.delete(id);else verHechasP.add(id);pintarPend()});
+      pie.append(vt,btn("ag-sacar","Quitar del dashboard",()=>{conf.listas=conf.listas.filter(x=>x!==id);guardarConf();pintarPend();aviso("La saqué del dashboard. La lista sigue donde estaba.")},"Sacarla del dashboard (no se borra)"))}
     else c=w.querySelector(".tareas");
     try{if(foco===id){const a=document.activeElement,sel=a&&c.contains(a)?(a.classList.contains("tr-tit")?".tr-tit":".tr-nueva"):".tr-nueva";armarLista(c,L,"hoja");const n=c.querySelector(sel);if(n){n.focus({preventScroll:true});actP=n}}
       else if(!tecleaEn(c)&&c._f!==firmaLista(L,"hoja"))armarLista(c,L,"hoja")}catch(e){console.error(e)}
+    {const nh=(L.lista||[]).filter(x=>x&&x.hecho).length,ver=verHechasP.has(id),vt=w.querySelector(".ag-vertach");w.classList.toggle("ver-hechas",ver);
+      if(vt){vt.hidden=!nh&&!ver;vt.textContent=ver?"Ocultar las tachadas":"Ver las tachadas ("+nh+")";vt.title=ver?"Esconder lo que ya tachaste":"Mostrar lo que ya tachaste (para destacharlo)"}
+      for(const n of c.querySelectorAll(".tr-item.hecha")){const kk=id+"|"+n.dataset.id;if(!ver&&saliendo(kk))conSale(n,kk);else{n.classList.remove("ag-sale");n.style.animationDelay=""}}
+      /* escondidas no tienen alto: al mostrarlas se acomoda el renglón */
+      if(ver)requestAnimationFrame(()=>{for(const v of c.querySelectorAll(".tr-item.hecha .tr-v"))try{autosize(v)}catch(_){}})}
     caja.append(w)}
   if(!ids.length&&!formLista){const h=mk("div","ag-hoja");h.append(mk("p","ag-vacio","Juntá acá las listas que querés tener a mano: armá una nueva o traé una que ya tengas en la plancha o adentro de un post-it. Son las mismas listas: lo que tachás acá se tacha allá y queda en el diario."));caja.append(h)}
   const act=focoAhora(),pos=act&&"selectionStart" in act?[act.selectionStart,act.selectionEnd]:null;
