@@ -6,6 +6,7 @@
      config/agenda.json {listas:[ids de tareas/ que se ven], gcid:"client id de Google", proy:{nombre normalizado: id de idea | ""}, hechos:{fecha, k:[...]}, cambios:{fecha, k:{clave: texto nuevo}} = frases de «Hoy conviene» que cambiaste hoy}
      panel/hoy.json     lo escribe cada mañana el «Buen día» (tarea programada de Claude): {fecha, hecho, saludo, hoy:[{t,proy,urg,sub:["subtarea",…] opcional}],
                         proyectos:[{nombre,titulo,estado,pend:[],prox:{d,h,t} o [{d,h,t},…],act}], fechas:[{d,h,t,proy}], mails:[{de,asunto,pide,hasta,url,proy,urg}], avisos:[]}
+     config/quehaceres.json {id: la lista de tareas/ que hace de «quehaceres», v:[claves de lo que ya se le pasó]} (ver «Quehaceres» más abajo)
    Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
    Los pendientes son listas comunes (tareas/): se tachan, quedan en el diario, se ven en el celu.
    Lo que tachás se va: queda un segundo tachado y se esconde («Ver lo que tachaste» / «Ver las tachadas» lo muestra para destacharlo).
@@ -335,7 +336,7 @@ function pintarMails(){const t=mk("div","ag-tit");t.append(mk("h2",null,"Mails q
 /* ---------- Proyectos: el estado del doc + todo lo que tienen en la web ---------- */
 function pintarProy(forzar){if(forzar!==true&&eligiendo&&document.activeElement&&document.activeElement.classList.contains("ag-buscar")&&cProy.contains(document.activeElement))return;
   const t=mk("div","ag-tit");t.append(mk("h2",null,"Proyectos"));const w=mk("div","ag-proys");
-  const ps=(hoyRes&&Array.isArray(hoyRes.proyectos)?hoyRes.proyectos:[]).filter(p=>p&&p.nombre);
+  const ps=(hoyRes&&Array.isArray(hoyRes.proyectos)?hoyRes.proyectos:[]).filter(p=>p&&p.nombre&&!(esQueh(p)&&listaQueh())); /* los quehaceres están en Pendientes, en su lista */
   if(!ps.length){const h=mk("div","ag-hoja");h.append(mk("p","ag-vacio",estadoResumen()||"El Buen día no trajo proyectos."));w.append(h)}
   const hoy=hoyK();
   for(const p of ps){const i=ideaDeProy(p.nombre,p.titulo),card=mk("article","ag-proy");if(i)card.style.setProperty("--c",colorIdea(i));
@@ -489,6 +490,25 @@ function tachoEnPend(e){const b=e.target.closest&&e.target.closest(".tr-ok");if(
   const kk=u.dataset.id+"|"+it.dataset.id;sale.set(kk,Date.now());clearTimeout(tachoEnPend.t);
   tachoEnPend.t=setTimeout(()=>{for(const n of cPend.querySelectorAll(".tr-item.ag-sale")){const k2=n.closest(".ag-una").dataset.id+"|"+n.dataset.id;if(!saliendo(k2)){n.classList.remove("ag-sale");n.style.animationDelay=""}}limpiarSale();pintarPend()},SALE_MS+50)}
 const misListas=()=>{try{return listas}catch(_){return []}};
+/* ---------- Quehaceres: una sola lista ---------- */
+/* Si el resumen trae un «proyecto» que se llama Quehaceres… y en Pendientes hay una lista con ese nombre, son lo mismo: lo que trae el resumen se suma
+   a esa lista (como «Algún día») y la tarjeta no se muestra aparte. Cada cosa se pasa una sola vez: si después la tachás, la cambiás o la borrás, no vuelve. */
+let qhDoc=null,qhCargado=false,confLista=false;
+const esQueh=p=>norm(p&&p.nombre).startsWith("quehaceres");
+/* una vez unidas queda anotada por su id: le podés cambiar el nombre o sacarla del dashboard y sigue siendo la misma */
+const listaQueh=()=>{const ls=misListas();return (qhDoc&&ls.find(l=>l.id===qhDoc.id))||ls.find(l=>(conf.listas||[]).includes(l.id)&&norm(l.titulo)==="quehaceres")||null};
+/* espera un toque: cuando llegan varios archivos juntos, primero tienen que estar todos (si no, podría volver algo que borraste en otro aparato) */
+function pedirQueh(){clearTimeout(pedirQueh.t);pedirQueh.t=setTimeout(()=>{try{unirQueh()}catch(e){console.error(e)}if(abierta)pintarProy()},300)}
+function unirQueh(){if(!db||!qhCargado||!confLista||!hoyRes)return;const L=listaQueh();if(!L)return;
+  const vino=(Array.isArray(hoyRes.proyectos)?hoyRes.proyectos:[]).filter(esQueh).flatMap(p=>Array.isArray(p.pend)?p.pend:[]).filter(x=>typeof x==="string"&&norm(x));
+  const v=new Set((qhDoc&&qhDoc.v)||[]),antes=v.size,estan=new Set((L.lista||[]).map(t=>norm(t.v||t.tt))),nuevos=[];
+  for(const x of vino){const k=norm(x);if(v.has(k))continue;v.add(k);if(!estan.has(k)){estan.add(k);nuevos.push({id:"qh"+k.slice(0,60),v:x.trim(),hecho:null,tags:["algundia"]})}}
+  if(v.size===antes&&qhDoc&&qhDoc.id===L.id)return;
+  qhDoc={id:L.id,v:[...v]};
+  /* lo hace la web sola: no entra en el Ctrl+Z */
+  window.__sinHistoria=true;
+  try{if(nuevos.length){L.lista=[...(L.lista||[]),...nuevos];guardarLista(L)}db.doc("config/quehaceres").set(qhDoc).catch(()=>{})}finally{window.__sinHistoria=false}
+  if(nuevos.length){pintarTareas();aviso(nuevos.length===1?"Sumé a tus quehaceres: "+nuevos[0].v:"Sumé "+nuevos.length+" cosas a tus quehaceres.")}}
 function pintarPend(foco){if(typeof foco!=="string")foco=null;if(!foco&&cPend.contains(document.activeElement)&&document.activeElement.matches("input,textarea,[contenteditable]")&&!document.activeElement.closest(".tareas")) return;
   let actP=document.activeElement&&cPend.contains(document.activeElement)?document.activeElement:null;const focoAhora=()=>actP;
   const ids=(conf.listas||[]).filter(id=>misListas().some(l=>l.id===id));
@@ -653,7 +673,7 @@ let resDb=null,resW=null,tPanel=0;
 function elegirRes(){const a=resDb,b=resW;hoyRes=!a?b:!b?a:(((b.fecha||"")>(a.fecha||""))||((b.fecha||"")===(a.fecha||"")&&(+b.hecho||0)>(+a.hecho||0))?b:a)}
 async function traerPanel(forzar){if(PRUEBA||!conf.llave)return;if(!forzar&&Date.now()-tPanel<60e3)return;tPanel=Date.now();
   try{const r=await fetch(WORKER+"/panel",{headers:{"X-Llave":conf.llave},cache:"no-store"});if(!r.ok)return;const j=await r.json();
-    if(j&&typeof j==="object"&&!Array.isArray(j)){resW=j;elegirRes();hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}}}catch(_){}}
+    if(j&&typeof j==="object"&&!Array.isArray(j)){resW=j;elegirRes();hoyCargado=true;pedirQueh();if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}}}catch(_){}}
 
 /* ---------- arranque: espera al db de la web ---------- */
 async function arrancar(){
@@ -663,13 +683,14 @@ async function arrancar(){
     try{for(const f of fechasPrueba())await db.collection("agenda").add({...f,hecho:null,creado:Date.now()})}catch(e){console.error(e)}
     try{await db.doc("panel/hoy").set(resumenPrueba())}catch(e){console.error(e)}}
   db.collection("agenda").onSnapshot(s=>{fechas=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f&&typeof f.d==="string");confCargada=true;if(abierta){pintarCab();pintarViene()}},()=>{});
-  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},activo:!!(d&&d.activo===true),llave:(d&&typeof d.llave==="string")?d.llave:"",hechos:(d&&d.hechos)||null,cambios:(d&&d.cambios&&typeof d.cambios==="object")?d.cambios:null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();traerPanel(false);
+  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},activo:!!(d&&d.activo===true),llave:(d&&typeof d.llave==="string")?d.llave:"",hechos:(d&&d.hechos)||null,cambios:(d&&d.cambios&&typeof d.cambios==="object")?d.cambios:null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;confLista=true;pedirQueh();if(abierta&&!arr)pedirAcomodar();traerPanel(false);
     if(conf.gcid&&!PRUEBA)cargarGsi().catch(()=>{});if(abierta){pintarViene();pintarPend();pintarHoy();pintarMails();pintarProy();traerEventos(false)}},()=>{});
-  db.doc("panel/hoy").onSnapshot(s=>{resDb=s.exists?s.data():null;elegirRes();hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
+  db.doc("panel/hoy").onSnapshot(s=>{resDb=s.exists?s.data():null;elegirRes();hoyCargado=true;pedirQueh();if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
   db.collection("guiones").onSnapshot(s=>{guionesL=s.docs.map(d=>({id:d.id,postit:d.data().postit,editado:d.data().editado}));if(abierta)pintarProy()},()=>{});
   {let tI=null;db.collection("ideas").onSnapshot(()=>{if(!abierta)return;clearTimeout(tI);tI=setTimeout(()=>{pintarProy();pintarHoy();pintarMails()},400)},()=>{})}
   db.doc("config/gcal").onSnapshot(s=>{gcalConf=s.exists?s.data():null;if(abierta)pintarCal()},()=>{});
-  db.collection("tareas").onSnapshot(()=>{if(abierta)setTimeout(pintarPend,0)},()=>{});
+  db.doc("config/quehaceres").onSnapshot(s=>{const d=s.exists?s.data():null;qhDoc=d&&d.id?{id:d.id,v:Array.isArray(d.v)?d.v.slice():[]}:null;qhCargado=true;pedirQueh()},()=>{});
+  db.collection("tareas").onSnapshot(()=>{if(abierta)setTimeout(pintarPend,0);pedirQueh()},()=>{});
   if(PRUEBA){setTimeout(()=>{const ls=misListas();if(ls.length&&!(conf.listas||[]).length){conf.listas=ls.slice(0,2).map(l=>l.id);guardarConf()}if(gTok())traerEventos(true)},600)}
   setInterval(()=>{if(abierta&&!document.hidden){pintarCab();traerEventos(false);traerPanel(true);if(!editando&&!(document.activeElement&&cViene.contains(document.activeElement)))pintarViene()}},5*60e3);
 }
