@@ -6,6 +6,10 @@
      config/agenda.json {listas:[ids de tareas/ que se ven], gcid:"client id de Google", proy:{nombre normalizado: id de idea | ""}, hechos:{fecha, k:[...]}, cambios:{fecha, k:{clave: texto nuevo}} = frases de «Hoy conviene» que cambiaste hoy}
      panel/hoy.json     lo escribe cada mañana el «Buen día» (tarea programada de Claude): {fecha, hecho, saludo, hoy:[{t,proy,urg,sub:["subtarea",…] opcional}],
                         proyectos:[{nombre,titulo,estado,pend:[],prox:{d,h,t} o [{d,h,t},…],act}], fechas:[{d,h,t,proy}], mails:[{de,asunto,pide,hasta,url,proy,urg}], avisos:[]}
+     panel/festivales.json  las convocatorias del año (las carga Claude desde la planilla; la web solo lo lee): {act:"AAAA-MM-DD", planilla:url,
+                        conv:[{id, n:nombre, pn:proyecto corto, proy:nombre como en hoy.json, d:"mandar antes de", c:"cierre final", est, pri:"A|B|C", ev:texto del evento, ea, eb:fechas del evento, apx:true si son aproximadas, costo, nota, ok:true si la fecha es de esta edición, url o fuente, mot:por qué quedó afuera, ec:etiqueta corta del evento, eje:true = el festival que ordena el año}],
+                        rec:{titulo,bajada,sec:[{t,filas:[[qué, texto, por qué]]}]}}. Si no está, el módulo no aparece.
+     config/festivales.json lo que cambiaste vos en ese módulo: {e:{id:{e:estado, ts}}, mias:[{id,n,pn,d,creado}]}. Tu estado le gana al de la planilla.
    Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
    Los pendientes son listas comunes (tareas/): se tachan, quedan en el diario, se ven en el celu.
    Lo que tachás se va: queda un segundo tachado y se esconde («Ver lo que tachaste» / «Ver las tachadas» lo muestra para destacharlo).
@@ -106,7 +110,7 @@ const hechoK=k=>{const h=conf.hechos;return !!(h&&h.fecha===hoyK()&&(h.k||[]).in
 /* lo que tachás se va: queda un ratito tachado (se desvanece) y desaparece. «Ver lo que tachaste» lo muestra para destacharlo */
 const SALE_MS=900,sale=new Map();let verTachHoy=false,verTachMails=false;
 const saliendo=k=>sale.has(k)&&Date.now()-sale.get(k)<SALE_MS;
-function despedir(ks){const t=Date.now();for(const k of ks)sale.set(k,t);clearTimeout(despedir.t);despedir.t=setTimeout(()=>{limpiarSale();pintarHoy();pintarMails()},SALE_MS+50)}
+function despedir(ks){const t=Date.now();for(const k of ks)sale.set(k,t);clearTimeout(despedir.t);despedir.t=setTimeout(()=>{limpiarSale();pintarHoy();pintarMails();pintarFest()},SALE_MS+50)}
 function limpiarSale(){const t=Date.now();for(const [k,x] of sale)if(t-x>=SALE_MS)sale.delete(k)}
 function conSale(el,k){if(!el)return el;el.classList.add("ag-sale");el.style.animationDelay=-(Date.now()-(sale.get(k)||Date.now()))+"ms";return el}
 function pieTach(n,ver,fn){if(!n&&!ver)return null;const w=mk("div","ag-pie");w.append(btn("ag-link",ver?"Ocultar lo que tachaste":"Ver lo que tachaste hoy ("+n+")",fn));return w}
@@ -255,6 +259,47 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .ag-elegir span{font:600 11px var(--mono);color:var(--soft);white-space:nowrap}
 @keyframes agRecien{0%,40%{background:rgba(255,214,90,.55)}100%{background:transparent}}
 .ag-it.ag-recien{animation:agRecien 2.6s ease-out;border-radius:4px}
+/* Festivales y convocatorias */
+.ag-c-fest .ag-tit{flex-wrap:wrap}.ag-c-fest .ag-tit h2{flex:1 1 auto}
+.ag-fest{container-type:inline-size;padding-top:12px}
+.fs-filtro{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.fs-filtro .ag-tag[aria-pressed="true"],.fs-ests .ag-tag[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.fs-mes{display:flex;align-items:baseline;gap:8px;width:100%;border:0;border-top:1px solid rgba(43,37,32,.14);background:none;color:var(--ink);padding:11px 0 7px;font:700 15px var(--hand);text-align:left;cursor:pointer}
+.fs-mes span{font:600 10.5px var(--mono);color:var(--soft)}.fs-mes i{margin-left:auto;font:600 13px var(--ui);color:var(--soft)}
+.fs-it{display:grid;grid-template-columns:22px 1fr auto;gap:0 8px;align-items:start;padding:7px 0;border-top:1px solid rgba(43,37,32,.07);font:500 14.5px/1.35 var(--ui)}
+.fs-nom{border:0;background:none;padding:0;margin:0;color:inherit;font:600 14.5px/1.35 var(--ui);text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.fs-nom:hover{text-decoration:underline;text-underline-offset:2px}
+.fs-it.duda .fs-nom{font-weight:500;color:var(--muted)}
+.fs-it.hecha .fs-nom{text-decoration:line-through;color:var(--soft)}
+.fs-sub{display:block;font:500 12px/1.4 var(--ui);color:var(--soft)}
+.fs-cie{text-align:right;font:600 12.5px/20px var(--mono);white-space:nowrap}
+.fs-cie small{display:block;font:500 11px/1.3 var(--ui);color:var(--soft)}
+.fs-cie.ya,.fs-cie.ya small{color:var(--danger)}
+.fs-det{grid-column:2/-1;display:grid;gap:7px;margin:6px 0 4px;padding:10px 12px;border-radius:8px;background:rgba(43,37,32,.045);font:500 13px/1.45 var(--ui);overflow-wrap:anywhere}
+.fs-det p{margin:0}.fs-det .fs-ojo{color:var(--danger)}
+.fs-ests{display:flex;flex-wrap:wrap;gap:5px}.fs-mas{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.fs-mas a{font:600 12px var(--ui);color:var(--link);text-decoration:none}.fs-mas a:hover{text-decoration:underline}
+.fs-fila{display:grid;grid-template-columns:172px 1fr;gap:0 10px;align-items:center;border-top:1px solid rgba(43,37,32,.07)}
+.fs-fila .fs-nom{padding:5px 0;font-size:13px;line-height:1.25}
+.fs-fila .fs-det{grid-column:1/-1}
+.fs-pista{position:relative;align-self:stretch;min-height:30px;overflow:hidden;background:repeating-linear-gradient(to right,rgba(43,37,32,.11) 0 1px,transparent 1px calc(100%/var(--m)))}
+.fs-meses{display:grid;grid-template-columns:repeat(var(--m),1fr);font:600 10.5px var(--mono);color:var(--soft);text-transform:uppercase}
+.fs-meses span{padding:2px 0 5px 3px;overflow:hidden;white-space:nowrap}
+.fs-cab{position:static;border-top:0}
+.fs-pista>*{position:absolute}
+.fs-eje{top:0;bottom:0;background:rgba(255,214,90,.42)}
+.fs-hoy{top:0;bottom:0;width:0;border-left:1.5px dashed var(--danger)}
+.fs-barra{top:50%;height:12px;margin-top:-6px;min-width:6px;box-sizing:border-box;border-radius:3px;background:var(--e);border:1.5px solid var(--e)}
+.fs-barra.apx{background:transparent;border-style:dashed}
+.fs-cierre{top:50%;width:7px;height:7px;margin:-4px 0 0 -3px;box-sizing:border-box;transform:rotate(45deg);background:var(--paper);border:1.5px solid var(--e)}
+.fs-cuando{top:50%;transform:translateY(-50%);font:600 10.5px var(--mono);white-space:nowrap;color:var(--ink);pointer-events:none}
+.fs-ref{display:flex;flex-wrap:wrap;gap:5px 14px;margin:10px 0 2px;font:500 11.5px var(--ui);color:var(--soft)}
+.fs-ref span{display:inline-flex;align-items:center;gap:5px}.fs-ref i{position:static!important;display:inline-block;margin:0!important;flex:none}
+.fs-ref .fs-barra{width:16px;height:9px}.fs-ref .fs-eje{width:12px;height:12px}
+.fs-rec h3{margin:14px 0 2px;font:800 16px var(--hand)}.fs-rec>p{margin:0;font:500 13.5px/1.45 var(--ui);color:var(--soft)}
+.fs-paso{display:grid;grid-template-columns:150px 1fr;gap:2px 14px;padding:7px 0;border-top:1px solid rgba(43,37,32,.07);font:500 14px/1.4 var(--ui)}
+.fs-paso b{font:700 13px/1.45 var(--ui)}.fs-paso small{display:block;font:500 12.5px/1.45 var(--ui);color:var(--soft)}
+@container (max-width:520px){.fs-fila{grid-template-columns:1fr}.fs-fila .fs-nom{padding:6px 0 0}.fs-cab>:first-child{display:none}.fs-pista{min-height:24px}.fs-meses{font-size:9.5px}.fs-paso{grid-template-columns:1fr}}
 /* Calendario */
 .ag-cal{padding:0;overflow:hidden;display:flex;flex-direction:column;height:min(760px,calc(100vh - 250px));min-height:460px}
 /* el pie de Google («Añadir a Google Calendar» y el logo) queda afuera: el iframe es más alto que la caja y la caja lo recorta */
@@ -268,11 +313,11 @@ document.head.append(est);
 /* ---------- la vista ---------- */
 const raiz=mk("section");raiz.id="agenda";raiz.hidden=true;raiz.setAttribute("aria-label","Dashboard");
 const cab=mk("section","ag-cab ag-c-cab"),h1=mk("h1","ag-cab-h"),sub=mk("p");cab.append(h1,sub);
-const cHoy=mk("section","ag-c-hoy"),cViene=mk("section","ag-c-viene"),cMails=mk("section","ag-c-mails"),cProy=mk("section","ag-c-proy"),cPend=mk("section","ag-c-pend"),cCal=mk("section","ag-c-cal");
+const cHoy=mk("section","ag-c-hoy"),cViene=mk("section","ag-c-viene"),cMails=mk("section","ag-c-mails"),cProy=mk("section","ag-c-proy"),cPend=mk("section","ag-c-pend"),cCal=mk("section","ag-c-cal"),cFest=mk("section","ag-c-fest");cFest.hidden=true;
 cPend.addEventListener("click",tachoEnPend,true);
 /* el dashboard es una plancha más: se mueve para todos lados (arrastrando el fondo, rueda = zoom, pellizco) y cada módulo se agarra del título */
 const vpA=mk("div","vista"),capaA=mk("div","capa");vpA.id="ag-vp";vpA.append(capaA);
-const MODS={cab,hoy:cHoy,mails:cMails,viene:cViene,proy:cProy,pend:cPend,cal:cCal};
+const MODS={cab,hoy:cHoy,mails:cMails,viene:cViene,proy:cProy,fest:cFest,pend:cPend,cal:cCal};
 const ANCHOS={};
 for(const [k,m] of Object.entries(MODS)){m.classList.add("ag-mod");m.dataset.k=k;capaA.append(m);if(k==="cab")continue;const a=mk("div","ag-ancho");a.title="Arrastrá para hacerlo más ancho o más angosto";a.dataset.k=k;capaA.append(a);ANCHOS[k]=a}
 const zoomA=mk("div","zoom grupo");zoomA.id="ag-zoom";
@@ -412,6 +457,100 @@ function filaBrief(b){const r=mk("div","ag-it fecha brief");r.append(mk("span","
 function filaEvento(e){const r=mk("div","ag-it evento");const pt=mk("span","ag-punto");if(e.c)pt.style.setProperty("--c",e.c);r.append(mk("span","ag-hora",e.h||""),pt);
   const tx=mk("div","ag-txt");if(e.url){const a=mk("a",null,e.t||"(sin título)");a.href=e.url;a.target="_blank";a.rel="noopener noreferrer";a.title="Abrir en Google Calendar";tx.append(a)}else tx.append(e.t||"(sin título)");
   const ex=[e.hasta?"hasta el "+corta(e.hasta):"",e.cal||""].filter(Boolean).join(" · ");if(ex)tx.append(mk("small",null,ex));r.append(tx,mk("span"));return r}
+
+/* ---------- Festivales y convocatorias: por fecha de cierre, el año entero y el recorrido ---------- */
+const OTROS="*otros";let festD=null,festMio={e:{},mias:[]},festVista=LSg("agenda_fest")||"cierres",festProy=LSg("agenda_festproy")||"",festAbierta=null,festDudas=false,festFuera=false;const festMeses=new Map();
+const F_ESTADOS=["Por decidir","Por mandar","Enviada","Quedó","No quedó","Descartada"];
+const F_COLOR={"Por mandar":"var(--link)","Enviada":"#2f8f6b","Quedó":"#d99a06","Por decidir":"#8d857b"};
+const F_CORTOS=MESES.map(m=>m.slice(0,3));
+const diaCorto=k=>{const d=deClave(k);return d.getDate()+"/"+(d.getMonth()+1)};
+function convs(){const e=festMio.e||{};const mias=(festMio.mias||[]).map(m=>({...m,est:"Por decidir",ok:true,mia:true}));
+  return [...((festD&&festD.conv)||[]),...mias].filter(x=>x&&x.id&&x.n).map(x=>{const mio=e[x.id]&&F_ESTADOS.includes(e[x.id].e)?e[x.id].e:"";return {...x,est:mio||x.est||"Por decidir",mot:mio?"":x.mot||""}})}
+const enJuego=x=>x.est==="Por mandar"||x.est==="Enviada"||x.est==="Quedó";
+const porMandar=x=>x.est==="Por mandar"||x.est==="Por decidir";
+/* la fecha que importa: «mandar antes de» y, si esa ya pasó, el cierre final */
+const proxCierre=x=>{const h=hoyK();return x.d&&x.d>=h?x.d:x.c&&x.c>=h?x.c:null};
+const evTexto=x=>x.ev||"";
+const evCorto=x=>{if(!x.ea)return "";if(x.ec)return x.ec;const a=deClave(x.ea),b=deClave(x.eb||x.ea),m=d=>F_CORTOS[d.getMonth()];if(x.apx)return a.getMonth()===b.getMonth()?m(a):m(a)+"/"+m(b);
+  return a.getMonth()===b.getMonth()?(a.getDate()===b.getDate()?a.getDate():a.getDate()+"–"+b.getDate())+" "+m(a):a.getDate()+" "+m(a)+"–"+b.getDate()+" "+m(b)};
+/* otros del mismo proyecto que caen en los mismos días (solo con fechas exactas) */
+const sePisa=(x,todas)=>!x.ea||x.apx?[]:todas.filter(y=>y.id!==x.id&&y.pn===x.pn&&y.ea&&!y.apx&&(enJuego(y)||y.est==="Por decidir")&&y.ea<=(x.eb||x.ea)&&(y.eb||y.ea)>=x.ea);
+function guardarFest(){if(!db)return;db.doc("config/festivales").set({e:festMio.e||{},mias:festMio.mias||[]}).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}
+function estadoFest(x,est){festMio.e={...(festMio.e||{}),[x.id]:{e:est,ts:Date.now()}};guardarFest();if(est==="Enviada"&&festVista==="cierres")despedir(["f:"+x.id]);pintarFest()}
+function detalleFest(x,todas){const d=mk("div","fs-det");
+  const ests=mk("div","fs-ests");for(const e of F_ESTADOS){const b=btn("ag-tag",e,()=>{if(x.est!==e)estadoFest(x,e)});b.setAttribute("aria-pressed",String(x.est===e));ests.append(b)}d.append(ests);
+  if(x.nota)d.append(mk("p",null,x.nota));
+  const dat=[evTexto(x)?"Se hace: "+evTexto(x):"",x.costo?"Costo: "+x.costo:"",x.c&&x.c!==x.d?"Cierre final: "+corta(x.c):""].filter(Boolean).join(" · ");if(dat)d.append(mk("p",null,dat));
+  const pisa=sePisa(x,todas);if(pisa.length)d.append(mk("p","fs-ojo","Se pisa con "+pisa.map(y=>y.n+" ("+evCorto(y)+")").join(", ")+"."));
+  if(!x.ok&&x.d)d.append(mk("p","fs-sub","Fecha estimada por la edición anterior: hay que confirmarla cuando abra."));
+  const m=mk("div","fs-mas");if(x.url&&/^https:\/\//.test(x.url)){const a=mk("a",null,"Abrir la convocatoria ↗");a.href=x.url;a.target="_blank";a.rel="noopener noreferrer";m.append(a)}
+  else if(x.fuente)m.append(mk("span","fs-sub","Fuente: "+x.fuente));
+  const ch=x.proy?chipProy(x.proy):null;if(ch)m.append(ch);
+  if(x.mia){const b=btn("ag-link","Borrar",()=>{if(!b._s){b._s=true;b.textContent="¿Seguro?";setTimeout(()=>{b._s=false;b.textContent="Borrar"},3000);return}festMio.mias=(festMio.mias||[]).filter(y=>y.id!==x.id);const e={...festMio.e};delete e[x.id];festMio.e=e;guardarFest();pintarFest()});m.append(b)}
+  if(m.children.length)d.append(m);return d}
+const abrirFest=x=>{festAbierta=festAbierta===x.id?null:x.id;pintarFest()};
+function nomFest(x){const b=btn("fs-nom",x.n,()=>abrirFest(x));b.setAttribute("aria-expanded",String(festAbierta===x.id));return b}
+function filaConv(x,todas){const k="f:"+x.id,mandada=!porMandar(x),cie=proxCierre(x);const r=mk("div","fs-it"+(x.est==="Por decidir"?" duda":"")+(x.est==="Enviada"&&saliendo(k)?" hecha":""));if(x.est==="Enviada"&&saliendo(k))conSale(r,k);
+  const ok=x.est==="Descartada"?mk("span"):btn("ag-ok",mandada?"✓":"",()=>estadoFest(x,mandada?"Por mandar":"Enviada"),mandada?"Volver a «Por mandar»":"Ya la mandé");
+  const c=mk("div");c.append(nomFest(x),mk("span","fs-sub",[x.est==="Descartada"&&x.mot?x.mot:mandada||x.est==="Por decidir"?x.est:"",festProy&&festProy!==OTROS?"":x.pn,x.pri==="A"&&porMandar(x)?"prioridad":"",evTexto(x)].filter(Boolean).join(" · ")));
+  const f=mk("div","fs-cie");if(cie&&porMandar(x)){const n=entre(hoyK(),cie);if(n<=7)f.classList.add("ya");f.append((x.ok?"":"≈ ")+diaCorto(cie),mk("small",null,cuando(cie).toLowerCase()))}else if(porMandar(x)&&x.d)f.append(diaCorto(x.c||x.d),mk("small",null,"cerró"));
+  r.append(ok,c,f);if(festAbierta===x.id)r.append(detalleFest(x,todas));return r}
+function festCierres(h,ls,todas){const sal=x=>x.est==="Enviada"&&saliendo("f:"+x.id);
+  const vivas=ls.filter(x=>(porMandar(x)||sal(x))&&proxCierre(x)).sort((a,b)=>proxCierre(a)<proxCierre(b)?-1:proxCierre(a)>proxCierre(b)?1:(a.pri||"Z")<(b.pri||"Z")?-1:1);
+  const porMes=new Map();for(const x of vivas){const m=proxCierre(x).slice(0,7);if(!porMes.has(m))porMes.set(m,[]);porMes.get(m).push(x)}
+  let i=0;const anio=String(new Date().getFullYear());
+  for(const [m,xs] of porMes){const ver=festMeses.has(m)?festMeses.get(m):i<2;i++;const [y,mm]=m.split("-");const nom=MESES[+mm-1];
+    const b=btn("fs-mes",nom[0].toUpperCase()+nom.slice(1)+(y!==anio?" "+y:""),()=>{festMeses.set(m,!ver);pintarFest()});b.setAttribute("aria-expanded",String(ver));
+    const seg=xs.filter(x=>x.est==="Por mandar").length,dud=xs.filter(x=>x.est==="Por decidir").length;b.append(mk("span",null,[seg?seg+" por mandar":"",dud?dud+" por decidir":""].filter(Boolean).join(" · ")),mk("i",null,ver?"−":"+"));h.append(b);
+    if(ver)for(const x of xs)h.append(filaConv(x,todas))}
+  if(!vivas.length)h.append(mk("p","ag-vacio","No queda nada por mandar acá."));
+  const nu=mk("input","ag-nueva");nu.type="text";nu.placeholder="+ convocatoria (ej.: 31/3 Festival de Tandil)";nu.setAttribute("aria-label","Sumar una convocatoria");nu.enterKeyHint="done";
+  nu.onkeydown=e=>{e.stopPropagation();if(e.key!=="Enter")return;e.preventDefault();const v=nu.value.trim();if(!v)return;const f=leerFecha(v);if(!f){aviso("Ponele la fecha de cierre, tipo «31/3 Festival de Tandil».");return}
+    nu.value="";const de=todas.find(x=>x.pn===festProy);festMio.mias=[...(festMio.mias||[]),{id:"mia-"+nid(),n:f.t,d:f.d,pn:festProy===OTROS?"":festProy||"",proy:(de&&de.proy)||"",creado:Date.now()}];festMeses.set(f.d.slice(0,7),true);guardarFest();pintarFest();aviso("Quedó: cierra el "+corta(f.d)+".")};
+  h.append(nu);
+  const fuera=ls.filter(x=>!vivas.includes(x));if(fuera.length){const env=fuera.filter(x=>!porMandar(x)&&x.est!=="Descartada").length;const p=mk("div","ag-pie");p.append(btn("ag-link",festFuera?"Ocultar las enviadas y las que quedaron afuera":"Ver enviadas ("+env+") y las que quedaron afuera ("+(fuera.length-env)+")",()=>{festFuera=!festFuera;pintarFest()}));h.append(p);
+    if(festFuera){const o=x=>F_ESTADOS.indexOf(x.est)===5?9:porMandar(x)?8:0;for(const x of fuera.sort((a,b)=>o(a)-o(b)))h.append(filaConv(x,todas))}}}
+function festAnio(h,ls,todas){const hoy=hoyK(),y0=+hoy.slice(0,4),m0=+hoy.slice(5,7)-1;
+  const con=ls.filter(x=>x.ea&&(x.eb||x.ea)>=hoy&&(enJuego(x)||x.est==="Por decidir")),dudas=con.filter(x=>x.est==="Por decidir").length;
+  const xs=con.filter(x=>festDudas||enJuego(x)).sort((a,b)=>a.ea<b.ea?-1:a.ea>b.ea?1:a.eb<b.eb?-1:1);
+  const mesDe=k=>(+k.slice(0,4)-y0)*12+(+k.slice(5,7)-1)-m0;
+  const M=Math.min(18,Math.max(6,...xs.map(x=>mesDe(x.eb||x.ea)+1)));
+  /* todos los meses miden lo mismo; el final de un evento cuenta el día entero */
+  const pos=(k,fin)=>{const d=deClave(k),dm=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return Math.max(0,Math.min(100,(mesDe(k)+(d.getDate()-(fin?0:1))/dm)/M*100))};
+  const eje=todas.find(x=>x.eje&&x.ea&&x.est!=="No quedó"&&x.est!=="Descartada"&&(!festProy||x.pn===festProy));
+  const caja=mk("div","fs-anio");caja.style.setProperty("--m",M);h.append(caja);
+  const cb=mk("div","fs-fila fs-cab"),ms=mk("div","fs-meses");for(let i=0;i<M;i++)ms.append(mk("span",null,M>9?F_CORTOS[(m0+i)%12].slice(0,3):F_CORTOS[(m0+i)%12]));cb.append(mk("span"),ms);caja.append(cb);
+  for(const x of xs){const r=mk("div","fs-fila"),p=mk("div","fs-pista");r.append(nomFest(x),p);p.style.setProperty("--e",F_COLOR[x.est]||"var(--soft)");
+    if(eje){const b=mk("i","fs-eje");b.style.left=pos(eje.ea)+"%";b.style.width=(pos(eje.eb||eje.ea,true)-pos(eje.ea))+"%";p.append(b)}
+    const hy=mk("i","fs-hoy");hy.style.left=pos(hoy)+"%";p.append(hy);
+    const cie=porMandar(x)?proxCierre(x):null;if(cie){const c=mk("i","fs-cierre");c.style.left=pos(cie)+"%";c.title="Mandar antes del "+corta(cie)+(x.ok?"":" (estimado)");p.append(c)}
+    const a=pos(x.ea),z=pos(x.eb||x.ea,true),b=mk("i","fs-barra"+(x.apx?" apx":""));b.style.left=a+"%";b.style.width=(z-a)+"%";b.title=x.n+": "+evTexto(x);p.append(b);
+    const t=mk("span","fs-cuando",evCorto(x));if(z>75){t.style.right="calc("+(100-a)+"% + 6px)"}else t.style.left="calc("+z+"% + 6px)";p.append(t);
+    if(festAbierta===x.id)r.append(detalleFest(x,todas));caja.append(r)}
+  if(!xs.length)h.append(mk("p","ag-vacio","Todavía no hay festivales con fecha en este recorrido."));
+  else{const rf=mk("div","fs-ref"),it=(cl,tx,col)=>{const s=mk("span"),i=mk("i",cl);if(col)i.style.setProperty("--e",col);s.append(i,tx);rf.append(s)};
+    for(const e of ["Por mandar","Enviada","Quedó","Por decidir"])if(xs.some(x=>x.est===e))it("fs-barra",e,F_COLOR[e]);
+    if(xs.some(x=>x.apx))it("fs-barra apx","Fecha aproximada","var(--soft)");if(xs.some(x=>porMandar(x)&&proxCierre(x)))it("fs-cierre","Mandar antes de","var(--soft)");if(eje)it("fs-eje",eje.n);h.append(rf)}
+  if(dudas){const p=mk("div","ag-pie");p.append(btn("ag-link",festDudas?"Esconder los que están por decidir":"Sumar los que están por decidir ("+dudas+")",()=>{festDudas=!festDudas;pintarFest()}));h.append(p)}}
+function festRecorrido(h){const R=festD&&festD.rec,w=mk("div","fs-rec");h.append(w);if(R.titulo){const t=mk("h3",null,R.titulo);t.style.marginTop="0";w.append(t)}if(R.bajada)w.append(mk("p",null,R.bajada));
+  for(const s of R.sec||[]){w.append(mk("h3",null,s.t));for(const f of s.filas||[]){const r=mk("div","fs-paso"),c=mk("div");c.append(f[1]||"");if(f[2])c.append(mk("small",null,f[2]));r.append(mk("b",null,f[0]||""),c);w.append(r)}}}
+function pintarFest(){const hay=!!(festD&&Array.isArray(festD.conv)&&festD.conv.length);if(cFest.hidden===hay){cFest.hidden=!hay;pedirAcomodar()}if(!hay)return;
+  const foco=document.activeElement,previo=foco&&cFest.contains(foco)&&foco.classList.contains("ag-nueva")?{v:foco.value,a:foco.selectionStart,b:foco.selectionEnd}:null;
+  const rec=!!(festD.rec&&(festD.rec.sec||[]).length);if(!["cierres","anio","rec"].includes(festVista)||(festVista==="rec"&&!rec))festVista="cierres";
+  const t=mk("div","ag-tit");t.append(mk("h2",null,"Festivales y convocatorias"));
+  const s=mk("div","ag-seg");for(const [v,x] of [["cierres","Cierres"],["anio","El año"],["rec","Recorrido"]]){if(v==="rec"&&!rec)continue;const b=btn("ag-chip",x,()=>{festVista=v;festAbierta=null;LSs("agenda_fest",v);pintarFest()});b.setAttribute("aria-pressed",String(festVista===v));s.append(b)}t.append(s);
+  if(festD.planilla&&/^https:\/\//.test(festD.planilla)){const a=mk("a","ag-chip","↗");a.href=festD.planilla;a.target="_blank";a.rel="noopener noreferrer";a.title="Abrir la planilla";a.setAttribute("aria-label","Abrir la planilla");t.append(a)}
+  const h=mk("div","ag-hoja ag-fest"),todas=convs();
+  if(festVista==="rec")festRecorrido(h);
+  else{const cuenta=new Map();for(const x of todas)if(x.pn&&(enJuego(x)||x.est==="Por decidir"))cuenta.set(x.pn,(cuenta.get(x.pn)||0)+1);
+    /* los proyectos con una sola convocatoria van juntos en «Otros» */
+    const sueltos=[...cuenta].filter(([,n])=>n<2).map(([p])=>p),juntar=sueltos.length>1,chips=[...cuenta].filter(([p])=>!juntar||!sueltos.includes(p)).sort((a,b)=>b[1]-a[1]).map(([p,n])=>[p,p+" · "+n]);if(juntar)chips.push([OTROS,"Otros · "+sueltos.length]);
+    if(festProy&&!chips.some(([v])=>v===festProy))festProy="";
+    if(cuenta.size>1){const f=mk("div","fs-filtro");for(const [v,x] of [["","Todos"],...chips]){const b=btn("ag-tag",x,()=>{festProy=v;LSs("agenda_festproy",v);pintarFest()});b.setAttribute("aria-pressed",String(festProy===v));f.append(b)}h.append(f)}
+    const ls=festProy===OTROS?todas.filter(x=>!x.pn||!chips.some(([v])=>v===x.pn)):festProy?todas.filter(x=>x.pn===festProy):todas;(festVista==="anio"?festAnio:festCierres)(h,ls,todas)}
+  if(festD.act){const p=mk("div","ag-pie");p.append(mk("span",null,"Datos al "+corta(festD.act).replace(/^\S+ /,"")));h.append(p)}
+  cFest.replaceChildren(t,h);
+  if(previo){const nu=h.querySelector(".ag-nueva");if(nu){nu.value=previo.v;nu.focus({preventScroll:true});try{nu.setSelectionRange(previo.a,previo.b)}catch(_){}}}}
 
 /* ---------- datos: fechas ---------- */
 /* después de sumar o cambiar una fecha: te dice dónde quedó (y la marca un ratito), así no se pierde si cae lejos o ya pasó */
@@ -554,13 +693,16 @@ const GAP=28,MINW=260,MAXW=2400;
 const claveLay=()=>innerWidth<=720?"m":"c";
 const margen=()=>innerWidth<=720?14:Math.round(Math.max(14,Math.min(44,innerWidth*.03)));
 function porDefecto(){const vw=innerWidth;
-  if(claveLay()==="m"){const W=Math.max(MINW,vw-28),o={cab:{x:0,y:0,w:W}};["hoy","viene","mails","proy","pend","cal"].forEach((n,i)=>o[n]={x:0,y:i+1,w:W});return o}
+  if(claveLay()==="m"){const W=Math.max(MINW,vw-28),o={cab:{x:0,y:0,w:W}};["hoy","viene","fest","mails","proy","pend","cal"].forEach((n,i)=>o[n]={x:0,y:i+1,w:W});return o}
   const W=Math.min(1500,Math.max(700,vw-2*margen()));
-  if(vw>1180){const cw=(W-2*GAP)/3,c1=cw+GAP,c2=2*(cw+GAP);return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},mails:{x:c1,y:1,w:cw},viene:{x:c2,y:1,w:cw},proy:{x:0,y:2,w:2*cw+GAP},pend:{x:0,y:3,w:cw},cal:{x:c1,y:3,w:2*cw+GAP}}}
-  const cw=(W-GAP)/2;return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},viene:{x:cw+GAP,y:1,w:cw},mails:{x:0,y:2,w:cw},proy:{x:0,y:3,w:W},pend:{x:0,y:4,w:cw},cal:{x:cw+GAP,y:4,w:cw}}}
+  if(vw>1180){const cw=(W-2*GAP)/3,c1=cw+GAP,c2=2*(cw+GAP);return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},mails:{x:c1,y:1,w:cw},viene:{x:c2,y:1,w:cw},proy:{x:0,y:2,w:2*cw+GAP},fest:{x:0,y:3,w:2*cw+GAP},pend:{x:0,y:4,w:cw},cal:{x:c1,y:4,w:2*cw+GAP}}}
+  const cw=(W-GAP)/2;return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},viene:{x:cw+GAP,y:1,w:cw},mails:{x:0,y:2,w:cw},proy:{x:0,y:3,w:W},fest:{x:0,y:4,w:W},pend:{x:0,y:5,w:cw},cal:{x:cw+GAP,y:5,w:cw}}}
 const okPos=v=>v&&isFinite(v.x)&&isFinite(v.y)&&isFinite(v.w);
 function posActual(){const d=porDefecto(),g=conf.pos&&conf.pos[claveLay()];if(!g)return d;const o={};
-  for(const k in MODS)o[k]=okPos(g[k])?{x:+g[k].x,y:+g[k].y,w:Math.min(MAXW,Math.max(k==="cab"?MINW:MINW,+g[k].w))}:d[k];return o}
+  for(const k in MODS)o[k]=okPos(g[k])?{x:+g[k].x,y:+g[k].y,w:Math.min(MAXW,Math.max(k==="cab"?MINW:MINW,+g[k].w))}:d[k];
+  /* un módulo nuevo en una plancha que ya acomodaste: va a la derecha de todo (en el celu, abajo), así no te corre nada */
+  if(!okPos(g.fest)){const v=Object.keys(MODS).filter(k=>k!=="fest").map(k=>o[k]);o.fest=claveLay()==="m"?{...o.fest,y:Math.max(...v.map(e=>e.y))+1}:{x:Math.max(...v.map(e=>e.x+e.w))+GAP,y:o.hoy.y,w:720}}
+  return o}
 let efect={},arr=null,rafA=0,enCelu=false;
 function ponerAncho(k){const a=ANCHOS[k],e=efect[k];if(!a||!e)return;a.style.left=(e.x+e.w)+"px";a.style.top=(e.y+44)+"px";a.style.height=Math.max(0,e.h-44)+"px"}
 function acomodar(){rafA=0;if(!abierta)return;const P=posActual();
@@ -569,7 +711,7 @@ function acomodar(){rafA=0;if(!abierta)return;const P=posActual();
   for(const k in MODS)if(!(arr&&arr.k===k))MODS[k].style.width=P[k].w+"px";
   const orden=Object.keys(MODS).sort((a,b)=>P[a].y-P[b].y||P[a].x-P[b].x),puestos=[];
   if(arr&&efect[arr.k])puestos.push(efect[arr.k]);
-  for(const k of orden){if(arr&&arr.k===k)continue;const m=MODS[k],p=P[k],h=m.offsetHeight;let y=p.y,n=0,choca=true;
+  for(const k of orden){if(arr&&arr.k===k)continue;if(MODS[k].hidden){delete efect[k];ANCHOS[k].hidden=true;continue}if(ANCHOS[k])ANCHOS[k].hidden=false;const m=MODS[k],p=P[k],h=m.offsetHeight;let y=p.y,n=0,choca=true;
     while(choca&&n++<60){choca=false;for(const q of puestos){if(p.x<q.x+q.w&&p.x+p.w>q.x&&y<q.y+q.h+GAP&&y+h+GAP>q.y){y=q.y+q.h+GAP;choca=true;break}}}
     const e={k,x:p.x,y,w:p.w,h};efect[k]=e;puestos.push(e);m.style.left=e.x+"px";m.style.top=e.y+"px";ponerAncho(k)}
   reac.hidden=!(conf.pos&&conf.pos[claveLay()])}
@@ -589,7 +731,7 @@ try{const ro=new ResizeObserver(pedirAcomodar);for(const k in MODS)ro.observe(MO
 addEventListener("resize",()=>{if(abierta)pedirAcomodar()});
 function limitesA(){const v=Object.values(efect);if(!v.length)return null;const x=Math.min(...v.map(e=>e.x)),y=Math.min(...v.map(e=>e.y)),R=Math.max(...v.map(e=>e.x+e.w)),B=Math.max(...v.map(e=>e.y+e.h));return {x,y,w:R-x,h:B-y}}
 function vistaInicial(){if(!lzA)return;lzA.s=1;lzA.tx=margen();lzA.ty=innerWidth<=720?70:78;lzA.apply()}
-function guardarPos(k,cambio){const g={};for(const j in MODS){const e=efect[j];if(e)g[j]={x:Math.round(e.x),y:Math.round(e.y),w:Math.round(e.w)}}
+function guardarPos(k,cambio){const g={};for(const j in MODS){const e=efect[j];if(e)g[j]={x:Math.round(e.x),y:Math.round(e.y),w:Math.round(e.w)};else if(conf.pos&&conf.pos[claveLay()]&&conf.pos[claveLay()][j])g[j]=conf.pos[claveLay()][j]}
   g[k]={...g[k],...cambio};conf.pos={...(conf.pos||{}),[claveLay()]:g};guardarConf()}
 const NOARR="button,a,input,select,textarea,label,[contenteditable],iframe,.ag-seg";
 function armarPlancha(){if(lzA||typeof Lienzo!=="function")return;
@@ -616,7 +758,7 @@ function armarPlancha(){if(lzA||typeof Lienzo!=="function")return;
     lzA.pan={x:e.clientX,y:e.clientY,tx:lzA.tx,ty:lzA.ty,mov:false}})}
 
 /* ---------- entrar y salir ---------- */
-function pintarTodo(){if(!abierta)return;pintarCab();pintarHoy();pintarViene();pintarMails();pintarProy();pintarPend();pintarCal();acomodar()}
+function pintarTodo(){if(!abierta)return;pintarCab();pintarHoy();pintarViene();pintarFest();pintarMails();pintarProy();pintarPend();pintarCal();acomodar()}
 function entrar(op){const celu=!!(op&&op.celu===true);if(celu!==enCelu){enCelu=celu;raiz.classList.toggle("ag-celu",celu);raiz.classList.remove("ag-tapado");if(abierta){pintarProy(true);acomodar()}}
   if(abierta)return;
   try{if(document.body.classList.contains("en-guion")&&window.ocultarGuion)window.ocultarGuion()}catch(_){}
@@ -648,6 +790,11 @@ function fechasPrueba(){const k=n=>sumar(hoyK(),n);return [
   {t:"Cierra la convocatoria del laboratorio",d:k(5),h:"18:00"},{t:"Mandar el guion corregido",d:k(2),h:""},{t:"Cumpleaños de una amiga",d:k(9),h:""},
   {t:"Pagar el alquiler",d:k(0),h:""},{t:"Cierra el concurso de desarrollo",d:k(13),h:"14:00"},{t:"Algo que ya pasó",d:k(-3),h:""}]}
 
+function festPrueba(){const k=n=>sumar(hoyK(),n),P="Adentro de una idea",c=(id,n,d,cc,est,pri,a,b,x)=>({id,n,pn:P,proy:P,d:k(d),c:k(cc),est,pri,ea:k(a),eb:k(b),ev:"Del "+diaCorto(k(a))+" al "+diaCorto(k(b)),ok:true,...x});return {act:hoyK(),
+  conv:[c("a","Festival de la Ciudad",-3,-3,"Enviada","A",107,118,{eje:true,nota:"Es el estreno: todo lo demás se acomoda alrededor."}),c("b","Festival del Río",15,41,"Por mandar","A",155,160,{costo:"EUR 19",nota:"Hasta 30 minutos. No pide estreno."}),c("c","Cortos del Norte",21,28,"Por mandar","A",127,132,{costo:"Gratis"}),c("d","Festival de las Sierras",35,40,"Por mandar","A",129,132),
+    c("e","Muestra del Puerto",46,46,"Por decidir","B",200,209,{ok:false}),c("f","Semana del Documental",131,140,"Por decidir","C",239,244,{ok:false,apx:true}),{id:"g",n:"Fondo de desarrollo",pn:"Rental",proy:"Rental",d:k(5),c:k(5),est:"Por mandar",pri:"A",ok:true},{id:"h",n:"Festival que ya cerró",pn:P,proy:P,est:"Descartada",nota:"Cerró en septiembre."}],
+  rec:{titulo:"El recorrido",bajada:"Pensado para que ningún festival te bloquee otro mejor.",sec:[{t:"Regla de oro",filas:[["Hasta el estreno","No mostrarlo en público.","Una función previa lo deja afuera."]]},{t:"Según el estreno",filas:[["Si queda","Estreno, después las Sierras.",""],["Si no queda","Estrenar en las Sierras.",""]]}]}}}
+
 /* ---------- el resumen: panel/hoy.json de la plancha, o lo que su Claude mandó al Worker con su llave (gana el más nuevo) ---------- */
 let resDb=null,resW=null,tPanel=0;
 function elegirRes(){const a=resDb,b=resW;hoyRes=!a?b:!b?a:(((b.fecha||"")>(a.fecha||""))||((b.fecha||"")===(a.fecha||"")&&(+b.hecho||0)>(+a.hecho||0))?b:a)}
@@ -661,13 +808,15 @@ async function arrancar(){
   if(!db)return;
   if(PRUEBA){/* en la muestra todo es en memoria */
     try{for(const f of fechasPrueba())await db.collection("agenda").add({...f,hecho:null,creado:Date.now()})}catch(e){console.error(e)}
-    try{await db.doc("panel/hoy").set(resumenPrueba())}catch(e){console.error(e)}}
+    try{await db.doc("panel/hoy").set(resumenPrueba());await db.doc("panel/festivales").set(festPrueba())}catch(e){console.error(e)}}
   db.collection("agenda").onSnapshot(s=>{fechas=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f&&typeof f.d==="string");confCargada=true;if(abierta){pintarCab();pintarViene()}},()=>{});
   db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},activo:!!(d&&d.activo===true),llave:(d&&typeof d.llave==="string")?d.llave:"",hechos:(d&&d.hechos)||null,cambios:(d&&d.cambios&&typeof d.cambios==="object")?d.cambios:null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();traerPanel(false);
     if(conf.gcid&&!PRUEBA)cargarGsi().catch(()=>{});if(abierta){pintarViene();pintarPend();pintarHoy();pintarMails();pintarProy();traerEventos(false)}},()=>{});
   db.doc("panel/hoy").onSnapshot(s=>{resDb=s.exists?s.data():null;elegirRes();hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
+  db.doc("panel/festivales").onSnapshot(s=>{festD=s.exists?s.data():null;if(abierta)pintarFest()},()=>{});
+  db.doc("config/festivales").onSnapshot(s=>{const d=s.exists?s.data():null;festMio={e:(d&&d.e&&typeof d.e==="object")?d.e:{},mias:Array.isArray(d&&d.mias)?d.mias:[]};if(abierta)pintarFest()},()=>{});
   db.collection("guiones").onSnapshot(s=>{guionesL=s.docs.map(d=>({id:d.id,postit:d.data().postit,editado:d.data().editado}));if(abierta)pintarProy()},()=>{});
-  {let tI=null;db.collection("ideas").onSnapshot(()=>{if(!abierta)return;clearTimeout(tI);tI=setTimeout(()=>{pintarProy();pintarHoy();pintarMails()},400)},()=>{})}
+  {let tI=null;db.collection("ideas").onSnapshot(()=>{if(!abierta)return;clearTimeout(tI);tI=setTimeout(()=>{pintarProy();pintarHoy();pintarMails();pintarFest()},400)},()=>{})}
   db.doc("config/gcal").onSnapshot(s=>{gcalConf=s.exists?s.data():null;if(abierta)pintarCal()},()=>{});
   db.collection("tareas").onSnapshot(()=>{if(abierta)setTimeout(pintarPend,0)},()=>{});
   if(PRUEBA){setTimeout(()=>{const ls=misListas();if(ls.length&&!(conf.listas||[]).length){conf.listas=ls.slice(0,2).map(l=>l.id);guardarConf()}if(gTok())traerEventos(true)},600)}
@@ -675,7 +824,7 @@ async function arrancar(){
 }
 function montar(){if(tab)return;
   const g=document.querySelector(".barra .grupo[role=tablist]"),mas=document.getElementById("tab-mas");if(!g)return;
-  tab=mk("button","tab");tab.id="tab-agenda";tab.type="button";tab.setAttribute("role","tab");tab.setAttribute("aria-selected","false");tab.textContent="Dashboard";tab.title="Todo de un vistazo: hoy, proyectos, mails, fechas, pendientes y calendario";tab.onclick=entrar;
+  tab=mk("button","tab");tab.id="tab-agenda";tab.type="button";tab.setAttribute("role","tab");tab.setAttribute("aria-selected","false");tab.textContent="Dashboard";tab.title="Todo de un vistazo: hoy, proyectos, mails, fechas, festivales, pendientes y calendario";tab.onclick=entrar;
   if(mas)g.insertBefore(tab,mas);else g.append(tab);
   /* cualquier otra pestaña (o la flechita de «Más») te saca de la agenda */
   g.addEventListener("click",e=>{const b=e.target.closest(".tab");if(b&&b!==tab&&b.id!=="tab-mas")salir()},true);
