@@ -1893,6 +1893,21 @@ body.gu-foco .gu-herr-in{display:none!important}
   </form>
 </div>
 <script>addEventListener("hashchange",()=>{const c=/(?:^#|&)(?:vivo|guionvivo|guionver)=/.test(location.hash);if(c||window.__invitado||window.__guionInv)location.reload()});</script>
+<script>
+/* mezcla de una lista cambiada en dos lados a la vez (dos pestañas o dos aparatos): renglón por renglón, así ninguno pisa al otro.
+   base = la última versión que tenían en común, mia = la de acá, otra = la que llegó. Si los dos cambiaron lo mismo, queda la mía;
+   lo que uno borró se va, salvo que el otro lo haya cambiado mientras tanto. Sin base se suman las dos (nunca se borra nada). */
+window.__mezclarLista=(base,mia,otra)=>{const S=x=>JSON.stringify(x||null),b=base||{};
+  const campos=(b,m,o)=>{const r={};for(const k of new Set([...Object.keys(o),...Object.keys(m)])){if(k==="lista")continue;const v=S(m[k])!==S(b[k])?m[k]:o[k];if(v!==undefined)r[k]=v}return r};
+  const lb=b.lista||[],lm=mia.lista||[],lo=otra.lista||[],mb=new Map(lb.map(t=>[t.id,t])),mm=new Map(lm.map(t=>[t.id,t])),mo=new Map(lo.map(t=>[t.id,t]));
+  const igual=(x,y)=>{for(const k of new Set([...Object.keys(x),...Object.keys(y)]))if(S(x[k])!==S(y[k]))return false;return true};
+  const item=id=>{const B=mb.get(id),M=mm.get(id),O=mo.get(id);if(M&&O)return campos(B||{},M,O);if(M)return B&&igual(B,M)?null:M;return B&&igual(B,O)?null:O};
+  /* el orden: el mío si lo cambié; si no, el que llegó. Lo que falta entra después de su vecino de arriba */
+  const orden=(l,otro)=>l.filter(t=>otro.has(t.id)).map(t=>t.id).join(),movi=orden(lm,mb)!==orden(lb,mm);
+  const [A,Z]=movi?[lm,lo]:[lo,lm],ids=A.map(t=>t.id);let prev=null;
+  for(const t of Z){if(!ids.includes(t.id))ids.splice(prev===null?0:ids.indexOf(prev)+1,0,t.id);prev=t.id}
+  const r=campos(b,mia,otra);r.lista=ids.map(item).filter(Boolean);const mod=Math.max(mia.mod||0,otra.mod||0);if(mod)r.mod=mod;return r};
+</script>
 <script>window.__lado=new URLSearchParams(location.search).has("lado");if(window.__lado)document.documentElement.classList.add("lado")</script>
 <script>
 /* ===== Datos en GitHub: reemplaza al runtime de claude.ai con la misma forma (db, assets, downloads) ===== */
@@ -1943,6 +1958,17 @@ window.__ghHist={lista:async(path,pag)=>{const r=await api(`${RB}/commits?path=$
 const dec=b64=>{const bin=atob(b64.replace(/\n/g,""));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)};
 const colDe=k=>k.slice(0,k.lastIndexOf("/"));
 const ocupado=k=>pend.has(k)||enVuelo.has(k);
+/* listas (tareas/): antes de subir se mira si otro aparato la cambió desde la última vez que la trajimos, y si es así se mezclan */
+const esLista=k=>k.startsWith("tareas/"),basesL=new Map(); /* clave -> {d: texto de la última versión en común, sha} */
+let ultMio=null,remL=null; /* mi último commit y los sha de tareas/ en ese commit */
+const mezclar=(b,m,o)=>JSON.parse(JSON.stringify(window.__mezclarLista(b,m,o)));
+async function shasListas(treeSha){const raiz=await api(`${RB}/git/trees/${treeSha}`);const g=raiz.tree.find(e=>e.path==="tareas"&&e.type==="tree");if(!g)return new Map();const t=await api(`${RB}/git/trees/${g.sha}`);return new Map(t.tree.filter(e=>e.path.endsWith(".json")).map(e=>["tareas/"+e.path.slice(0,-5),e.sha]))}
+async function mezclarListas(lote,rem){for(const k of [...lote.keys()]){if(!esLista(k)||lote.get(k)===null)continue;const sha=rem.get(k),b=basesL.get(k);if(!sha||(b&&b.sha===sha))continue;
+    const txt=dec((await api(`${RB}/git/blobs/${sha}`)).content),otra=JSON.parse(txt),mia=lote.get(k),v=mezclar(b?JSON.parse(b.d):null,mia,otra);
+    lote.set(k,v);basesL.set(k,{d:txt,sha});
+    /* si mientras tanto la seguiste cambiando acá, eso también se conserva */
+    if(!pend.has(k))docs.set(k,v);else if(pend.get(k)!==null){const p=mezclar(mia,pend.get(k),v);pend.set(k,p);docs.set(k,p)}
+    avisar([k]);difundir([k])}}
 function snapCol(col,orden){
   let arr=[...docs].filter(([k])=>colDe(k)===col).map(([k,v])=>({id:k.slice(col.length+1),_d:v,_p:ocupado(k)}));
   if(orden){const {f,dir}=orden,s=dir==="desc"?-1:1;arr.sort((a,b)=>{const x=a._d[f],y=b._d[f];if(x===y)return 0;if(x===undefined)return 1;if(y===undefined)return -1;return x<y?-s:s})}
@@ -1974,6 +2000,7 @@ async function traer(){if(INVITADO)return;if(NUBE)return traerNube();
     pedir.splice(0,pedir.length,...[...quiero]);}catch(e){console.error("graphql",e)}}
   let i=0;await Promise.all(Array.from({length:6},async()=>{while(i<pedir.length){const [k,s]=pedir[i++];try{const b=await api(`${RB}/git/blobs/${s}`);if(ocupado(k))continue;docs.set(k,JSON.parse(dec(b.content)));shas.set(k,s);cambiados.add(k)}catch(e){console.error("blob",k,e)}}}));
   for(const k of [...docs.keys()])if(!vistos.has(k)&&!ocupado(k)){docs.delete(k);shas.delete(k);cambiados.add(k)}
+  for(const k of docs.keys())if(esLista(k)&&!ocupado(k)&&shas.has(k)){const b=basesL.get(k);if(!b||b.sha!==shas.get(k))basesL.set(k,{d:JSON.stringify(docs.get(k)),sha:shas.get(k)})}
   ultimoCommit=sha;if(cambiados.size){avisar(cambiados);guardarCache()}
   if(entradas.length){const out=[];for(const e of entradas){try{const b=await api(`${RB}/git/blobs/${e.sha}`);out.push({path:e.path,texto:dec(b.content)})}catch(_){}}entradasLeidas=out;window.revisarEntradas()}
 }
@@ -2007,6 +2034,7 @@ async function subir(){
       const tree=[];
       {const gk=[...lote.keys()].filter(k=>k.startsWith("guiones/")&&lote.get(k)!==null&&shas.has(k));
         if(gk.length){const rem=await shasGuiones(bc.tree.sha);for(const k of gk){const r=rem.get(k);if(r&&r!==shas.get(k)){lote.delete(k);window.dispatchEvent(new CustomEvent("gh-conflicto",{detail:{k}}));setTimeout(()=>{ultimoCommit=null;traer().catch(()=>{})},50)}}}}
+      let rem=null;if([...lote.keys()].some(esLista)){rem=base===ultMio&&remL?new Map(remL):await shasListas(bc.tree.sha);await mezclarListas(lote,rem)}
       const contenidos=new Map();
       for(const [k,v] of lote){const path=k+".json";if(v===null){if(remotos.has(path))tree.push({path,mode:"100644",type:"blob",sha:null})}else{const c=JSON.stringify(v,null,1)+"\n";contenidos.set(k,c);tree.push({path,mode:"100644",type:"blob",content:c})}}
       for(const [path,s] of loteBin){if(s===null){if(remotos.has(path))tree.push({path,mode:"100644",type:"blob",sha:null})}else tree.push({path,mode:"100644",type:"blob",sha:s})}
@@ -2016,6 +2044,9 @@ async function subir(){
       try{await api(`${RB}/git/refs/heads/${GH.branch}`,{method:"PATCH",body:{sha:nc.sha,force:false}});
         for(const [k,v] of lote){if(v===null){remotos.delete(k+".json");shas.delete(k)}else{remotos.add(k+".json");if(k.startsWith("guiones/")&&contenidos.has(k)){try{shas.set(k,await blobSha(contenidos.get(k)))}catch(_){shas.delete(k)}}else shas.delete(k)}}
         for(const [p,s] of loteBin){if(s===null)remotos.delete(p);else remotos.add(p)}
+        for(const [k,v] of lote)if(esLista(k)){if(v===null){basesL.delete(k);rem.delete(k)}else{const c=contenidos.get(k),h=await blobSha(c);basesL.set(k,{d:c,sha:h});rem.set(k,h)}}
+        /* si en este viaje no hubo listas pero el anterior commit también era mío, lo que sé de tareas/ sigue valiendo */
+        remL=rem||(base===ultMio?remL:null);ultMio=nc.sha;
         break}
       catch(e){if((e.status===422||e.status===409)&&intento<4)continue;throw e}
     }
@@ -2053,11 +2084,14 @@ const canalDocs=(()=>{try{return new BroadcastChannel("idt-docs")}catch(_){retur
 function difundir(ks){if(!canalDocs||INVITADO)return;ks=ks.filter(k=>!k.startsWith("guiones/"));if(!ks.length)return;try{canalDocs.postMessage({c:clavePendBase(),ks:ks.map(k=>[k,docs.has(k)?docs.get(k):null])})}catch(_){}}
 if(canalDocs)canalDocs.onmessage=e=>{const m=e.data;if(!m||INVITADO||m.c!==clavePendBase()||!Array.isArray(m.ks))return;const ks=[];
   for(const [k,v] of m.ks){if(typeof k!=="string"||k.startsWith("guiones/"))continue;if(v===null)docs.delete(k);else docs.set(k,v);if(pend.has(k))pend.set(k,v);ks.push(k)}if(ks.length)avisar(ks)};
-function guardarPend(){clearTimeout(guardarPend.t);guardarPend.t=setTimeout(()=>{if(INVITADO)return;const m=new Map([...enVuelo,...pend]);if(!m.size){LS.del(clavePend());return}try{localStorage.setItem(clavePend(),JSON.stringify([...m]))}catch(_){}},250)}
+function guardarPend(){clearTimeout(guardarPend.t);guardarPend.t=setTimeout(()=>{if(INVITADO)return;const m=new Map([...enVuelo,...pend]);if(!m.size){LS.del(clavePend());return}try{localStorage.setItem(clavePend(),JSON.stringify([...m].map(([k,v])=>esLista(k)&&basesL.has(k)?[k,v,basesL.get(k).d]:[k,v])))}catch(_){}},250)}
 function recuperarPend(){if(INVITADO)return;let l=null;try{l=JSON.parse(localStorage.getItem(clavePend())||"null")}catch(_){}if(!Array.isArray(l)||!l.length)return;const ks=[];
-  for(const [k,v] of l){if(typeof k!=="string")continue;if(v===null)docs.delete(k);else docs.set(k,v);pend.set(k,v);ks.push(k)}if(ks.length){avisar(ks);programar(500);aviso("Recuperé "+ks.length+(ks.length===1?" cambio que no se había":" cambios que no se habían")+" subido. Ya los estoy guardando.")}}
+  for(const [k,v,b] of l){if(typeof k!=="string")continue;if(esLista(k)){if(typeof b==="string")basesL.set(k,{d:b,sha:""});else basesL.delete(k)}if(v===null)docs.delete(k);else docs.set(k,v);pend.set(k,v);ks.push(k)}if(ks.length){avisar(ks);programar(500);aviso("Recuperé "+ks.length+(ks.length===1?" cambio que no se había":" cambios que no se habían")+" subido. Ya los estoy guardando.")}}
 function aplicarHist(g,campo){grabando=false;const ks=[];
-  try{for(const [k,e] of g){const v=e[campo]===null?null:JSON.parse(JSON.stringify(e[campo]));if(v===null)docs.delete(k);else docs.set(k,v);pend.set(k,v);ks.push(k)}}finally{grabando=true}
+  try{for(const [k,e] of g){let v=e[campo]===null?null:JSON.parse(JSON.stringify(e[campo]));
+      /* en una lista se deshace solo lo que cambiaste vos: lo que llegó de otro lado queda */
+      {const de=e[campo==="antes"?"despues":"antes"];if(v&&de&&esLista(k)&&docs.has(k))v=mezclar(de,v,docs.get(k))}
+      if(v===null)docs.delete(k);else docs.set(k,v);pend.set(k,v);ks.push(k)}}finally{grabando=true}
   avisar(ks);difundir(ks);programar();window.dispatchEvent(new CustomEvent("gh-historial"))}
 window.deshacer=()=>{clearTimeout(tGrupoH);tGrupoH=null;grupoH=null;const g=hist.atras.pop();if(!g)return false;aplicarHist(g,"antes");hist.adelante.push(g);return true};
 window.rehacer=()=>{clearTimeout(tGrupoH);tGrupoH=null;grupoH=null;const g=hist.adelante.pop();if(!g)return false;aplicarHist(g,"despues");hist.atras.push(g);return true};
@@ -4654,6 +4688,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:170,f:"21 de diciembre",it:[
+  ["*Las listas ya no se pisan entre ellas.* Si tenías la misma lista abierta en dos lados (dos pestañas, la compu y el celu), a veces lo que anotabas en uno no aparecía en el otro, y hasta se podía perder algún renglón. Ahora se juntan los cambios de los dos, renglón por renglón.",null,1]]},
  {n:169,f:"19 de diciembre",it:[
   ["*Lo que le dictás a la plancha de un post-it ahora queda escrito en una nota*, no en otro post-it. Si querés un post-it, arrancá con «nuevo post-it, …».",null,1]]},
  {n:168,f:"17 de diciembre",it:[
@@ -5676,7 +5712,9 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("pila-vista").hi
 $("h-a-pila").onclick=()=>{if(!abierto||abierto.k!=="ideas")return;abierto.doc.sacada=false;abierto.doc.pila="";escribir(cols.ideas,abierto.id,{sacada:false,pila:""});$("panel-mas").hidden=true;$("h-a-pila").hidden=true;toast("Volvió a la pila de Keep.")};
 
 /* ---------- Listas de tareas: cada una vive en «tareas/». Se muestran en la plancha, adentro de post-its, o en los dos lados a la vez (es la misma lista) ---------- */
-let listas=[],colTareas=null,docTareasVieja=null,tareasCargadas=false,migrandoTar=false;const nodosTar=new Map(),listasNuevas=new Set();
+/* L._b = la última versión guardada o recibida; L._ext = cuántas veces llegaron cambios de otro lado mientras escribías acá */
+let listas=[],colTareas=null,docTareasVieja=null,tareasCargadas=false,migrandoTar=false,componiendo=false;
+addEventListener("compositionstart",()=>{componiendo=true},true);addEventListener("compositionend",()=>{componiendo=false;setTimeout(()=>{try{pintarTareas()}catch(_){}},0)},true);const nodosTar=new Map(),listasNuevas=new Set();
 const tecleaEn=c=>{if(c&&c.querySelector&&c.querySelector(".tr-item.tr-arr"))return true;const a=document.activeElement;return !!(c&&a&&c.contains(a)&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"))};
 /* reordenar tareas: se arrastran de la manijita ⋮⋮. Las tachadas se quedan en su lugar (no se van al fondo) */
 function ordenarTareas(L,ids){const pend=ids.map(id=>L.lista.find(z=>z.id===id)).filter(Boolean),resto=L.lista.filter(z=>!ids.includes(z.id));L.lista=[...pend,...resto];guardarLista(L);pintarTareas()}
@@ -5772,17 +5810,31 @@ function alternarImp(L){L.imp=!L.imp;guardarLista(L);try{pintarTareas(L.id)}catc
 const refsLista=id=>data.ideas.filter(i=>(i.bloques||[]).some(b=>b.t==="tar"&&b.ref===id));
 const firmaLista=(L,modo)=>JSON.stringify([(L.lista||[]).map(t=>{const i=t.p&&ideaDe(t.p);return i?i.id+(i.numero||"")+(i.texto||"").slice(0,24)+colorDe("ideas",i):""}).join(),etiquetas().map(e=>e.id+e.color+e.nombre).join(),L.titulo||"",!!L.precios,!!L.imp,limpiarItems(L.lista),!!L.enPlancha,modo==="hoja"?abierto&&abierto.id:"",refsLista(L.id).map(i=>i.id+":"+(i.numero||"")+":"+(i.texto||"").slice(0,30))]);
 const editandoLista=id=>[...document.querySelectorAll('[data-lista="'+id+'"]')].some(tecleaEn);
+const limpiaL=x=>{const r={titulo:x.titulo||"",enPlancha:!!x.enPlancha,lista:limpiarItems(x.lista)};for(const k of ["creado","precios","imp","mod","x","y","w"])if(x[k])r[k]=x[k];for(const k of ["x","y"])if(typeof x[k]==="number")r[k]=x[k];return r};
+/* ¿hay algo acá que todavía no se guardó? (salir de un renglón sin cambiar nada no tiene que guardar la lista entera) */
+const sinGuardarL=L=>{if(!L._b)return true;const a=limpiaL(L),b=JSON.parse(L._b);delete a.mod;delete b.mod;return JSON.stringify(a)!==JSON.stringify(b)};
+/* llegó la lista de otro lado mientras escribías en ella: se suma lo que cambió sin tocar lo tuyo */
+function sumarDeAfuera(L,v){const llega=limpiaL(v),antes=limpiaL(L),m=limpiaL(window.__mezclarLista(L._b?JSON.parse(L._b):null,antes,llega));L._b=JSON.stringify(llega);
+  const x=JSON.stringify,z=o=>x({...o,mod:0});if(z(m)===z(antes)){L.mod=m.mod;return}
+  for(const k of Object.keys(antes))if(!(k in m)&&k!=="lista")delete L[k];const {lista,...resto}=m;Object.assign(L,resto);
+  const mios=new Map((L.lista||[]).map(t=>[t.id,t]));L.lista=lista.map(t=>{const o=mios.get(t.id);if(!o)return t;for(const k of Object.keys(o))if(!k.startsWith("_")&&!(k in t))delete o[k];return Object.assign(o,t)});L._ext=(L._ext||0)+1}
+/* repinta una lista donde está el cursor y lo deja donde estaba, con lo que ibas escribiendo */
+function repintarConCursor(c,L,modo){const a=document.activeElement,cl=["tr-tit","tr-nueva","tr-v","tr-precio"].find(k=>a.classList.contains(k)),it=a.closest(".tr-item"),val=a.value;let sel=null;try{sel=[a.selectionStart,a.selectionEnd]}catch(_){}
+  a.onblur=null;armarLista(c,L,modo);if(!cl)return;const n=it?[...c.querySelectorAll(".tr-item")].filter(f=>f.dataset.id===it.dataset.id).map(f=>f.querySelector("."+cl))[0]:c.querySelector("."+cl);
+  if(!n)return;if(cl==="tr-nueva"||cl==="tr-precio")n.value=val;n.focus({preventScroll:true});if(sel)try{n.setSelectionRange(sel[0],sel[1])}catch(_){}}
+function repasarLista(c,L,modo,foco){if(foco===L.id||!tecleaEn(c)){if(foco===L.id||c._f!==firmaLista(L,modo))armarLista(c,L,modo);return}
+  if((c._e||0)!==(L._ext||0)&&!componiendo&&!c.querySelector(".tr-item.tr-arr"))repintarConCursor(c,L,modo)}
 function guardarLista(L,remoto){if(!colTareas||!L||!L.id)return;if(!remoto)L.mod=Date.now();if(L.imp)ordenarPorImp(L);const o={titulo:L.titulo||"",tablero:"ideas",enPlancha:!!L.enPlancha,creado:L.creado||Date.now(),lista:limpiarItems(L.lista)};if(L.precios)o.precios=true;if(L.imp)o.imp=true;if(L.mod)o.mod=L.mod;if(!remoto)setTimeout(()=>empujarListaVivo(L.id),0);
   if(typeof L.x==="number"&&typeof L.y==="number"){o.x=L.x;o.y=L.y}if(L.w)o.w=L.w;colTareas.doc(L.id).set(o).catch(()=>toast("No se guardaron las tareas. Revisá la conexión."))}
 async function nuevaLista(extra){if(!colTareas)return null;const o={titulo:"",tablero:"ideas",enPlancha:false,creado:Date.now(),lista:[],...extra};
   try{const r=await colTareas.add(o);listasNuevas.add(r.id);return r.id}catch(_){toast("No se pudo crear la lista.");return null}}
 function nombreLista(L){return (L.titulo||"").trim()||"Lista"}
 function enfocarLista(id,sel){const f=()=>{const raiz=abierto?$("capa-hoja"):document.documentElement.classList.contains("plano")?$("lista-plana"):$("capa-main");const n=raiz&&raiz.querySelector('[data-lista="'+id+'"] '+(sel||".tr-nueva"));if(n){n.focus({preventScroll:true});return true}return false};if(!f())requestAnimationFrame(f)}
-function armarLista(cont,L,modo){cont.dataset.lista=L.id;cont._f=firmaLista(L,modo);if(!Array.isArray(L.lista))L.lista=[];
+function armarLista(cont,L,modo){cont.dataset.lista=L.id;cont._f=firmaLista(L,modo);cont._e=L._ext||0;if(!Array.isArray(L.lista))L.lista=[];
   const todas=L.lista,pend=todas.filter(t=>!t.hecho),hechas=todas.filter(t=>t.hecho);
   const cab=el("div","tr-cab");cab.title=modo==="plana"?"":"Arrastrá de acá para mover";
   const ti=el("textarea","tr-tit");ti.rows=1;requestAnimationFrame(()=>autosize(ti));ti.value=L.titulo||"";ti.placeholder="Lista";ti.setAttribute("aria-label","Nombre de la lista");
-  ti.oninput=()=>{if(/\n/.test(ti.value))ti.value=ti.value.replace(/\n+/g," ");autosize(ti);L.titulo=ti.value;clearTimeout(L._tt);L._tt=setTimeout(()=>guardarLista(L),700)};ti.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ti.blur();setTimeout(()=>{const n=[...document.querySelectorAll(`[data-lista="${L.id}"] .tr-nueva`)].find(z=>z.getClientRects().length);n&&n.focus()},60)}};ti.onblur=()=>{clearTimeout(L._tt);guardarLista(L);setTimeout(()=>pintarTareas(),0)};
+  ti.oninput=()=>{if(/\n/.test(ti.value))ti.value=ti.value.replace(/\n+/g," ");autosize(ti);L.titulo=ti.value;clearTimeout(L._tt);L._tt=setTimeout(()=>guardarLista(L),700)};ti.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ti.blur();setTimeout(()=>{const n=[...document.querySelectorAll(`[data-lista="${L.id}"] .tr-nueva`)].find(z=>z.getClientRects().length);n&&n.focus()},60)}};ti.onblur=()=>{clearTimeout(L._tt);if(sinGuardarL(L))guardarLista(L);setTimeout(()=>pintarTareas(),0)};
   cab.append(ti);
   {const pb=el("button","tr-pesos"+(L.precios?" on":!L.precios&&pareceCompras(L)?" sug":""),"$");pb.type="button";pb.title=L.precios?"Sacar los precios de esta lista":pareceCompras(L)?"Parece una lista de compras: ponele precio a cada cosa y ves el total":"Ponerle precio a cada cosa y ver el total";pb.setAttribute("aria-label",pb.title);
     pb.onclick=e=>{e.stopPropagation();L.precios=!L.precios;guardarLista(L);pintarTareas(L.id);if(L.precios)setTimeout(()=>{const n=document.querySelector(`[data-lista="${L.id}"] .tr-precio`);n&&n.focus()},80)};cab.insertBefore(pb,cab.children[1])
@@ -5797,7 +5849,7 @@ function armarLista(cont,L,modo){cont.dataset.lista=L.id;cont._f=firmaLista(L,mo
     v.oninput=()=>{t.v=v.value;autosize(v);clearTimeout(t._tm);t._tm=setTimeout(()=>guardarLista(L),700)};
     v.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();v.blur()}else if(e.altKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")&&!t.hecho){e.preventDefault();clearTimeout(t._tm);moverTareaTecla(L,id,e.key==="ArrowUp"?-1:1)}};
     if(t.url)v.oninput=()=>{const x=v.value;t.v=x.trim()&&x.trim()!==(t.tt||"")?x:"";autosize(v);clearTimeout(t._tm);t._tm=setTimeout(()=>guardarLista(L),700)};
-    v.onblur=()=>{clearTimeout(t._tm);if(!t.url&&!(t.v||"").trim())L.lista=L.lista.filter(z=>z.id!==id);guardarLista(L);setTimeout(()=>pintarTareas(),0)};
+    v.onblur=()=>{clearTimeout(t._tm);if(!t.url&&!(t.v||"").trim())L.lista=L.lista.filter(z=>z.id!==id);if(sinGuardarL(L))guardarLista(L);setTimeout(()=>pintarTareas(),0)};
     const x=el("button","tr-x","×");x.type="button";x.setAttribute("aria-label","Borrar tarea");x.title="Borrar";x.onclick=()=>{L.lista=L.lista.filter(z=>z.id!==id);guardarLista(L);pintarTareas()};
     let cuerpo=v;if(t.url){f.classList.add("tr-link");const host=hostDe(t.url);cuerpo=el("div","tr-lk");
       const mini=el("a","tr-mini");mini.href=t.url;mini.target="_blank";mini.rel="noopener noreferrer";mini.title="Abrir";
@@ -5812,7 +5864,7 @@ function armarLista(cont,L,modo){cont.dataset.lista=L.id;cont._f=firmaLista(L,mo
     if(L.precios){const pr=el("input","tr-precio");pr.type="text";pr.inputMode="decimal";pr.placeholder="$";pr.setAttribute("aria-label","Precio");pr.value=typeof t.precio==="number"?(+t.precio).toLocaleString("es-AR",{maximumFractionDigits:2}):"";
       pr.oninput=()=>{const n=leerPrecio(pr.value);if(n===null)delete t.precio;else t.precio=n;pintarTotal();clearTimeout(t._tp);t._tp=setTimeout(()=>guardarLista(L),700)};
       pr.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();pr.blur();const ps=[...cont.querySelectorAll(".tr-precio")],i=ps.indexOf(pr);if(ps[i+1])ps[i+1].focus()}};
-      pr.onblur=()=>{clearTimeout(t._tp);guardarLista(L);if(typeof t.precio==="number")pr.value=(+t.precio).toLocaleString("es-AR",{maximumFractionDigits:2})};
+      pr.onblur=()=>{clearTimeout(t._tp);if(sinGuardarL(L))guardarLista(L);if(typeof t.precio==="number")pr.value=(+t.precio).toLocaleString("es-AR",{maximumFractionDigits:2})};
       if(t.noSuma)f.classList.add("no-suma");const ns=el("button","tr-ns","Σ");ns.type="button";ns.title=t.noSuma?"No se suma al total (es una opción). Tocá para sumarlo":"Se suma al total. Tocá si es una opción y no querés sumarlo";ns.setAttribute("aria-label",ns.title);ns.setAttribute("aria-pressed",t.noSuma?"false":"true");
       ns.onclick=()=>{if(t.noSuma)delete t.noSuma;else t.noSuma=true;guardarLista(L);pintarTareas(L.id)};acc.prepend(ns);f.append(h,ok,cuerpo,pr,acc)}
     else f.append(h,ok,cuerpo,acc);requestAnimationFrame(()=>autosize(v));return f});
@@ -5841,17 +5893,17 @@ function nodoListaPlancha(id){const n=el("div","tareas");n.dataset.lista=id;
   arrastrable(n,lzMain,{solo:".tr-cab",inicio:()=>({x:parseFloat(n.style.left)||0,y:parseFloat(n.style.top)||0}),mover:(x,y)=>{n.style.left=x+"px";n.style.top=y+"px"},
     soltar:()=>{const L=listas.find(z=>z.id===id);if(!L)return;L.x=Math.round(parseFloat(n.style.left));L.y=Math.round(parseFloat(n.style.top));limCache=null;guardarLista(L)}});return n}
 function pintarListasPlana(box,foco){const ls=listas.filter(l=>l.enPlancha),ids=new Set(ls.map(l=>l.id));[...box.children].forEach(c=>{if(!ids.has(c.dataset.lista))c.remove()});
-  for(const L of ls){let c=box.querySelector(':scope>[data-lista="'+L.id+'"]');if(!c){c=el("div","tareas plana");c.dataset.lista=L.id;box.append(c)}if(foco===L.id||(!tecleaEn(c)&&c._f!==firmaLista(L,"plana")))armarLista(c,L,"plana")}}
+  for(const L of ls){let c=box.querySelector(':scope>[data-lista="'+L.id+'"]');if(!c){c=el("div","tareas plana");c.dataset.lista=L.id;box.append(c)}repasarLista(c,L,"plana",foco)}}
 /* en la plancha la lista se ensancha arrastrando el borde derecho */
 function asaLista(n,L){if(!n.classList.contains("ensanchando")){const w=L.w?L.w+"px":"";if(n.style.width!==w){n.style.width=w;n.querySelectorAll(".tr-v,.tr-tit").forEach(autosize)}}if(n.querySelector(":scope>.tr-asa"))return;const asa=el("div","asa lado tr-asa");asa.title="Arrastrá para ensanchar o angostar la lista";n.append(asa);
   redimensionable(asa,lzMain,{inicio:()=>n.offsetWidth,mover:w=>{n.classList.add("ensanchando");n.style.width=Math.max(200,Math.min(900,w))+"px";n.querySelectorAll(".tr-v,.tr-tit").forEach(autosize)},soltar:()=>{n.classList.remove("ensanchando");const LL=listas.find(z=>z.id===n.dataset.lista);if(!LL)return;LL.w=Math.round(parseFloat(n.style.width));limCache=null;guardarLista(LL)}})}
 function pintarBloqueTar(n,b,foco){const L=listas.find(z=>z.id===b.ref);let c=n.querySelector(":scope>.tareas");
   if(!L){if(c)c.remove();let m=n.querySelector(":scope>.tr-falta");if(!m){m=el("p","tr-falta");n.prepend(m)}m.textContent=!tareasCargadas||listasNuevas.has(b.ref)?"…":"Esta lista se borró. Podés quitarla.";return}
-  n.querySelector(":scope>.tr-falta")?.remove();if(!c){c=el("div","tareas en-hoja");n.prepend(c)}if(foco===L.id||(!tecleaEn(c)&&c._f!==firmaLista(L,"hoja")))armarLista(c,L,"hoja")}
+  n.querySelector(":scope>.tr-falta")?.remove();if(!c){c=el("div","tareas en-hoja");n.prepend(c)}repasarLista(c,L,"hoja",foco)}
 function pintarTareas(foco){const ver=vista==="ideas"&&tareasCargadas,vivos=new Set();let k=0;
   if(ver)for(const L of listas.filter(l=>l.enPlancha)){vivos.add(L.id);let n=nodosTar.get(L.id);if(!n){n=nodoListaPlancha(L.id);nodosTar.set(L.id,n);$("capa-main").append(n)}
     if(!n.classList.contains("arrastrando")){const p=posLista(L,typeof L.x==="number"?0:k++);n.style.left=p.x+"px";n.style.top=p.y+"px"}
-    if(foco===L.id||(!tecleaEn(n)&&n._f!==firmaLista(L,"plancha")))armarLista(n,L,"plancha");asaLista(n,L)}
+    repasarLista(n,L,"plancha",foco);asaLista(n,L)}
   for(const [id,n] of nodosTar)if(!vivos.has(id)){n.remove();nodosTar.delete(id)}
   const box=$("lista-plana")&&$("lista-plana").querySelector(":scope>.tr-plana");if(box)pintarListasPlana(box,foco);
   if(abierto)document.querySelectorAll("#capa-hoja .pieza.btar").forEach(n=>{const b=abierto.doc.bloques.find(x=>x.id===n.dataset.bid);if(b)pintarBloqueTar(n,b,foco)});try{pintarTareasPostit()}catch(_){}}
@@ -6370,9 +6422,9 @@ drawComposer();setVista(vista);try{if(!window.__lado&&localStorage.getItem("pest
   docPila=db.doc("config/pila");docPila.onSnapshot(s=>{pilaCargada=true;const d=s.exists&&s.data();if(d&&isFinite(d.x)&&isFinite(d.y)){pilaPos={x:d.x,y:d.y};limCache=null}pilaTitulo=(d&&d.titulo)||"";keepOrden=Array.isArray(d&&d.orden)?d.orden:[];pintarPila()},()=>{});
   colPilas=db.collection("pilas");colPilas.onSnapshot(s=>{pilas=s.docs.map(d=>({id:d.id,...d.data()}));pilasCargadas=true;limCache=null;pintarMain()},()=>{});
   colTareas=db.collection("tareas");colTareas.onSnapshot(sn=>{const viejas=new Map(listas.map(l=>[l.id,l]));
-    listas=sn.docs.map(d=>{const v=d.data(),o=viejas.get(d.id);if(o&&editandoLista(d.id))return o;const nl=(v.lista||[]).map(t=>({...t}));
-      if(o){for(const k of Object.keys(o))if(k!=="id"&&k!=="lista"&&!k.startsWith("_"))delete o[k];const {lista:_l,...resto}=v;Object.assign(o,resto);o.lista=JSON.stringify(limpiarItems(o.lista))===JSON.stringify(limpiarItems(nl))?o.lista:nl;return o}
-      return {id:d.id,...v,lista:nl}});for(const id of [...listasNuevas])if(listas.some(l=>l.id===id))listasNuevas.delete(id);
+    listas=sn.docs.map(d=>{const v=d.data(),o=viejas.get(d.id);if(o&&editandoLista(d.id)){sumarDeAfuera(o,v);return o}const nl=(v.lista||[]).map(t=>({...t}));
+      if(o){for(const k of Object.keys(o))if(k!=="id"&&k!=="lista"&&!k.startsWith("_"))delete o[k];const {lista:_l,...resto}=v;Object.assign(o,resto);o.lista=JSON.stringify(limpiarItems(o.lista))===JSON.stringify(limpiarItems(nl))?o.lista:nl;o._b=JSON.stringify(limpiaL(v));return o}
+      return {id:d.id,...v,lista:nl,_b:JSON.stringify(limpiaL(v))}});for(const id of [...listasNuevas])if(listas.some(l=>l.id===id))listasNuevas.delete(id);
     tareasCargadas=true;limCache=null;pintarTareas();pintarLista();migrarLinksPlancha();if(docTareasVieja)docTareasVieja.get().then(x=>migrarTareasViejas(x.exists&&x.data())).catch(()=>{})},()=>{});
   docTareasVieja=db.doc("config/tareas");
   colDeco=db.collection("deco");
@@ -8249,6 +8301,6 @@ if(window.__demo){(function(){
 </script>
 <script src="dictado.js?v=1"></script>
 <script src="celu.js?v=21"></script>
-<script src="agenda.js?v=11"></script>
+<script src="agenda.js?v=12"></script>
 </body>
 </html>
