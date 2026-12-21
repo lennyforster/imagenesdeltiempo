@@ -504,7 +504,7 @@ function pintarPend(foco){if(typeof foco!=="string")foco=null;if(!foco&&cPend.co
       pie.append(vt,btn("ag-sacar","Quitar del dashboard",()=>{conf.listas=conf.listas.filter(x=>x!==id);guardarConf();pintarPend();aviso("La saqué del dashboard. La lista sigue donde estaba.")},"Sacarla del dashboard (no se borra)"))}
     else c=w.querySelector(".tareas");
     try{if(foco===id){const a=document.activeElement,sel=a&&c.contains(a)?(a.classList.contains("tr-tit")?".tr-tit":".tr-nueva"):".tr-nueva";armarLista(c,L,"hoja");const n=c.querySelector(sel);if(n){n.focus({preventScroll:true});actP=n}}
-      else if(!tecleaEn(c)&&c._f!==firmaLista(L,"hoja"))armarLista(c,L,"hoja")}catch(e){console.error(e)}
+      else{const enc=c.contains(document.activeElement);repasarLista(c,L,"hoja");if(enc)actP=document.activeElement}}catch(e){console.error(e)}
     {const nh=(L.lista||[]).filter(x=>x&&x.hecho).length,ver=verHechasP.has(id),vt=w.querySelector(".ag-vertach");w.classList.toggle("ver-hechas",ver);
       if(vt){vt.hidden=!nh&&!ver;vt.textContent=ver?"Ocultar las tachadas":"Ver las tachadas ("+nh+")";vt.title=ver?"Esconder lo que ya tachaste":"Mostrar lo que ya tachaste (para destacharlo)"}
       for(const n of c.querySelectorAll(".tr-item.hecha")){const kk=id+"|"+n.dataset.id;if(!ver&&saliendo(kk))conSale(n,kk);else{n.classList.remove("ag-sale");n.style.animationDelay=""}}
