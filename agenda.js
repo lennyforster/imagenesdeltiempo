@@ -516,26 +516,27 @@ function festCierres(h,ls,todas){const sal=x=>x.est==="Enviada"&&saliendo("f:"+x
     if(festFuera){const o=x=>F_ESTADOS.indexOf(x.est)===5?9:porMandar(x)?8:0;for(const x of fuera.sort((a,b)=>o(a)-o(b)))h.append(filaConv(x,todas))}}}
 function festAnio(h,ls,todas){const hoy=hoyK(),y0=+hoy.slice(0,4),m0=+hoy.slice(5,7)-1;
   const con=ls.filter(x=>x.ea&&(x.eb||x.ea)>=hoy&&(enJuego(x)||x.est==="Por decidir")),dudas=con.filter(x=>x.est==="Por decidir").length;
-  const xs=con.filter(x=>festDudas||enJuego(x)).sort((a,b)=>a.ea<b.ea?-1:a.ea>b.ea?1:a.eb<b.eb?-1:1);
+  /* si no hay ninguno en juego (ActionGay, INSTRUCCIONES), muestra directo los que están por decidir */
+  const nadie=!con.some(enJuego);const xs=con.filter(x=>festDudas||nadie||enJuego(x)).sort((a,b)=>a.ea<b.ea?-1:a.ea>b.ea?1:a.eb<b.eb?-1:1);
   const mesDe=k=>(+k.slice(0,4)-y0)*12+(+k.slice(5,7)-1)-m0;
   const M=Math.min(18,Math.max(6,...xs.map(x=>mesDe(x.eb||x.ea)+1)));
   /* todos los meses miden lo mismo; el final de un evento cuenta el día entero */
   const pos=(k,fin)=>{const d=deClave(k),dm=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return Math.max(0,Math.min(100,(mesDe(k)+(d.getDate()-(fin?0:1))/dm)/M*100))};
   const eje=todas.find(x=>x.eje&&x.ea&&x.est!=="No quedó"&&x.est!=="Descartada"&&(!festProy||x.pn===festProy));
   const caja=mk("div","fs-anio");caja.style.setProperty("--m",M);h.append(caja);
-  const cb=mk("div","fs-fila fs-cab"),ms=mk("div","fs-meses");for(let i=0;i<M;i++)ms.append(mk("span",null,M>9?F_CORTOS[(m0+i)%12].slice(0,3):F_CORTOS[(m0+i)%12]));cb.append(mk("span"),ms);caja.append(cb);
+  const cb=mk("div","fs-fila fs-cab"),ms=mk("div","fs-meses");for(let i=0;i<M;i++)ms.append(mk("span",null,enCelu&&M>15?F_CORTOS[(m0+i)%12][0]:F_CORTOS[(m0+i)%12]));cb.append(mk("span"),ms);caja.append(cb);
   for(const x of xs){const r=mk("div","fs-fila"),p=mk("div","fs-pista");r.append(nomFest(x),p);p.style.setProperty("--e",F_COLOR[x.est]||"var(--soft)");
     if(eje){const b=mk("i","fs-eje");b.style.left=pos(eje.ea)+"%";b.style.width=(pos(eje.eb||eje.ea,true)-pos(eje.ea))+"%";p.append(b)}
     const hy=mk("i","fs-hoy");hy.style.left=pos(hoy)+"%";p.append(hy);
     const cie=porMandar(x)?proxCierre(x):null;if(cie){const c=mk("i","fs-cierre");c.style.left=pos(cie)+"%";c.title="Mandar antes del "+corta(cie)+(x.ok?"":" (estimado)");p.append(c)}
     const a=pos(x.ea),z=pos(x.eb||x.ea,true),b=mk("i","fs-barra"+(x.apx?" apx":""));b.style.left=a+"%";b.style.width=(z-a)+"%";b.title=x.n+": "+evTexto(x);p.append(b);
-    const t=mk("span","fs-cuando",evCorto(x));if(z>75){t.style.right="calc("+(100-a)+"% + 6px)"}else t.style.left="calc("+z+"% + 6px)";p.append(t);
+    const t=mk("span","fs-cuando",evCorto(x));if(z>75&&!(cie&&z<85&&pos(cie)>a-25)){t.style.right="calc("+(100-a)+"% + 6px)"}else t.style.left="calc("+z+"% + 6px)";p.append(t);
     if(festAbierta===x.id)r.append(detalleFest(x,todas));caja.append(r)}
   if(!xs.length)h.append(mk("p","ag-vacio","Todavía no hay festivales con fecha en este recorrido."));
   else{const rf=mk("div","fs-ref"),it=(cl,tx,col)=>{const s=mk("span"),i=mk("i",cl);if(col)i.style.setProperty("--e",col);s.append(i,tx);rf.append(s)};
     for(const e of ["Por mandar","Enviada","Quedó","Por decidir"])if(xs.some(x=>x.est===e))it("fs-barra",e,F_COLOR[e]);
     if(xs.some(x=>x.apx))it("fs-barra apx","Fecha aproximada","var(--soft)");if(xs.some(x=>porMandar(x)&&proxCierre(x)))it("fs-cierre","Mandar antes de","var(--soft)");if(eje)it("fs-eje",eje.n);h.append(rf)}
-  if(dudas){const p=mk("div","ag-pie");p.append(btn("ag-link",festDudas?"Esconder los que están por decidir":"Sumar los que están por decidir ("+dudas+")",()=>{festDudas=!festDudas;pintarFest()}));h.append(p)}}
+  if(dudas&&!nadie){const p=mk("div","ag-pie");p.append(btn("ag-link",festDudas?"Esconder los que están por decidir":"Sumar los que están por decidir ("+dudas+")",()=>{festDudas=!festDudas;pintarFest()}));h.append(p)}}
 function festRecorrido(h){const R=festD&&festD.rec,w=mk("div","fs-rec");h.append(w);if(R.titulo){const t=mk("h3",null,R.titulo);t.style.marginTop="0";w.append(t)}if(R.bajada)w.append(mk("p",null,R.bajada));
   for(const s of R.sec||[]){w.append(mk("h3",null,s.t));for(const f of s.filas||[]){const r=mk("div","fs-paso"),c=mk("div");c.append(f[1]||"");if(f[2])c.append(mk("small",null,f[2]));r.append(mk("b",null,f[0]||""),c);w.append(r)}}}
 function pintarFest(){const hay=!!(festD&&Array.isArray(festD.conv)&&festD.conv.length);if(cFest.hidden===hay){cFest.hidden=!hay;pedirAcomodar()}if(!hay)return;
