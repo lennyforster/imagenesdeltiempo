@@ -515,9 +515,9 @@ function festCierres(h,ls,todas){const sal=x=>x.est==="Enviada"&&saliendo("f:"+x
   const fuera=ls.filter(x=>!vivas.includes(x));if(fuera.length){const env=fuera.filter(x=>!porMandar(x)&&x.est!=="Descartada").length;const p=mk("div","ag-pie");p.append(btn("ag-link",festFuera?"Ocultar las enviadas y las que quedaron afuera":"Ver enviadas ("+env+") y las que quedaron afuera ("+(fuera.length-env)+")",()=>{festFuera=!festFuera;pintarFest()}));h.append(p);
     if(festFuera){const o=x=>F_ESTADOS.indexOf(x.est)===5?9:porMandar(x)?8:0;for(const x of fuera.sort((a,b)=>o(a)-o(b)))h.append(filaConv(x,todas))}}}
 function festAnio(h,ls,todas){const hoy=hoyK(),y0=+hoy.slice(0,4),m0=+hoy.slice(5,7)-1;
-  const con=ls.filter(x=>x.ea&&(x.eb||x.ea)>=hoy&&(enJuego(x)||x.est==="Por decidir")),dudas=con.filter(x=>x.est==="Por decidir").length;
-  /* si no hay ninguno en juego (ActionGay, INSTRUCCIONES), muestra directo los que están por decidir */
-  const nadie=!con.some(enJuego);const xs=con.filter(x=>festDudas||nadie||enJuego(x)).sort((a,b)=>a.ea<b.ea?-1:a.ea>b.ea?1:a.eb<b.eb?-1:1);
+  const con=ls.filter(x=>x.ea&&(x.eb||x.ea)>=hoy&&(enJuego(x)||x.est==="Por decidir")),fijo=x=>enJuego(x)||x.imp,dudas=con.filter(x=>!fijo(x)).length;
+  /* siempre van los que están en juego y los importantes; si no hay ninguno en juego (ActionGay, INSTRUCCIONES), también los que están por decidir */
+  const nadie=!con.some(enJuego);const xs=con.filter(x=>festDudas||nadie||fijo(x)).sort((a,b)=>a.ea<b.ea?-1:a.ea>b.ea?1:a.eb<b.eb?-1:1);
   const mesDe=k=>(+k.slice(0,4)-y0)*12+(+k.slice(5,7)-1)-m0;
   const M=Math.min(18,Math.max(6,...xs.map(x=>mesDe(x.eb||x.ea)+1)));
   /* todos los meses miden lo mismo; el final de un evento cuenta el día entero */
@@ -536,7 +536,7 @@ function festAnio(h,ls,todas){const hoy=hoyK(),y0=+hoy.slice(0,4),m0=+hoy.slice(
   else{const rf=mk("div","fs-ref"),it=(cl,tx,col)=>{const s=mk("span"),i=mk("i",cl);if(col)i.style.setProperty("--e",col);s.append(i,tx);rf.append(s)};
     for(const e of ["Por mandar","Enviada","Quedó","Por decidir"])if(xs.some(x=>x.est===e))it("fs-barra",e,F_COLOR[e]);
     if(xs.some(x=>x.apx))it("fs-barra apx","Fecha aproximada","var(--soft)");if(xs.some(x=>porMandar(x)&&proxCierre(x)))it("fs-cierre","Mandar antes de","var(--soft)");if(eje)it("fs-eje",eje.n);h.append(rf)}
-  if(dudas&&!nadie){const p=mk("div","ag-pie");p.append(btn("ag-link",festDudas?"Esconder los que están por decidir":"Sumar los que están por decidir ("+dudas+")",()=>{festDudas=!festDudas;pintarFest()}));h.append(p)}}
+  if(dudas&&!nadie){const p=mk("div","ag-pie");p.append(btn("ag-link",festDudas?"Esconder los demás por decidir":"Sumar los demás por decidir ("+dudas+")",()=>{festDudas=!festDudas;pintarFest()}));h.append(p)}}
 function festRecorrido(h){const R=festD&&festD.rec,w=mk("div","fs-rec");h.append(w);if(R.titulo){const t=mk("h3",null,R.titulo);t.style.marginTop="0";w.append(t)}if(R.bajada)w.append(mk("p",null,R.bajada));
   for(const s of R.sec||[]){w.append(mk("h3",null,s.t));for(const f of s.filas||[]){const r=mk("div","fs-paso"),c=mk("div");c.append(f[1]||"");if(f[2])c.append(mk("small",null,f[2]));r.append(mk("b",null,f[0]||""),c);w.append(r)}}}
 function pintarFest(){const hay=!!(festD&&Array.isArray(festD.conv)&&festD.conv.length);if(cFest.hidden===hay){cFest.hidden=!hay;pedirAcomodar()}if(!hay)return;
