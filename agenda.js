@@ -7,9 +7,9 @@
      panel/hoy.json     lo escribe cada mañana el «Buen día» (tarea programada de Claude): {fecha, hecho, saludo, hoy:[{t,proy,urg,sub:["subtarea",…] opcional}],
                         proyectos:[{nombre,titulo,estado,pend:[],prox:{d,h,t} o [{d,h,t},…],act}], fechas:[{d,h,t,proy}], mails:[{de,asunto,pide,hasta,url,proy,urg}], avisos:[]}
      panel/festivales.json  las convocatorias del año (las carga Claude desde la planilla; la web solo lo lee): {act:"AAAA-MM-DD", planilla:url,
-                        conv:[{id, n:nombre, pn:proyecto corto, proy:nombre como en hoy.json, d:"mandar antes de", c:"cierre final", est, pri:"A|B|C", ev:texto del evento, ea, eb:fechas del evento, apx:true si son aproximadas, costo, nota, ok:true si la fecha es de esta edición, url o fuente, mot:por qué quedó afuera, ec:etiqueta corta del evento, eje:true = el festival que ordena el año}],
+                        conv:[{id, n:nombre, pn:proyecto corto, proy:nombre como en hoy.json, d:"mandar antes de", c:"cierre final", est, pri:"A|B|C" (A = importante, va resaltada), ev:texto del evento, ea, eb:fechas del evento, apx:true si son aproximadas, costo, nota, ok:true si la fecha es de esta edición, url o fuente, mot:por qué quedó afuera, ec:etiqueta corta del evento, eje:true = el festival que ordena el año}],
                         rec:{titulo,bajada,sec:[{t,filas:[[qué, texto, por qué]]}]}}. Si no está, el módulo no aparece.
-     config/festivales.json lo que cambiaste vos en ese módulo: {e:{id:{e:estado, ts}}, mias:[{id,n,pn,d,creado}]}. Tu estado le gana al de la planilla.
+     config/festivales.json lo que cambiaste vos en ese módulo: {e:{id:{e:estado, ts, imp:true|false si la marcaste o desmarcaste como importante}}, mias:[{id,n,pn,d,creado}]}. Tu estado le gana al de la planilla.
    Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
    Los pendientes son listas comunes (tareas/): se tachan, quedan en el diario, se ven en el celu.
    Lo que tachás se va: queda un segundo tachado y se esconde («Ver lo que tachaste» / «Ver las tachadas» lo muestra para destacharlo).
@@ -270,6 +270,8 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .fs-nom{border:0;background:none;padding:0;margin:0;color:inherit;font:600 14.5px/1.35 var(--ui);text-align:left;cursor:pointer;overflow-wrap:anywhere}
 .fs-nom:hover{text-decoration:underline;text-underline-offset:2px}
 .fs-it.duda .fs-nom{font-weight:500;color:var(--muted)}
+.fs-imp{background:#ffc2a1;border-radius:3px;padding:1px 5px;margin-left:-5px;-webkit-box-decoration-break:clone;box-decoration-break:clone;color:var(--ink);font-weight:600}
+.fs-filtro .ag-tag.fs-solo{background:#ffc2a1;color:var(--ink)}.fs-filtro .ag-tag.fs-solo[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .fs-it.hecha .fs-nom{text-decoration:line-through;color:var(--soft)}
 .fs-sub{display:block;font:500 12px/1.4 var(--ui);color:var(--soft)}
 .fs-cie{text-align:right;font:600 12.5px/20px var(--mono);white-space:nowrap}
@@ -459,13 +461,13 @@ function filaEvento(e){const r=mk("div","ag-it evento");const pt=mk("span","ag-p
   const ex=[e.hasta?"hasta el "+corta(e.hasta):"",e.cal||""].filter(Boolean).join(" · ");if(ex)tx.append(mk("small",null,ex));r.append(tx,mk("span"));return r}
 
 /* ---------- Festivales y convocatorias: por fecha de cierre, el año entero y el recorrido ---------- */
-const OTROS="*otros";let festD=null,festMio={e:{},mias:[]},festVista=LSg("agenda_fest")||"cierres",festProy=LSg("agenda_festproy")||"",festAbierta=null,festDudas=false,festFuera=false;const festMeses=new Map();
+const OTROS="*otros";let festD=null,festMio={e:{},mias:[]},festVista=LSg("agenda_fest")||"cierres",festProy=LSg("agenda_festproy")||"",festAbierta=null,festDudas=false,festFuera=false,festSolo=false;const festMeses=new Map();
 const F_ESTADOS=["Por decidir","Por mandar","Enviada","Quedó","No quedó","Descartada"];
 const F_COLOR={"Por mandar":"var(--link)","Enviada":"#2f8f6b","Quedó":"#d99a06","Por decidir":"#8d857b"};
 const F_CORTOS=MESES.map(m=>m.slice(0,3));
 const diaCorto=k=>{const d=deClave(k);return d.getDate()+"/"+(d.getMonth()+1)};
 function convs(){const e=festMio.e||{};const mias=(festMio.mias||[]).map(m=>({...m,est:"Por decidir",ok:true,mia:true}));
-  return [...((festD&&festD.conv)||[]),...mias].filter(x=>x&&x.id&&x.n).map(x=>{const mio=e[x.id]&&F_ESTADOS.includes(e[x.id].e)?e[x.id].e:"";return {...x,est:mio||x.est||"Por decidir",mot:mio?"":x.mot||""}})}
+  return [...((festD&&festD.conv)||[]),...mias].filter(x=>x&&x.id&&x.n).map(x=>{const mio=e[x.id]&&F_ESTADOS.includes(e[x.id].e)?e[x.id].e:"";const m=e[x.id]||{};return {...x,imp:typeof m.imp==="boolean"?m.imp:x.pri==="A",est:mio||x.est||"Por decidir",mot:mio?"":x.mot||""}})}
 const enJuego=x=>x.est==="Por mandar"||x.est==="Enviada"||x.est==="Quedó";
 const porMandar=x=>x.est==="Por mandar"||x.est==="Por decidir";
 /* la fecha que importa: «mandar antes de» y, si esa ya pasó, el cierre final */
@@ -476,7 +478,8 @@ const evCorto=x=>{if(!x.ea)return "";if(x.ec)return x.ec;const a=deClave(x.ea),b
 /* otros del mismo proyecto que caen en los mismos días (solo con fechas exactas) */
 const sePisa=(x,todas)=>!x.ea||x.apx?[]:todas.filter(y=>y.id!==x.id&&y.pn===x.pn&&y.ea&&!y.apx&&(enJuego(y)||y.est==="Por decidir")&&y.ea<=(x.eb||x.ea)&&(y.eb||y.ea)>=x.ea);
 function guardarFest(){if(!db)return;db.doc("config/festivales").set({e:festMio.e||{},mias:festMio.mias||[]}).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}
-function estadoFest(x,est){festMio.e={...(festMio.e||{}),[x.id]:{e:est,ts:Date.now()}};guardarFest();if(est==="Enviada"&&festVista==="cierres")despedir(["f:"+x.id]);pintarFest()}
+function estadoFest(x,est){festMio.e={...(festMio.e||{}),[x.id]:{...(festMio.e||{})[x.id],e:est,ts:Date.now()}};guardarFest();if(est==="Enviada"&&festVista==="cierres")despedir(["f:"+x.id]);pintarFest()}
+function importaFest(x){festMio.e={...(festMio.e||{}),[x.id]:{...(festMio.e||{})[x.id],imp:!x.imp,ts:Date.now()}};guardarFest();pintarFest()}
 function detalleFest(x,todas){const d=mk("div","fs-det");
   const ests=mk("div","fs-ests");for(const e of F_ESTADOS){const b=btn("ag-tag",e,()=>{if(x.est!==e)estadoFest(x,e)});b.setAttribute("aria-pressed",String(x.est===e));ests.append(b)}d.append(ests);
   if(x.nota)d.append(mk("p",null,x.nota));
@@ -487,16 +490,17 @@ function detalleFest(x,todas){const d=mk("div","fs-det");
   else if(x.fuente)m.append(mk("span","fs-sub","Fuente: "+x.fuente));
   const ch=x.proy?chipProy(x.proy):null;if(ch)m.append(ch);
   if(x.mia){const b=btn("ag-link","Borrar",()=>{if(!b._s){b._s=true;b.textContent="¿Seguro?";setTimeout(()=>{b._s=false;b.textContent="Borrar"},3000);return}festMio.mias=(festMio.mias||[]).filter(y=>y.id!==x.id);const e={...festMio.e};delete e[x.id];festMio.e=e;guardarFest();pintarFest()});m.append(b)}
-  if(m.children.length)d.append(m);return d}
+  m.append(btn("ag-link",x.imp?"Ya no es importante":"Marcar como importante",()=>importaFest(x)));
+  d.append(m);return d}
 const abrirFest=x=>{festAbierta=festAbierta===x.id?null:x.id;pintarFest()};
-function nomFest(x){const b=btn("fs-nom",x.n,()=>abrirFest(x));b.setAttribute("aria-expanded",String(festAbierta===x.id));return b}
+function nomFest(x){const b=btn("fs-nom",null,()=>abrirFest(x));b.append(mk("span",x.imp&&x.est!=="Descartada"&&x.est!=="No quedó"?"fs-imp":"",x.n));b.setAttribute("aria-expanded",String(festAbierta===x.id));return b}
 function filaConv(x,todas){const k="f:"+x.id,mandada=!porMandar(x),cie=proxCierre(x);const r=mk("div","fs-it"+(x.est==="Por decidir"?" duda":"")+(x.est==="Enviada"&&saliendo(k)?" hecha":""));if(x.est==="Enviada"&&saliendo(k))conSale(r,k);
   const ok=x.est==="Descartada"?mk("span"):btn("ag-ok",mandada?"✓":"",()=>estadoFest(x,mandada?"Por mandar":"Enviada"),mandada?"Volver a «Por mandar»":"Ya la mandé");
-  const c=mk("div");c.append(nomFest(x),mk("span","fs-sub",[x.est==="Descartada"&&x.mot?x.mot:mandada||x.est==="Por decidir"?x.est:"",festProy&&festProy!==OTROS?"":x.pn,x.pri==="A"&&porMandar(x)?"prioridad":"",evTexto(x)].filter(Boolean).join(" · ")));
+  const c=mk("div");c.append(nomFest(x),mk("span","fs-sub",[x.est==="Descartada"&&x.mot?x.mot:mandada||x.est==="Por decidir"?x.est:"",festProy&&festProy!==OTROS?"":x.pn,x.imp&&porMandar(x)?"importante":"",evTexto(x)].filter(Boolean).join(" · ")));
   const f=mk("div","fs-cie");if(cie&&porMandar(x)){const n=entre(hoyK(),cie);if(n<=7)f.classList.add("ya");f.append((x.ok?"":"≈ ")+diaCorto(cie),mk("small",null,cuando(cie).toLowerCase()))}else if(porMandar(x)&&x.d)f.append(diaCorto(x.c||x.d),mk("small",null,"cerró"));
   r.append(ok,c,f);if(festAbierta===x.id)r.append(detalleFest(x,todas));return r}
 function festCierres(h,ls,todas){const sal=x=>x.est==="Enviada"&&saliendo("f:"+x.id);
-  const vivas=ls.filter(x=>(porMandar(x)||sal(x))&&proxCierre(x)).sort((a,b)=>proxCierre(a)<proxCierre(b)?-1:proxCierre(a)>proxCierre(b)?1:(a.pri||"Z")<(b.pri||"Z")?-1:1);
+  const vivas=ls.filter(x=>(porMandar(x)||sal(x))&&proxCierre(x)).sort((a,b)=>proxCierre(a)<proxCierre(b)?-1:proxCierre(a)>proxCierre(b)?1:a.imp!==b.imp?(a.imp?-1:1):(a.pri||"Z")<(b.pri||"Z")?-1:1);
   const porMes=new Map();for(const x of vivas){const m=proxCierre(x).slice(0,7);if(!porMes.has(m))porMes.set(m,[]);porMes.get(m).push(x)}
   let i=0;const anio=String(new Date().getFullYear());
   for(const [m,xs] of porMes){const ver=festMeses.has(m)?festMeses.get(m):i<2;i++;const [y,mm]=m.split("-");const nom=MESES[+mm-1];
@@ -547,7 +551,9 @@ function pintarFest(){const hay=!!(festD&&Array.isArray(festD.conv)&&festD.conv.
     const sueltos=[...cuenta].filter(([,n])=>n<2).map(([p])=>p),juntar=sueltos.length>1,chips=[...cuenta].filter(([p])=>!juntar||!sueltos.includes(p)).sort((a,b)=>b[1]-a[1]).map(([p,n])=>[p,p+" · "+n]);if(juntar)chips.push([OTROS,"Otros · "+sueltos.length]);
     if(festProy&&!chips.some(([v])=>v===festProy))festProy="";
     if(cuenta.size>1){const f=mk("div","fs-filtro");for(const [v,x] of [["","Todos"],...chips]){const b=btn("ag-tag",x,()=>{festProy=v;LSs("agenda_festproy",v);pintarFest()});b.setAttribute("aria-pressed",String(festProy===v));f.append(b)}h.append(f)}
-    const ls=festProy===OTROS?todas.filter(x=>!x.pn||!chips.some(([v])=>v===x.pn)):festProy?todas.filter(x=>x.pn===festProy):todas;(festVista==="anio"?festAnio:festCierres)(h,ls,todas)}
+    /* «Solo importantes» también explica el color */
+    if(todas.some(x=>x.imp)){let f=h.querySelector(".fs-filtro");if(!f){f=mk("div","fs-filtro");h.append(f)}const b=btn("ag-tag fs-solo",(festSolo?"✓ ":"")+"Solo importantes",()=>{festSolo=!festSolo;pintarFest()});b.setAttribute("aria-pressed",String(festSolo));f.append(b)}
+    let ls=festProy===OTROS?todas.filter(x=>!x.pn||!chips.some(([v])=>v===x.pn)):festProy?todas.filter(x=>x.pn===festProy):todas;if(festSolo)ls=ls.filter(x=>x.imp);(festVista==="anio"?festAnio:festCierres)(h,ls,todas)}
   if(festD.act){const p=mk("div","ag-pie");p.append(mk("span",null,"Datos al "+corta(festD.act).replace(/^\S+ /,"")));h.append(p)}
   cFest.replaceChildren(t,h);
   if(previo){const nu=h.querySelector(".ag-nueva");if(nu){nu.value=previo.v;nu.focus({preventScroll:true});try{nu.setSelectionRange(previo.a,previo.b)}catch(_){}}}}
