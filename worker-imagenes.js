@@ -8,7 +8,7 @@
    Este archivo es copia de lo que está pegado en el panel de Cloudflare (Workers → imagenes-del-tiempo). */
 const SB_URL = "https://nzgljqcgygzjxpqmvrsh.supabase.co";
 const SB_KEY = "sb_publishable_1MftcxSIE0_Rb5tT57ikhA_z-FSRkHj";
-const PANEL_OK = ["dde0b8cad5f7d2952483e6297adfa9de17acceaac6fe0d36c201e3725c9fc4f2"];
+const PANEL_OK = ["dde0b8cad5f7d2952483e6297adfa9de17acceaac6fe0d36c201e3725c9fc4f2","0dc5a8eef70bb88d18c920cf9a3da346fde2d75cb543719cf52a38bd851930d5"];
 const ORIGENES = ["https://imagenesdeltiempo.app", "https://www.imagenesdeltiempo.app"];
 const MAX = 20 * 1024 * 1024;
 const sesiones = new Map(); // token -> { id, hasta }
