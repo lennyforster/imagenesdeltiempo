@@ -24,7 +24,7 @@ const LSg=k=>{try{return localStorage.getItem(k)}catch(_){return null}},LSs=(k,v
 const esLenny=()=>LSg("plancha_modo")!=="nube"&&LSg("gh_repo")==="banco-de-ideas-datos";
 /* Activación para otra plancha: un link personal «…/#dashboard=<llave>». La llave (larga y al azar) solo la tiene esa persona;
    acá va su huella (sha-256), que no sirve para adivinarla. La misma llave usa su Claude para mandarle el resumen al Worker. */
-const LLAVES_OK=["dde0b8cad5f7d2952483e6297adfa9de17acceaac6fe0d36c201e3725c9fc4f2"];
+const LLAVES_OK=["dde0b8cad5f7d2952483e6297adfa9de17acceaac6fe0d36c201e3725c9fc4f2","0dc5a8eef70bb88d18c920cf9a3da346fde2d75cb543719cf52a38bd851930d5"];
 const WORKER="https://imagenes-del-tiempo.rental-bff.workers.dev";
 {const m=/(?:^#|&)dashboard=([A-Za-z0-9_-]{30,128})/.exec(location.hash);if(m){LSs("agenda_activar",m[1]);const resto=location.hash.slice(1).replace(/(?:^|&)dashboard=[^&]+/,"").replace(/^&/,"");try{history.replaceState(null,"",location.pathname+location.search+(resto?"#"+resto:""))}catch(_){}}}
 async function huella(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
