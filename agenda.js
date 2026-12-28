@@ -8,7 +8,7 @@
                         proyectos:[{nombre,titulo,estado,pend:[],prox:{d,h,t} o [{d,h,t},…],act}], fechas:[{d,h,t,proy}], mails:[{de,asunto,pide,hasta,url,proy,urg}], avisos:[]}
      panel/festivales.json  las convocatorias del año (las carga Claude desde la planilla; la web solo lo lee): {act:"AAAA-MM-DD", planilla:url,
                         conv:[{id, n:nombre, pn:proyecto corto, proy:nombre como en hoy.json, d:"mandar antes de", c:"cierre final", est, pri:"A|B|C" (A = importante, va resaltada), ev:texto del evento, ea, eb:fechas del evento, apx:true si son aproximadas, costo, nota, ok:true si la fecha es de esta edición, url o fuente, mot:por qué quedó afuera, ec:etiqueta corta del evento, eje:true = el festival que ordena el año}],
-                        rec:{titulo,bajada,sec:[{t,filas:[[qué, texto, por qué]]}]}}. Si no está, el módulo no aparece.
+                        rec:{titulo,bajada,sec:[{t,filas:[[qué, texto, por qué]]}]}}. Si no está, el módulo no aparece. En la plancha de otra persona, su Claude lo manda al Worker con su llave (POST /panel?que=festivales) y gana el más nuevo (act y, si empatan, hecho: milisegundos).
      config/festivales.json lo que cambiaste vos en ese módulo: {e:{id:{e:estado, ts, imp:true|false si la marcaste o desmarcaste como importante}}, mias:[{id,n,pn,d,creado}]}. Tu estado le gana al de la planilla.
    Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
    Los pendientes son listas comunes (tareas/): se tachan, quedan en el diario, se ven en el celu.
@@ -803,11 +803,16 @@ function festPrueba(){const k=n=>sumar(hoyK(),n),P="Adentro de una idea",c=(id,n
   rec:{titulo:"El recorrido",bajada:"Pensado para que ningún festival te bloquee otro mejor.",sec:[{t:"Regla de oro",filas:[["Hasta el estreno","No mostrarlo en público.","Una función previa lo deja afuera."]]},{t:"Según el estreno",filas:[["Si queda","Estreno, después las Sierras.",""],["Si no queda","Estrenar en las Sierras.",""]]}]}}}
 
 /* ---------- el resumen: panel/hoy.json de la plancha, o lo que su Claude mandó al Worker con su llave (gana el más nuevo) ---------- */
-let resDb=null,resW=null,tPanel=0;
+let resDb=null,resW=null,tPanel=0,fesDb=null,fesW=null;
+function elegirFest(){const a=fesDb,b=fesW;festD=!a?b:!b?a:(((b.act||"")>(a.act||""))||((b.act||"")===(a.act||"")&&(+b.hecho||0)>(+a.hecho||0))?b:a);if(abierta)pintarFest()}
 function elegirRes(){const a=resDb,b=resW;hoyRes=!a?b:!b?a:(((b.fecha||"")>(a.fecha||""))||((b.fecha||"")===(a.fecha||"")&&(+b.hecho||0)>(+a.hecho||0))?b:a)}
-async function traerPanel(forzar){if(PRUEBA||!conf.llave)return;if(!forzar&&Date.now()-tPanel<60e3)return;tPanel=Date.now();
+async function traerPanel(forzar){if(PRUEBA||!conf.llave)return;if(!forzar&&Date.now()-tPanel<60e3)return;tPanel=Date.now();traerFest();
   try{const r=await fetch(WORKER+"/panel",{headers:{"X-Llave":conf.llave},cache:"no-store"});if(!r.ok)return;const j=await r.json();
     if(j&&typeof j==="object"&&!Array.isArray(j)){resW=j;elegirRes();hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}}}catch(_){}}
+
+async function traerFest(){try{const r=await fetch(WORKER+"/panel?que=festivales",{headers:{"X-Llave":conf.llave},cache:"no-store"});if(!r.ok)return;const j=await r.json();
+  /* si no cambió, no se repinta (no molesta si estás escribiendo o mirando una) */
+  if(j&&Array.isArray(j.conv)&&JSON.stringify(j)!==JSON.stringify(fesW)){fesW=j;elegirFest()}}catch(_){}}
 
 /* ---------- arranque: espera al db de la web ---------- */
 async function arrancar(){
@@ -820,7 +825,7 @@ async function arrancar(){
   db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},activo:!!(d&&d.activo===true),llave:(d&&typeof d.llave==="string")?d.llave:"",hechos:(d&&d.hechos)||null,cambios:(d&&d.cambios&&typeof d.cambios==="object")?d.cambios:null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();traerPanel(false);
     if(conf.gcid&&!PRUEBA)cargarGsi().catch(()=>{});if(abierta){pintarViene();pintarPend();pintarHoy();pintarMails();pintarProy();traerEventos(false)}},()=>{});
   db.doc("panel/hoy").onSnapshot(s=>{resDb=s.exists?s.data():null;elegirRes();hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
-  db.doc("panel/festivales").onSnapshot(s=>{festD=s.exists?s.data():null;if(abierta)pintarFest()},()=>{});
+  db.doc("panel/festivales").onSnapshot(s=>{fesDb=s.exists?s.data():null;elegirFest()},()=>{});
   db.doc("config/festivales").onSnapshot(s=>{const d=s.exists?s.data():null;festMio={e:(d&&d.e&&typeof d.e==="object")?d.e:{},mias:Array.isArray(d&&d.mias)?d.mias:[]};if(abierta)pintarFest()},()=>{});
   db.collection("guiones").onSnapshot(s=>{guionesL=s.docs.map(d=>({id:d.id,postit:d.data().postit,editado:d.data().editado}));if(abierta)pintarProy()},()=>{});
   {let tI=null;db.collection("ideas").onSnapshot(()=>{if(!abierta)return;clearTimeout(tI);tI=setTimeout(()=>{pintarProy();pintarHoy();pintarMails();pintarFest()},400)},()=>{})}
