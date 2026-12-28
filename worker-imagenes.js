@@ -92,6 +92,25 @@ async function meta(x) {
   return { titulo: limpiar(txt(v["og:title"] || v["twitter:title"] || titulo)), imagen };
 }
 
+/* ---------- convocatorias del Dashboard: revisa el formato y dice qué está mal, así el Claude que las manda lo corrige ---------- */
+const FEST_EST = ["Por mandar", "Por decidir", "Enviada", "Quedó", "No quedó", "Descartada"];
+const esDia = v => { if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const d = new Date(v + "T00:00:00Z"); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
+function malFest(j) {
+  if (!Array.isArray(j.conv) || !j.conv.length) return "Falta «conv»: la lista de convocatorias";
+  if (j.act && !esDia(j.act)) return "«act» tiene que ser AAAA-MM-DD";
+  const ids = new Set();
+  for (const x of j.conv) {
+    if (!x || typeof x !== "object" || typeof x.id !== "string" || !x.id || typeof x.n !== "string" || !x.n) return "Cada convocatoria necesita «id» y «n» (texto)";
+    if (ids.has(x.id)) return "El id «" + x.id + "» está repetido";
+    ids.add(x.id);
+    for (const k of ["d", "c", "ea", "eb"]) if (x[k] && !esDia(x[k])) return "En «" + x.id + "», «" + k + "» tiene que ser AAAA-MM-DD";
+    if (x.eb && (!x.ea || x.eb < x.ea)) return "En «" + x.id + "», «eb» (fin del evento) necesita un «ea» (comienzo) igual o anterior";
+    if (x.est && !FEST_EST.includes(x.est)) return "En «" + x.id + "», «est» tiene que ser uno de: " + FEST_EST.join(", ");
+  }
+  if (j.rec && (!Array.isArray(j.rec.sec) || j.rec.sec.some(s => !s || !Array.isArray(s.filas) || s.filas.some(f => !Array.isArray(f))))) return "«rec.sec» tiene que ser una lista de {t, filas:[[qué, texto, por qué]]}";
+  return "";
+}
+
 export default {
   async fetch(req, env) {
     const origen = req.headers.get("Origin") || "";
@@ -141,18 +160,23 @@ export default {
       return res(JSON.stringify({ texto: (j.text || "").trim() }), 200, { "Content-Type": "application/json" });
     }
     /* Dashboard de otra plancha: su Claude manda el resumen de la mañana con su llave (POST) y su web lo lee con la misma llave (GET).
-       Solo valen las llaves cuya huella (sha-256) está en PANEL_OK; se guarda en R2 como panel/<huella>.json. */
+       Solo valen las llaves cuya huella (sha-256) está en PANEL_OK; se guarda en R2 como panel/<huella>.json.
+       Con ?que=festivales es lo mismo para sus convocatorias (formato de panel/festivales.json, ver agenda.js): panel/<huella>-festivales.json. */
     if (url.pathname === "/panel") {
       const llave = req.headers.get("X-Llave") || "";
       if (!/^[A-Za-z0-9_-]{30,128}$/.test(llave)) return res("Falta la llave", 401);
       const huella = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(llave)))].map(b => b.toString(16).padStart(2, "0")).join("");
       if (!PANEL_OK.includes(huella)) return res("Llave no válida", 403);
-      const clave = "panel/" + huella + ".json";
+      const que = url.searchParams.get("que") || "";
+      if (que && que !== "festivales") return res("No existe", 404);
+      const clave = "panel/" + huella + (que ? "-" + que : "") + ".json";
       if (req.method === "POST" || req.method === "PUT") {
         const txt = await req.text();
         if (txt.length > 512 * 1024) return res("Muy grande", 413);
         let j; try { j = JSON.parse(txt); } catch (_) { return res("No es JSON", 400); }
         if (!j || typeof j !== "object" || Array.isArray(j)) return res("Tiene que ser un objeto JSON", 400);
+        const mal = que ? malFest(j) : "";
+        if (mal) return res(mal, 400);
         await env.FOTOS.put(clave, JSON.stringify(j), { httpMetadata: { contentType: "application/json" } });
         return res(JSON.stringify({ ok: true }), 200, { "Content-Type": "application/json" });
       }
