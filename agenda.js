@@ -820,7 +820,8 @@ async function traerFest(){try{const r=await fetch(WORKER+"/panel?que=festivales
 /* ---------- lo que la web le cuenta a su Claude (solo con llave y si lo prendió en Pendientes): los pendientes de las listas que eligió ver acá,
    lo que tildó en «Hoy conviene» y lo que marcó en las convocatorias. Va al Worker (POST /panel?que=web); si lo apaga, se pisa con un vacío. ---------- */
 let listasListas=false,festMioListo=false,contado="",tContar=null;
-function loQueVe(){return {listas:(conf.listas||[]).map(id=>misListas().find(l=>l.id===id)).filter(Boolean).map(l=>({titulo:(l.titulo||"").trim(),pendientes:(l.lista||[]).filter(t=>t&&!t.hecho).map(t=>(t.v||t.tt||"").trim()).filter(Boolean)})),
+const nomEtq=id=>{try{return (etqDe(id)||{}).nombre||""}catch(_){return ""}};
+function loQueVe(){return {listas:(conf.listas||[]).map(id=>misListas().find(l=>l.id===id)).filter(Boolean).map(l=>({titulo:(l.titulo||"").trim(),pendientes:(l.lista||[]).filter(t=>t&&!t.hecho).map(t=>{const e=(t.tags||[]).map(nomEtq).filter(Boolean);return {t:(t.v||t.tt||"").trim(),...(e.length?{etiquetas:e}:{})}}).filter(x=>x.t)})),
   tildado:conf.hechos?{fecha:conf.hechos.fecha,cosas:(conf.hechos.k||[]).filter(k=>/^h:/.test(k)).map(k=>k.slice(2))}:null,
   convocatorias:{estados:Object.fromEntries(Object.entries(festMio.e||{}).filter(([,x])=>x&&x.e).map(([id,x])=>[id,x.e])),mias:(festMio.mias||[]).map(m=>({id:m.id,n:m.n,pn:m.pn||"",d:m.d}))}}}
 async function mandarWeb(o){const r=await fetch(WORKER+"/panel?que=web",{method:"POST",headers:{"X-Llave":conf.llave,"Content-Type":"application/json"},body:JSON.stringify({hecho:Date.now(),...o})});if(!r.ok)throw new Error("panel "+r.status)}
