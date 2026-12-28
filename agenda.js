@@ -239,6 +239,7 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .ag-proy ul{margin:0;padding-left:17px;color:var(--ink)}.ag-proy li{margin:2px 0}
 .ag-mas{font:500 12px var(--ui);color:var(--soft)}
 .ag-conex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px;border-top:1px solid rgba(43,37,32,.08)}
+.ag-comparte .ag-vacio{margin:8px 0 0}
 .ag-tag{font:600 11px var(--ui);color:var(--soft);background:rgba(43,37,32,.06);border-radius:999px;padding:4px 8px;border:0;cursor:pointer}
 .ag-tag:hover{background:rgba(43,37,32,.12);color:var(--ink)}
 .ag-viejo{color:var(--danger)}
@@ -263,7 +264,7 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .ag-c-fest .ag-tit{flex-wrap:wrap}.ag-c-fest .ag-tit h2{flex:1 1 auto}
 .ag-fest{container-type:inline-size;padding-top:12px}
 .fs-filtro{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
-.fs-filtro .ag-tag[aria-pressed="true"],.fs-ests .ag-tag[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.ag-comparte .ag-tag[aria-pressed="true"],.fs-filtro .ag-tag[aria-pressed="true"],.fs-ests .ag-tag[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .fs-mes{display:flex;align-items:baseline;gap:8px;width:100%;border:0;border-top:1px solid rgba(43,37,32,.14);background:none;color:var(--ink);padding:11px 0 7px;font:700 15px var(--hand);text-align:left;cursor:pointer}
 .fs-mes span{font:600 10.5px var(--mono);color:var(--soft)}.fs-mes i{margin-left:auto;font:600 13px var(--ui);color:var(--soft)}
 .fs-it{display:grid;grid-template-columns:22px 1fr auto;gap:0 8px;align-items:start;padding:7px 0;border-top:1px solid rgba(43,37,32,.07);font:500 14.5px/1.35 var(--ui)}
@@ -571,7 +572,7 @@ function sumarFechas(lista){if(!db)return;const col=db.collection("agenda");for(
 function guardarFecha(id,cambios){if(!db)return;const f=fechas.find(x=>x.id===id);if(!f)return;const o={t:f.t||"",d:f.d,h:f.h||"",p:f.p||null,hecho:f.hecho||null,creado:f.creado||Date.now(),...cambios};
   db.collection("agenda").doc(id).set(o).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}
 function borrarFecha(id){if(!db)return;db.collection("agenda").doc(id).delete().catch(()=>aviso("No se pudo borrar."))}
-function guardarConf(){if(!db)return;const o={listas:(conf.listas||[]).filter(Boolean)};if(conf.gcid)o.gcid=conf.gcid;if(conf.proy&&Object.keys(conf.proy).length)o.proy=conf.proy;if(conf.hechos&&conf.hechos.fecha===hoyK())o.hechos=conf.hechos;if(conf.cambios&&conf.cambios.fecha===hoyK()&&conf.cambios.k&&Object.keys(conf.cambios.k).length)o.cambios=conf.cambios;if(conf.pos&&Object.keys(conf.pos).length)o.pos=conf.pos;if(conf.activo)o.activo=true;if(conf.llave)o.llave=conf.llave;db.doc("config/agenda").set(o).catch(()=>aviso("No se pudo guardar la agenda. Revisá la conexión."))}
+function guardarConf(){if(!db)return;const o={listas:(conf.listas||[]).filter(Boolean)};if(conf.gcid)o.gcid=conf.gcid;if(conf.proy&&Object.keys(conf.proy).length)o.proy=conf.proy;if(conf.hechos&&conf.hechos.fecha===hoyK())o.hechos=conf.hechos;if(conf.cambios&&conf.cambios.fecha===hoyK()&&conf.cambios.k&&Object.keys(conf.cambios.k).length)o.cambios=conf.cambios;if(conf.pos&&Object.keys(conf.pos).length)o.pos=conf.pos;if(conf.activo)o.activo=true;if(conf.llave)o.llave=conf.llave;if(conf.compartir)o.compartir=true;db.doc("config/agenda").set(o).catch(()=>aviso("No se pudo guardar la agenda. Revisá la conexión."))}
 
 /* ---------- Google Calendar por la API (opcional): eventos mezclados con las fechas ---------- */
 const SCOPE="https://www.googleapis.com/auth/calendar.readonly";
@@ -658,6 +659,8 @@ function pintarPend(foco){if(typeof foco!=="string")foco=null;if(!foco&&cPend.co
       if(ver)requestAnimationFrame(()=>{for(const v of c.querySelectorAll(".tr-item.hecha .tr-v"))try{autosize(v)}catch(_){}})}
     caja.append(w)}
   if(!ids.length&&!formLista){const h=mk("div","ag-hoja");h.append(mk("p","ag-vacio","Juntá acá las listas que querés tener a mano: armá una nueva o traé una que ya tengas en la plancha o adentro de un post-it. Son las mismas listas: lo que tachás acá se tacha allá y queda en el diario."));caja.append(h)}
+  if(conf.llave&&(ids.length||conf.compartir)){const p=mk("div","ag-hoja ag-comparte"),b=btn("ag-tag",(conf.compartir?"✓ ":"")+"Que mi Claude vea estas listas",prenderCompartir);b.setAttribute("aria-pressed",String(!!conf.compartir));
+    p.append(b,mk("p","ag-vacio",conf.compartir?"Lee lo que falta hacer, lo que tildás en «Hoy conviene» y lo que marcás en las convocatorias, para proponerte cosas. Queda en el servidor de la web. Tocá para dejar de compartir.":"Para que te proponga cosas de acá en «Hoy conviene». Se guardan en el servidor de la web."));caja.append(p)}
   const act=focoAhora(),pos=act&&"selectionStart" in act?[act.selectionStart,act.selectionEnd]:null;
   cPend.replaceChildren(t,caja);
   if(act&&act.isConnected&&cPend.contains(act)&&document.activeElement!==act){act.focus({preventScroll:true});if(pos)try{act.setSelectionRange(pos[0],pos[1])}catch(_){}}}
@@ -814,6 +817,19 @@ async function traerFest(){try{const r=await fetch(WORKER+"/panel?que=festivales
   /* si no cambió, no se repinta (no molesta si estás escribiendo o mirando una) */
   if(j&&Array.isArray(j.conv)&&JSON.stringify(j)!==JSON.stringify(fesW)){fesW=j;elegirFest()}}catch(_){}}
 
+/* ---------- lo que la web le cuenta a su Claude (solo con llave y si lo prendió en Pendientes): los pendientes de las listas que eligió ver acá,
+   lo que tildó en «Hoy conviene» y lo que marcó en las convocatorias. Va al Worker (POST /panel?que=web); si lo apaga, se pisa con un vacío. ---------- */
+let listasListas=false,festMioListo=false,contado="",tContar=null;
+function loQueVe(){return {listas:(conf.listas||[]).map(id=>misListas().find(l=>l.id===id)).filter(Boolean).map(l=>({titulo:(l.titulo||"").trim(),pendientes:(l.lista||[]).filter(t=>t&&!t.hecho).map(t=>(t.v||t.tt||"").trim()).filter(Boolean)})),
+  tildado:conf.hechos?{fecha:conf.hechos.fecha,cosas:(conf.hechos.k||[]).filter(k=>/^h:/.test(k)).map(k=>k.slice(2))}:null,
+  convocatorias:{estados:Object.fromEntries(Object.entries(festMio.e||{}).filter(([,x])=>x&&x.e).map(([id,x])=>[id,x.e])),mias:(festMio.mias||[]).map(m=>({id:m.id,n:m.n,pn:m.pn||"",d:m.d}))}}}
+async function mandarWeb(o){const r=await fetch(WORKER+"/panel?que=web",{method:"POST",headers:{"X-Llave":conf.llave,"Content-Type":"application/json"},body:JSON.stringify({hecho:Date.now(),...o})});if(!r.ok)throw new Error("panel "+r.status)}
+function contarle(){if(PRUEBA||!conf.llave||!conf.compartir||!listasListas||!festMioListo)return;clearTimeout(tContar);
+  tContar=setTimeout(async()=>{if(!conf.llave||!conf.compartir)return;const o=loQueVe(),k=JSON.stringify(o);if(k===contado)return;contado=k;try{await mandarWeb(o)}catch(_){contado=""}},2500)}
+async function prenderCompartir(){const si=!conf.compartir;clearTimeout(tContar);
+  try{if(si)await mandarWeb(loQueVe());else await mandarWeb({apagado:true})}catch(_){aviso(si?"No pude pasárselas a tu Claude. Probá de nuevo.":"No pude borrar lo compartido. Probá de nuevo.");return}
+  contado="";conf.compartir=si;guardarConf();pintarPend();aviso(si?"Listo: tu Claude ya puede ver estas listas.":"Listo: tu Claude ya no las ve.")}
+
 /* ---------- arranque: espera al db de la web ---------- */
 async function arrancar(){
   try{db=await window.claude.use("db")}catch(_){db=null}
@@ -822,17 +838,17 @@ async function arrancar(){
     try{for(const f of fechasPrueba())await db.collection("agenda").add({...f,hecho:null,creado:Date.now()})}catch(e){console.error(e)}
     try{await db.doc("panel/hoy").set(resumenPrueba());await db.doc("panel/festivales").set(festPrueba())}catch(e){console.error(e)}}
   db.collection("agenda").onSnapshot(s=>{fechas=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f&&typeof f.d==="string");confCargada=true;if(abierta){pintarCab();pintarViene()}},()=>{});
-  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},activo:!!(d&&d.activo===true),llave:(d&&typeof d.llave==="string")?d.llave:"",hechos:(d&&d.hechos)||null,cambios:(d&&d.cambios&&typeof d.cambios==="object")?d.cambios:null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();traerPanel(false);
+  db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},activo:!!(d&&d.activo===true),llave:(d&&typeof d.llave==="string")?d.llave:"",compartir:!!(d&&d.compartir===true),hechos:(d&&d.hechos)||null,cambios:(d&&d.cambios&&typeof d.cambios==="object")?d.cambios:null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();traerPanel(false);contarle();
     if(conf.gcid&&!PRUEBA)cargarGsi().catch(()=>{});if(abierta){pintarViene();pintarPend();pintarHoy();pintarMails();pintarProy();traerEventos(false)}},()=>{});
   db.doc("panel/hoy").onSnapshot(s=>{resDb=s.exists?s.data():null;elegirRes();hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
   db.doc("panel/festivales").onSnapshot(s=>{fesDb=s.exists?s.data():null;elegirFest()},()=>{});
-  db.doc("config/festivales").onSnapshot(s=>{const d=s.exists?s.data():null;festMio={e:(d&&d.e&&typeof d.e==="object")?d.e:{},mias:Array.isArray(d&&d.mias)?d.mias:[]};if(abierta)pintarFest()},()=>{});
+  db.doc("config/festivales").onSnapshot(s=>{const d=s.exists?s.data():null;festMio={e:(d&&d.e&&typeof d.e==="object")?d.e:{},mias:Array.isArray(d&&d.mias)?d.mias:[]};festMioListo=true;contarle();if(abierta)pintarFest()},()=>{});
   db.collection("guiones").onSnapshot(s=>{guionesL=s.docs.map(d=>({id:d.id,postit:d.data().postit,editado:d.data().editado}));if(abierta)pintarProy()},()=>{});
   {let tI=null;db.collection("ideas").onSnapshot(()=>{if(!abierta)return;clearTimeout(tI);tI=setTimeout(()=>{pintarProy();pintarHoy();pintarMails();pintarFest()},400)},()=>{})}
   db.doc("config/gcal").onSnapshot(s=>{gcalConf=s.exists?s.data():null;if(abierta)pintarCal()},()=>{});
-  db.collection("tareas").onSnapshot(()=>{if(abierta)setTimeout(pintarPend,0)},()=>{});
+  db.collection("tareas").onSnapshot(()=>{listasListas=true;contarle();if(abierta)setTimeout(pintarPend,0)},()=>{});
   if(PRUEBA){setTimeout(()=>{const ls=misListas();if(ls.length&&!(conf.listas||[]).length){conf.listas=ls.slice(0,2).map(l=>l.id);guardarConf()}if(gTok())traerEventos(true)},600)}
-  setInterval(()=>{if(abierta&&!document.hidden){pintarCab();traerEventos(false);traerPanel(true);if(!editando&&!(document.activeElement&&cViene.contains(document.activeElement)))pintarViene()}},5*60e3);
+  setInterval(()=>{if(abierta&&!document.hidden){pintarCab();traerEventos(false);traerPanel(true);contarle();if(!editando&&!(document.activeElement&&cViene.contains(document.activeElement)))pintarViene()}},5*60e3);
 }
 function montar(){if(tab)return;
   const g=document.querySelector(".barra .grupo[role=tablist]"),mas=document.getElementById("tab-mas");if(!g)return;
