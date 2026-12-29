@@ -513,6 +513,7 @@ html.plano .mas-fila{border-top:1px solid #333!important}
 .mic-t:has(.pts){display:inline-flex;align-items:center;gap:7px}.pensando>svg{display:none}
 .pts{display:inline-flex;gap:4px;align-items:center}.pts i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pts 1.1s infinite ease-in-out}.pts i:nth-child(2){animation-delay:.16s}.pts i:nth-child(3){animation-delay:.32s}
 @keyframes pts{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+html.plano body .pts i.pt{background:currentColor!important;border-radius:50%!important}
 .toast .pts{margin-right:9px;vertical-align:2px}
 .dia-espera{position:absolute;left:0;font:500 var(--fdia,19px)/var(--rl) var(--hand);color:rgba(43,37,32,.55);pointer-events:none;white-space:nowrap}.dia-espera .pts{margin-left:8px;color:#c8372d}
 @keyframes micLat{to{opacity:.35}}
@@ -2635,7 +2636,7 @@ const colorDe=(k,i)=>k==="ideas"?(i.colorPropio||cat(i.tipo).color):"#ffffff";
 const bid=()=>Math.random().toString(36).slice(2,9);
 const escribiendo=()=>{const a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.isContentEditable)};
 let toastT;/* cartel que se queda mientras algo tarda: lo reemplaza el próximo toast */
-const puntitos=()=>{const s=el("span","pts");s.setAttribute("aria-hidden","true");s.append(el("i"),el("i"),el("i"));return s};
+const puntitos=()=>{const s=el("span","pts");s.setAttribute("aria-hidden","true");s.append(el("i","pt"),el("i","pt"),el("i","pt"));return s};
 function toastEspera(t){clearTimeout(toastT);const x=$("toast");x.replaceChildren(puntitos(),t);x.hidden=false}
 function toast(t){const x=$("toast");x.textContent=t;x.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>x.hidden=true,4200)}
 
