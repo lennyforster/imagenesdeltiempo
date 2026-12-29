@@ -334,7 +334,7 @@ let lzA=null;
 let tab=null;
 /* la «Hoja de ruta» (ruta.js): otra vista del Dashboard, con su pestaña. Aparece solo si la plancha tiene config/ruta.json */
 let tabR=null,enRuta=false;
-const ruta=window.__ruta?window.__ruta({mk,btn,nid,aviso,MESES,volver:()=>irRuta(false),convs:()=>convs(),prox:x=>proxCierre(x),pendiente:x=>porMandar(x),detalle:(x,t)=>detalleFest(x,t),lista:id=>misListas().find(l=>l.id===id),guardar:d=>{if(db)db.doc("config/ruta").set(d).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}}):null;
+const ruta=window.__ruta?window.__ruta({mk,btn,nid,aviso,MESES,volver:()=>irRuta(false),convs:()=>convs(),prox:x=>proxCierre(x),pendiente:x=>porMandar(x),detalle:(x,t)=>detalleFest(x,t),lista:id=>misListas().find(l=>l.id===id),listas:()=>misListas(),tildar:(L,t)=>tildarTarea(L,t),guardarLista:L=>{guardarLista(L);pintarTareas()},nuevaLista:o=>nuevaLista(o),guardar:d=>{if(db)db.doc("config/ruta").set(d).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}}):null;
 if(ruta)raiz.append(ruta.el);
 const chipRuta=btn("ag-chip","Hoja de ruta →",()=>irRuta(true));chipRuta.style.marginTop="12px";chipRuta.hidden=true;cab.append(chipRuta);
 function verRuta(){const si=enRuta&&!!ruta;raiz.classList.toggle("ag-en-ruta",si);chipRuta.hidden=!(enCelu&&ruta&&ruta.hay());if(ruta)ruta.ver(si&&abierta,enCelu)}
