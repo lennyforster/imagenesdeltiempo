@@ -4,7 +4,10 @@
                        lineas:[{id,n:nombre,c:"#color",pn:"proyecto corto de las convocatorias" (opcional)}], borradas:[{id,t}] = lo que borraste (Claude no lo vuelve a sumar),
                        paradas:[{id, l:línea, m:mes 1–12 | 13 = después de este año | 0 = sin fecha, h:mes hasta el que dura (opcional), d:día (opcional), t:texto, x:detalle (opcional), e:"firme"|"definir"|"hecho",
                        det:true = etapa chica: en el año es un punto y se lee en la vista del mes, cv:"id de convocatoria" + ro:"mandar"|"respuesta"|"evento" = sigue a esa convocatoria,
-                       mano:ms = la tocaste vos en la web: Claude no la cambia}]}
+                       pl:["id de renglón"] = es la misma cosa que ese renglón de una lista de planes (se tildan juntas), pm:["id"] = la parada ya cubre ese renglón, pero se tildan aparte,
+                       mano:ms = la tocaste vos en la web: Claude no la cambia}],
+                       planes:{conv:{"id de renglón":"id de convocatoria"}} (opcional) = ese renglón es una convocatoria que ya está en el mapa}
+   Los planes de cada mes tampoco se copian: son las listas de tareas/ que se llaman como un mes («Enero y febrero», «Marzo»). Lo que tildás en un lado se tilda en el otro.
    Las convocatorias NO se copian acá: se leen de las mismas del Dashboard (panel/festivales.json + config/festivales.json), así un cambio en un lado se ve en el otro.
    Dos vistas: el año entero y, tocando un mes, ese mes con todo el detalle.
    Todo se cambia desde la web: tocar una parada la abre, arrastrarla la cambia de mes o de línea, tocar un lugar vacío de una línea suma una. */
@@ -60,6 +63,14 @@ const est=mk("style");est.id="ruta-css";est.textContent=`
 .ru-cartas{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:22px;align-items:start}
 .ru-carta{background:var(--paper);border-radius:4px;box-shadow:0 1px 1px rgba(0,0,0,.12),0 12px 18px -10px rgba(20,10,0,.55);overflow:hidden}
 .ru-carta h3{margin:0;padding:10px 14px;background:var(--c);color:#fff;font:800 17px/1.15 var(--hand)}
+.ru-planes{margin-top:28px}.ru-planes h2{margin:0 0 10px;font:800 22px var(--hand);color:var(--paper)}
+.ru-plan{display:grid;grid-template-columns:26px 1fr;gap:0 8px;align-items:start;padding:3px 14px 3px 10px;border-top:1px solid rgba(43,37,32,.07)}
+.ru-plan button{border:0;background:none;padding:0;margin:0;color:var(--ink);cursor:pointer;text-align:left}
+.ru-plan .ru-ok{width:26px;height:32px;display:grid;place-items:center}
+.ru-plan .ru-ok::before{content:"";box-sizing:border-box;width:18px;height:18px;border-radius:5px;border:2px solid var(--c);background:var(--paper);grid-area:1/1}
+.ru-plan.hecho .ru-ok::before{background:var(--c)}.ru-plan.hecho .ru-ok::after{content:"";grid-area:1/1;width:4px;height:8px;margin-top:-2px;border:solid var(--paper);border-width:0 2px 2px 0;transform:rotate(45deg);z-index:1}
+.ru-plan .ru-ptx{padding:6px 0;font:600 14px/1.42 var(--ui);overflow-wrap:break-word;min-width:0}.ru-plan .ru-ptx:hover{text-decoration:underline;text-underline-offset:2px}
+.ru-plan.hecho .ru-ptx{text-decoration:line-through;color:var(--soft);font-weight:500}
 .ru-carta h4{margin:10px 14px 2px;font:700 13.5px var(--hand);color:var(--c)}
 .ru-ren{display:grid;grid-template-columns:44px 18px 1fr;gap:0 9px;width:100%;border:0;border-top:1px solid rgba(43,37,32,.07);background:none;text-align:left;color:var(--ink);padding:8px 14px;font:600 14px/1.35 var(--ui);cursor:pointer}
 .ru-ren:hover b{text-decoration:underline;text-underline-offset:2px}
@@ -182,7 +193,7 @@ const lineaConv=x=>{const l=lineas().find(l=>l.pn&&l.pn===x.pn);return l?l.id:OT
 const limpio=n=>String(n||"").replace(/\s*\([^)]*\)\s*$/,"");
 /* las paradas tal como se ven hoy: las que siguen a una convocatoria toman de ella la fecha y el estado, y donde quedaste aparece solo */
 function vivas(){const cs=X.convs(),out=[],unidas=new Set();
-  for(const p of paradas()){const x=p.cv&&cs.find(c=>c.id===p.cv);if(!x){out.push(p);continue}unidas.add(x.id+"|"+p.ro);const q={...p,_x:x},no=x.est==="No quedó"||x.est==="Descartada";
+  for(const p0 of paradas()){const p=conPlan(p0),x=p.cv&&cs.find(c=>c.id===p.cv);if(!x){out.push(p);continue}unidas.add(x.id+"|"+p.ro);const q={...p,_x:x},no=x.est==="No quedó"||x.est==="Descartada";
     if(p.ro==="mandar"){if(x.est==="Descartada")continue;const k=X.pendiente(x)?x.d||x.c:x.d||x.c;if(mesK(k)>0){q.m=mesK(k);if(q.m<13)q.d=+k.slice(8);delete q.h;q._f=true}if(!X.pendiente(x))q.e="hecho"}
     else if(p.ro==="evento"){if(no)continue;if(mesK(x.ea)>0){q.m=mesK(x.ea);if(q.m<13&&!x.apx)q.d=+x.ea.slice(8);q._f=true}if(x.est==="Quedó"){q.e="firme";q.t=q.t.replace(/,?\s*si qued[ao]\s*$/i,"")}}
     else if(p.ro==="respuesta"){if(x.est==="Descartada")continue;if(x.est==="Quedó"||no){q.e="hecho";q.x=x.est}}
@@ -192,6 +203,46 @@ function vivas(){const cs=X.convs(),out=[],unidas=new Set();
 const unidas=()=>new Set(paradas().filter(p=>p.cv&&p.ro==="mandar").map(p=>p.cv));
 /* lo que se escribe de una línea: también la de «otros proyectos», que no se guarda */
 const todasL=()=>{const ls=lineas();return convs().some(x=>lineaConv(x)===OTRAS&&mesK(fConv(x))>0)?[...ls,{id:OTRAS,n:"Otros proyectos",c:COLORES[7],otras:true}]:ls};
+/* ---------- los planes de cada mes: las listas que se llaman como un mes («Enero y febrero»), tal cual, sin copiarlas ---------- */
+const sinT=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const mesesEn=t=>{const w=sinT(t).split(/[^a-z]+/);return MESES.map((m,i)=>w.includes(sinT(m))?i+1:0).filter(Boolean)};
+function mesesDeLista(L){const t=sinT(L.titulo),ms=mesesEn(t);if(!ms.length)return [];const a=t.match(/\b20\d\d\b/);if(a?+a[0]!==anio():L.creado&&new Date(L.creado).getFullYear()<anio()-1)return [];
+  return t.replace(/[^a-z]+/g," ").split(" ").every(w=>!w||/^(y|e|a|de|del|para|planes?|cosas|mes)$/.test(w)||MESES.some(m=>sinT(m)===w))?ms:[]}
+/* si el renglón nombra su mes («(enero)», «13/01»), va en ese; si no, en todos los de su lista */
+function mesesDePlan(tx,ms){const x=new Set(mesesEn(tx));for(const g of tx.matchAll(/(?:^|[^\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/g))if(+g[1]>=1&&+g[1]<=31&&+g[2]>=1&&+g[2]<=12)x.add(+g[2]);return x.size?[...x].sort((a,b)=>a-b):ms}
+const txPlan=t=>(t.v||t.tt||"").trim();
+const listasMes=()=>X.listas().map(L=>({L,ms:mesesDeLista(L)})).filter(o=>o.ms.length);
+const enMapa=x=>mesK(fConv(x))>0&&(verConv==="todas"||(verConv==="imp"&&(x.imp||x.est==="Quedó")));
+/* los que ya son una parada o una convocatoria a la vista no salen dos veces */
+function planes(){const ya=new Set();for(const p of paradas())for(const i of [...(p.pl||[]),...(p.pm||[])])ya.add(i);const cv=(R.planes&&R.planes.conv)||{},cs=convs(),out=[];
+  for(const {L,ms} of listasMes())for(const t of L.lista||[]){if(!t||!t.id||!txPlan(t)||ya.has(t.id))continue;const x=cv[t.id]&&cs.find(c=>c.id===cv[t.id]);if(x&&(mesVer?mesK(fConv(x))>0:enMapa(x)))continue;out.push({L,t,m:mesesDePlan(txPlan(t),ms)})}
+  return out.sort((a,b)=>(a.t.hecho?1:0)-(b.t.hecho?1:0))}
+const renglones=p=>{const r=[];if(p.pl&&p.pl.length)for(const L of X.listas())for(const t of L.lista||[])if(t&&p.pl.includes(t.id))r.push({L,t});return r};
+/* una parada que es un renglón de esas listas está hecha cuando está tachado allá */
+const conPlan=p=>{const r=renglones(p);if(!r.length)return p;const h=r.every(x=>x.t.hecho);return h===(p.e==="hecho")?p:{...p,e:h?"hecho":"firme"}};
+const tildarPlanes=(p,si)=>{for(const x of renglones(p))if(!!x.t.hecho!==si)X.tildar(x.L,x.t)};
+const juntar=ms=>{const n=ms.map(m=>MESES[m-1]);return May(n.length>1?n.slice(0,-1).join(", ")+" y "+n[n.length-1]:n[0])};
+function filaPlan({L,t}){const f=mk("div","ru-plan"+(t.hecho?" hecho":"")),tx=txPlan(t),ok=btn("ru-ok",null,()=>{X.tildar(L,t);pintar()},t.hecho?"Destachar":"Tachar: también se tacha en tu lista «"+(L.titulo||"").trim()+"»");ok.setAttribute("aria-label",(t.hecho?"Destachar: ":"Tachar: ")+tx);
+  f.append(ok,btn("ru-ptx",tx,()=>fichaPlan([],L,t)));return f}
+/* en el año: una hoja por mes, y otra para lo que puede ir en cualquiera de los dos */
+function cartasPlanes(){const xs=planes(),g=new Map();for(const {L,ms} of listasMes())g.set(ms.join(),{m:ms,xs:[]});for(const x of xs){const k=x.m.join();if(!g.has(k))g.set(k,{m:x.m,xs:[]});g.get(k).xs.push(x)}
+  const s=mk("section","ru-planes"),c=mk("div","ru-cartas");s.append(mk("h2",null,"Planes de cada mes"),c);
+  for(const o of [...g.values()].sort((a,b)=>a.m[0]-b.m[0]||a.m.length-b.m.length)){const k=mk("section","ru-carta");k.style.setProperty("--c",COLORES[7]);k.append(mk("h3",null,juntar(o.m)));for(const x of o.xs)k.append(filaPlan(x));k.append(btn("ru-masp","+ Plan",()=>fichaPlan(o.m)));c.append(k)}
+  if(!g.size){const h=mk("div","ru-hoja ru-sin");h.append(mk("p","ru-vacio","Lo que querés hacer en un mes, sin ponerle día. Queda en una lista tuya con el nombre del mes."),btn("ru-masp","+ Plan",()=>fichaPlan([Math.min(12,Math.max(1,mesHoy()))])));s.replaceChild(h,c)}
+  return s}
+function cartaPlanMes(m){const xs=planes().filter(x=>x.m.includes(m)),k=mk("section","ru-carta");k.style.setProperty("--c",COLORES[7]);k.append(mk("h3",null,"Planes para "+MESES[m-1]));
+  const solo=xs.filter(x=>x.m.length===1),g=new Map();for(const x of solo)k.append(filaPlan(x));for(const x of xs)if(x.m.length>1){const j=juntar(x.m);if(!g.has(j)){g.set(j,1);k.append(mk("h4",null,j));for(const y of xs)if(y.m.length>1&&juntar(y.m)===j)k.append(filaPlan(y))}}
+  if(!xs.length)k.append(mk("p","ru-vacio","Todavía no anotaste planes para este mes."));if(!xs.length)k.lastChild.style.padding="4px 14px 0";k.append(btn("ru-masp","+ Plan",()=>fichaPlan([m])));return k}
+/* suma a la lista de esos meses; si no hay, a una que los incluya aclarando el mes; si tampoco, arma una nueva */
+async function sumarPlan(ms,v){const ls=listasMes(),k=ms.join(),dice=mesesDePlan(v,ms).join()===k,con=dice&&mesesDePlan(v,[]).length?v:v+" ("+juntar(ms).toLowerCase()+")";
+  const L=ls.find(o=>o.ms.join()===k),M=L||ls.find(o=>ms.every(m=>o.ms.includes(m))),t={id:nid(),v:L&&dice?v:con,hecho:null};
+  if(M){(M.L.lista=M.L.lista||[]).push(t);X.guardarLista(M.L);pintar();return}
+  if(!await X.nuevaLista({enPlancha:false,titulo:juntar(ms),lista:[{...t,v:dice?v:con}]}))return;pintar()}
+function fichaPlan(ms,L,t){abrirModal(COLORES[7],f=>{f.setAttribute("aria-label",t?"Cambiar el plan":"Plan nuevo");const x=mk("textarea");x.rows=3;x.value=t?txPlan(t):"";x.placeholder="¿Qué querés hacer en "+juntar(ms.length?ms:[1]).toLowerCase()+"?";x.setAttribute("aria-label","El plan");
+    const ok=()=>{const v=x.value.replace(/\s+/g," ").trim();if(!v){x.focus();return}cerrarModal();if(!t){sumarPlan(ms,v);return}const y=(L.lista||[]).find(z=>z.id===t.id);if(y&&v!==txPlan(y)){y.v=v;X.guardarLista(L);pintar()}};
+    x.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ok()}};const pie=mk("div","ru-pie");
+    if(t)pie.append(borrador("Borrar",()=>{cerrarModal();L.lista=(L.lista||[]).filter(z=>z.id!==t.id);X.guardarLista(L);pintar()}));else pie.style.justifyContent="flex-end";
+    pie.append(btn("ag-no","Cancelar",cerrarModal),btn("ag-si",t?"Guardar":"Sumar",ok));f.append(x,mk("p","ru-sigue",t?"Está en tu lista «"+(L.titulo||"").trim()+"»: lo que cambies acá cambia allá.":"Queda en tu lista de ese mes."),pie);if(!t||!celu)setTimeout(()=>{x.focus();x.setSelectionRange(x.value.length,x.value.length)},30)})}
 const orden=(a,b)=>mesN(a.m)-mesN(b.m)||(+a.d||0)-(+b.d||0);
 /* qué dice la fecha: «11/1», «hasta agosto» */
 function cuandoTx(p,largo){const m=mesN(p.m),h=dura(p);const a=m>0&&m<13&&+p.d?+p.d+"/"+m:"";const b=h>m?(h===13?"y sigue":"hasta "+(largo?MESES[h-1]:CORTOS[h-1])):"";return [a,b].filter(Boolean).join(" · ")}
@@ -223,9 +274,9 @@ function avance(){const w=mk("section","ru-avance"),d=new Date(),y=anio(),t0=new
   for(const o of xs){const b=btn(null,null,o.fn);b.style.setProperty("--c",color(lin(o.l)));b.append(mk("em",null,o.k===hk?"hoy":+o.k.slice(8)+"/"+ +o.k.slice(5,7)),o.t);s.append(b)}
   if(n<=tot)w.append(s);return w}
 const p2=n=>String(n).padStart(2,"0"),K=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
-const abrir=p=>p._auto?fichaConv(p._x.id):ficha(paradas().find(q=>q.id===p.id)||p);
+const abrir=p=>{if(p._auto)fichaConv(p._x.id);else{const q=paradas().find(q=>q.id===p.id);ficha(q?conPlan(q):p)}};
 function botonConv(){const s=mk("div","ag-seg");for(const [k,t] of [["imp","Importantes"],["todas","Todas"],["no","Ocultar"]]){const b=btn("ag-chip",t,()=>{verConv=k;LSs("ruta_conv",k);pintar()});b.setAttribute("aria-pressed",String(verConv===k));s.append(b)}
-  const w=mk("div","ru-barra");w.append(mk("span",null,"Convocatorias"),s,mk("span",null,"Tocá un mes para verlo entero."));w.lastChild.style.cssText="font-weight:500;opacity:.8";return w}
+  const w=mk("div","ru-barra");w.append(mk("span",null,"Convocatorias"),s,mk("span",null,"Tocá un mes para verlo entero."));w.lastChild.style.cssText="font-weight:500;opacity:.8";const n=planes().filter(x=>!x.t.hecho).length;w.append(btn("ag-chip","Planes de cada mes"+(n?" ("+n+")":"")+" ↓",()=>{const s=el.querySelector(".ru-planes");if(s)s.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}));return w}
 /* una convocatoria, chiquita */
 function cvBtn(x){const f=fConv(x),pend=X.pendiente(x),cerro=pend&&!X.prox(x),b=btn("ru-cv"+(x.est==="Por decidir"?" duda":"")+(cerro||x.est==="Enviada"?" fue":"")+(x.est==="No quedó"?" no":"")+(x.est==="Quedó"?" quedo":""),null,()=>fichaConv(x.id));
   b.append(mk("em",null,x.est==="Enviada"?"✓":mesK(f)<13?String(+f.slice(8)):+f.slice(8)+"/"+ +f.slice(5,7)),mk("span",null,limpio(x.n)));b.title=x.n+" · "+(cerro?"cerró":x.est)+(x.ok?"":" · fecha estimada");return b}
@@ -320,7 +371,7 @@ function abajo(){const T=el.querySelector(".ru-todo"),g=mk("div","ru-abajo"),a=m
 function irMes(m){mesVer=m;pintar();el.scrollTop=0}
 function vistaMes(){const T=el.querySelector(".ru-todo"),m=mesVer,hm=mesHoy(),hoyD=new Date().getDate();
   const b=mk("div","ru-barra"),nom=m===13?"Después de "+anio():May(MESES[m-1]);b.append(btn("ag-chip","← El año",()=>irMes(0)),btn("ag-chip","‹",()=>irMes(Math.max(1,m-1)),"Mes anterior"),mk("h2",null,nom),btn("ag-chip","›",()=>irMes(Math.min(13,m+1)),"Mes siguiente"));b.children[1].disabled=m===1;b.children[3].disabled=m===13;if(hm>0&&hm<13&&hm!==m)b.append(btn("ag-chip","Este mes",()=>irMes(hm)));T.append(b);
-  const g=mk("div","ru-cartas"),un=unidas(),vs=vivas();T.append(g);let algo=false;
+  const g=mk("div","ru-cartas"),un=unidas(),vs=vivas();T.append(g);let algo=m<13;if(m<13)g.append(cartaPlanMes(m));
   for(const l of todasL()){const ps=vs.filter(p=>lin(p.l).id===l.id&&(mesN(p.m)===m||(mesN(p.m)>0&&mesN(p.m)<m&&dura(p)>=m))).sort((a,b)=>(mesN(a.m)<m?0:+a.d||0)-(mesN(b.m)<m?0:+b.d||0));
     const cv=convs().filter(x=>lineaConv(x)===l.id&&!un.has(x.id)&&mesK(fConv(x))===m).sort((a,b)=>fConv(a)<fConv(b)?-1:1);
     const ev=convs().filter(x=>lineaConv(x)===l.id&&x.est==="Enviada"&&mesK(x.ea)===m&&!paradas().some(p=>p.cv===x.id&&p.ro==="evento"));
@@ -366,9 +417,9 @@ function ficha(p,nueva){if(!lineas().length){aviso("Primero sumá una línea.");
     const x0=d.cv&&X.convs().find(c=>c.id===d.cv);
     const cd=mk("div","ru-campo","¿Dónde se ve?");let det=!!p.det;cd.append(opciones([{v:false,t:"En el año"},{v:true,t:"Solo en el mes"}],det,v=>{det=v}));
     const ce=mk("div","ru-campo","¿Cómo está?");ce.append(opciones(Object.keys(NOM_E).map(k=>({v:k,t:NOM_E[k]})),d.e,v=>{d.e=v}));
-    const ok=()=>{const v=t.value.replace(/\s+/g," ").trim();if(!v){t.focus();return}const mm=+m.value,o={id:p.id||nid(),l:d.l,m:mm,t:v,e:d.e};if(p.cv){o.cv=p.cv;o.ro=p.ro}if(det)o.det=true;if(p.mano)o.mano=p.mano;
+    const ok=()=>{const v=t.value.replace(/\s+/g," ").trim();if(!v){t.focus();return}const mm=+m.value,o={id:p.id||nid(),l:d.l,m:mm,t:v,e:d.e};if(p.cv){o.cv=p.cv;o.ro=p.ro}if(p.pl)o.pl=p.pl;if(p.pm)o.pm=p.pm;if(det)o.det=true;if(p.mano)o.mano=p.mano;
       if(mm>0&&mm<13){const n=Math.round(+di.value);if(n>=1)o.d=Math.min(n,diasMes(mm));if(+h.value>mm)o.h=+h.value}const dx=x.value.trim();if(dx)o.x=dx;
-      cerrarModal();cambiar(n=>{const i=n.paradas.findIndex(q=>q.id===o.id);if(i<0)n.paradas.push(o);else n.paradas[i]=o})};
+      cerrarModal();if(o.pl&&(o.e==="hecho")!==(p.e==="hecho"))tildarPlanes(o,o.e==="hecho");cambiar(n=>{const i=n.paradas.findIndex(q=>q.id===o.id);if(i<0)n.paradas.push(o);else n.paradas[i]=o})};
     t.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ok()}};x.onkeydown=di.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ok()}};
     const pie=mk("div","ru-pie");if(!nueva)pie.append(borrador("Borrar",()=>{cerrarModal();cambiar(n=>{n.paradas=n.paradas.filter(q=>q.id!==p.id)})}));else pie.style.justifyContent="flex-end";
     pie.append(btn("ag-no","Cancelar",cerrarModal),btn("ag-si",nueva?"Sumar":"Guardar",ok));
@@ -385,7 +436,7 @@ function pintar(){if(!visible||arr)return;const fr=el.querySelector(".ru-frase[c
   const y=el.scrollTop,mp=el.querySelector(".ru-mapa"),x=mp?mp.scrollLeft:0,T=mk("div","ru-todo");el.replaceChildren(T);
   if(!R){T.append(mk("p","ru-vacio","Cargando…"));return}
   T.append(cabecera(),avance());if(mesVer){vistaMes();el.scrollTop=y;return}T.append(botonConv());if(celu||el.clientWidth<=720)vertical();else{horizontal();acomodar();if(!entro){entro=true;T.classList.add("ru-entra");setTimeout(()=>T.classList.remove("ru-entra"),2200)}}
-  abajo();el.scrollTop=y;const m2=el.querySelector(".ru-mapa");if(m2)m2.scrollLeft=x}
+  T.append(cartasPlanes());abajo();el.scrollTop=y;const m2=el.querySelector(".ru-mapa");if(m2)m2.scrollLeft=x}
 let tR=0,anchoAnt=0;addEventListener("resize",()=>{clearTimeout(tR);tR=setTimeout(()=>{if(visible&&el.clientWidth!==anchoAnt){anchoAnt=el.clientWidth;pintar()}},120)});
 /* a medianoche (o al volver a la pestaña otro día) el año avanza solo */
 const otroDia=()=>{const h=new Date().toDateString();if(h!==dia&&visible&&!document.hidden){dia=h;pintar()}};setInterval(otroDia,60e3);document.addEventListener("visibilitychange",otroDia);
