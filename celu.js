@@ -643,6 +643,9 @@ function pintarSync(){if(!comp.sync)return;const pendiente=[...ideas(),...frases
   comp.sync.className="sync"+(off?" off":pendiente?" pend":"");comp.sync.lastChild.textContent=off?"Sin conexión: queda guardado acá y se sube solo":pendiente?"Guardando…":listo?"Todo guardado":"Conectando…"}
 addEventListener("online",pintarSync);addEventListener("offline",pintarSync);setInterval(pintarSync,2000);
 
+/* lo que escribiste (o dictaste) y todavía no guardaste: mientras haya algo, la web no se recarga sola. El borrador de Anotar no cuenta porque queda guardado en el celu */
+window.__celuSinGuardar=()=>!host.hidden&&(!!fotoSel||!!(comp.autor&&comp.autor.value.trim())||[...root.querySelectorAll(".dia-hoy textarea,.sumar textarea,.l-add textarea")].some(t=>t.value.trim()));
+
 /* ---------- arranque ---------- */
 modoWeb(LSg("celu_web")==="1");irTab(TABS.some(t=>t[0]===tab)?tab:"inicio");
 /* en la app la guía de la compu no sale sola (es para la plancha) */
