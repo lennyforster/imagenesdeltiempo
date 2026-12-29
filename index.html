@@ -4717,6 +4717,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:183,f:"29 de diciembre",it:[
+  ["*La web ya no se recarga sola mientras la estás usando.* Cada vez que subo un cambio la página se actualiza, y a veces te agarraba en el medio de algo. Ahora espera a que te vayas y vuelvas, y si dejaste algo escrito sin guardar no se recarga.",null,2]]},
  {n:182,f:"29 de diciembre",it:[
   ["*Cuando terminás de dictar, ahora ves que se está escribiendo.* Antes cortabas el micrófono y quedaba un momento muerto en el que parecía que se había perdido todo. A mí me pasaba y era bastante incómodo. Ahora te aparece «Escribiendo lo que dictaste…» hasta que sale el texto, y si tarda más de lo normal también te avisa. En el diario de la compu lo ves en el mismo renglón donde va a quedar.",null,2]]},
  {n:181,f:"29 de diciembre",mio:true,it:[
@@ -8255,7 +8257,12 @@ if(window.__demo){(function(){
 <script>
 /* ===== Actualización sola: cuando se sube una versión nueva, la web se recarga al volver a abrirla (sirve sobre todo para el ícono del celu, que no tiene botón de recargar). No recarga si estás escribiendo, grabando o si lo que dictaste todavía se está pasando a texto. ===== */
 (function(){if(typeof NOVEDADES==="undefined")return;const VER=NOVEDADES[0].n;let rev=false,hayNueva=false;
-  const ocupado=()=>{const a=document.activeElement;if(a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.isContentEditable||a.id==="celu-host"))return true;if(window.Dictado&&(Dictado.grabando()||Dictado.escribiendo&&Dictado.escribiendo()))return true;if(window.__leyendo&&window.__leyendo())return true;if(document.querySelector("#novedades,.guia:not([hidden])"))return true;return false};
+  /* tampoco mientras la estás usando: espera a que te vayas y vuelvas, o a que pasen 10 minutos sin tocar nada */
+  let tocada=0;const tocar=()=>{tocada=Date.now()};for(const ev of ["pointerdown","pointermove","keydown","wheel","touchmove"])addEventListener(ev,tocar,{capture:true,passive:true});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)tocada=0});
+  /* ni si quedó algo escrito sin guardar, aunque te hayas ido (en el celu lo dice celu.js) */
+  const sinGuardar=()=>{const n=document.getElementById("nueva"),t=document.getElementById("texto");if(n&&!n.hidden&&t&&t.value.trim())return true;return !!(window.__celuSinGuardar&&window.__celuSinGuardar())};
+  const ocupado=()=>{if(Date.now()-tocada<600000||sinGuardar())return true;const a=document.activeElement;if(a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.isContentEditable||a.id==="celu-host"))return true;if(window.Dictado&&(Dictado.grabando()||Dictado.escribiendo&&Dictado.escribiendo()))return true;if(window.__leyendo&&window.__leyendo())return true;if(document.querySelector("#novedades,.guia:not([hidden])"))return true;return false};
   /* se recarga con la versión en la dirección (?_v=) para que el navegador no use la copia vieja guardada; después se limpia la dirección */
   try{const u=new URL(location.href);if(u.searchParams.has("_v")){u.searchParams.delete("_v");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(_){}
   let nueva=0;const recargar=()=>{if(ocupado())return;let ya=null;try{ya=sessionStorage.getItem("actualizando")}catch(_){}if(ya===String(nueva))return;/* ya se intentó con esta versión: no insistir en loop */
@@ -8358,7 +8365,7 @@ if(window.__demo){(function(){
 })();
 </script>
 <script src="dictado.js?v=2"></script>
-<script src="celu.js?v=23"></script>
+<script src="celu.js?v=24"></script>
 <script src="ruta.js?v=4"></script>
 <script src="agenda.js?v=23"></script>
 </body>
