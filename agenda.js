@@ -334,7 +334,7 @@ let lzA=null;
 let tab=null;
 /* la «Hoja de ruta» (ruta.js): otra vista del Dashboard, con su pestaña. Aparece solo si la plancha tiene config/ruta.json */
 let tabR=null,enRuta=false;
-const ruta=window.__ruta?window.__ruta({mk,btn,nid,aviso,MESES,volver:()=>irRuta(false),lista:id=>misListas().find(l=>l.id===id),guardar:d=>{if(db)db.doc("config/ruta").set(d).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}}):null;
+const ruta=window.__ruta?window.__ruta({mk,btn,nid,aviso,MESES,volver:()=>irRuta(false),convs:()=>convs(),prox:x=>proxCierre(x),pendiente:x=>porMandar(x),detalle:(x,t)=>detalleFest(x,t),lista:id=>misListas().find(l=>l.id===id),guardar:d=>{if(db)db.doc("config/ruta").set(d).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}}):null;
 if(ruta)raiz.append(ruta.el);
 const chipRuta=btn("ag-chip","Hoja de ruta →",()=>irRuta(true));chipRuta.style.marginTop="12px";chipRuta.hidden=true;cab.append(chipRuta);
 function verRuta(){const si=enRuta&&!!ruta;raiz.classList.toggle("ag-en-ruta",si);chipRuta.hidden=!(enCelu&&ruta&&ruta.hay());if(ruta)ruta.ver(si&&abierta,enCelu)}
@@ -554,7 +554,7 @@ function festAnio(h,ls,todas){const hoy=hoyK(),y0=+hoy.slice(0,4),m0=+hoy.slice(
   if(dudas&&!nadie){const p=mk("div","ag-pie");p.append(btn("ag-link",festDudas?"Esconder los demás por decidir":"Sumar los demás por decidir ("+dudas+")",()=>{festDudas=!festDudas;pintarFest()}));h.append(p)}}
 function festRecorrido(h){const R=festD&&festD.rec,w=mk("div","fs-rec");h.append(w);if(R.titulo){const t=mk("h3",null,R.titulo);t.style.marginTop="0";w.append(t)}if(R.bajada)w.append(mk("p",null,R.bajada));
   for(const s of R.sec||[]){w.append(mk("h3",null,s.t));for(const f of s.filas||[]){const r=mk("div","fs-paso"),c=mk("div");c.append(f[1]||"");if(f[2])c.append(mk("small",null,f[2]));r.append(mk("b",null,f[0]||""),c);w.append(r)}}}
-function pintarFest(){const hay=!!(festD&&Array.isArray(festD.conv)&&festD.conv.length);if(cFest.hidden===hay){cFest.hidden=!hay;pedirAcomodar()}if(!hay)return;
+function pintarFest(){if(enRuta&&ruta)ruta.pintar();const hay=!!(festD&&Array.isArray(festD.conv)&&festD.conv.length);if(cFest.hidden===hay){cFest.hidden=!hay;pedirAcomodar()}if(!hay)return;
   const foco=document.activeElement,previo=foco&&cFest.contains(foco)&&foco.classList.contains("ag-nueva")?{v:foco.value,a:foco.selectionStart,b:foco.selectionEnd}:null;
   const rec=!!(festD.rec&&(festD.rec.sec||[]).length);if(!["cierres","anio","rec"].includes(festVista)||(festVista==="rec"&&!rec))festVista="cierres";
   const t=mk("div","ag-tit");t.append(mk("h2",null,"Festivales y convocatorias"));
