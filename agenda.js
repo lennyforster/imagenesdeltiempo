@@ -9,6 +9,7 @@
      panel/festivales.json  las convocatorias del año (las carga Claude desde la planilla; la web solo lo lee): {act:"AAAA-MM-DD", planilla:url,
                         conv:[{id, n:nombre, pn:proyecto corto, proy:nombre como en hoy.json, d:"mandar antes de", c:"cierre final", est, pri:"A|B|C" (A = importante, va resaltada), ev:texto del evento, ea, eb:fechas del evento, apx:true si son aproximadas, costo, nota, ok:true si la fecha es de esta edición, url o fuente, mot:por qué quedó afuera, ec:etiqueta corta del evento, eje:true = el festival que ordena el año}],
                         rec:{titulo,bajada,sec:[{t,filas:[[qué, texto, por qué]]}]}}. Si no está, el módulo no aparece. En la plancha de otra persona, su Claude lo manda al Worker con su llave (POST /panel?que=festivales) y gana el más nuevo (act y, si empatan, hecho: milisegundos).
+     config/ruta.json       la hoja de ruta del año (formato en ruta.js). Si no está, no hay pestaña.
      config/festivales.json lo que cambiaste vos en ese módulo: {e:{id:{e:estado, ts, imp:true|false si la marcaste o desmarcaste como importante}}, mias:[{id,n,pn,d,creado}]}. Tu estado le gana al de la planilla.
    Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
    Los pendientes son listas comunes (tareas/): se tachan, quedan en el diario, se ven en el celu.
@@ -331,6 +332,19 @@ reac.hidden=true; /* Lenny no lo quiere en la barra del zoom: queda armado pero 
 raiz.append(vpA,zoomA);
 let lzA=null;
 let tab=null;
+/* la «Hoja de ruta» (ruta.js): otra vista del Dashboard, con su pestaña. Aparece solo si la plancha tiene config/ruta.json */
+let tabR=null,enRuta=false;
+const ruta=window.__ruta?window.__ruta({mk,btn,nid,aviso,MESES,volver:()=>irRuta(false),lista:id=>misListas().find(l=>l.id===id),guardar:d=>{if(db)db.doc("config/ruta").set(d).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}}):null;
+if(ruta)raiz.append(ruta.el);
+const chipRuta=btn("ag-chip","Hoja de ruta →",()=>irRuta(true));chipRuta.style.marginTop="12px";chipRuta.hidden=true;cab.append(chipRuta);
+function verRuta(){const si=enRuta&&!!ruta;raiz.classList.toggle("ag-en-ruta",si);chipRuta.hidden=!(enCelu&&ruta&&ruta.hay());if(ruta)ruta.ver(si&&abierta,enCelu)}
+function marcarTabs(){if(enCelu)return;document.querySelectorAll(".barra .grupo .tab[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b===(enRuta&&tabR?tabR:tab))))}
+function irRuta(si){const antes=enRuta;enRuta=!!si;if(!enCelu)LSs("agenda_ruta",enRuta?"1":"");if(!abierta){entrar();return}verRuta();marcarTabs();if(antes&&!enRuta)pintarTodo()}
+/* llegaron los datos de la hoja de ruta: recién ahí aparece la pestaña */
+function llegoRuta(d){if(!ruta)return;ruta.datos(d);
+  if(d&&!tabR&&tab){tabR=mk("button","tab");tabR.id="tab-ruta";tabR.type="button";tabR.setAttribute("role","tab");tabR.setAttribute("aria-selected","false");tabR.textContent="Hoja de ruta";tabR.title="El año a grandes rasgos";tabR.onclick=()=>irRuta(true);tab.after(tabR);if(abierta)marcarTabs()}
+  if(!d){enRuta=false;if(tabR){tabR.remove();tabR=null}if(abierta)marcarTabs()}
+  verRuta()}
 
 function pintarCab(){const d=new Date();h1.textContent=DIAS_L[d.getDay()]+" "+d.getDate()+" de "+MESES[d.getMonth()];
   const fin=new Date(d.getFullYear(),11,31),n=Math.round((new Date(fin.getFullYear(),fin.getMonth(),fin.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
@@ -777,11 +791,11 @@ function entrar(op){const celu=!!(op&&op.celu===true);if(celu!==enCelu){enCelu=c
   try{const ti=document.getElementById("tiempo");if(ti&&!ti.hidden)ti.hidden=true}catch(_){}
   for(const id of ["panel-menu","mas-menu","panel-cal","panel-mezcla","panel-cats"]){const n=document.getElementById(id);if(n)n.hidden=true}
   abierta=true;document.body.classList.add("en-agenda");raiz.hidden=false;
-  if(!enCelu){document.querySelectorAll(".barra .grupo .tab[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b===tab)));LSs("pestana","agenda")}
-  pintarTodo();traerPanel(false);
+  if(enCelu)enRuta=false;else{marcarTabs();LSs("pestana","agenda")}
+  verRuta();pintarTodo();traerPanel(false);
   /* el toque en la pestaña sirve para renovar el permiso de Google sin otro clic */
   if(GOOGLE_EN_VIENE){if(conf.gcid&&!gTok()&&LSg("agenda_gok"))conectarGoogle(true);else traerEventos(false)}}
-function salir(){if(!abierta)return;abierta=false;document.body.classList.remove("en-agenda");raiz.hidden=true;raiz.classList.remove("ag-tapado");if(enCelu){enCelu=false;raiz.classList.remove("ag-celu");return}if(tab)tab.setAttribute("aria-selected","false");if(LSg("pestana")==="agenda")LSs("pestana","")}
+function salir(){if(!abierta)return;abierta=false;if(ruta)ruta.ver(false,enCelu);document.body.classList.remove("en-agenda");raiz.hidden=true;raiz.classList.remove("ag-tapado");if(enCelu){enCelu=false;raiz.classList.remove("ag-celu");return}if(tab)tab.setAttribute("aria-selected","false");if(tabR)tabR.setAttribute("aria-selected","false");if(LSg("pestana")==="agenda")LSs("pestana","")}
 window.__agenda={entrar,salir,leerFecha,montado:false,abierta:()=>abierta,celu:()=>enCelu};
 
 /* ---------- datos de mentira para ?agenda#muestra ---------- */
@@ -804,6 +818,9 @@ function festPrueba(){const k=n=>sumar(hoyK(),n),P="Adentro de una idea",c=(id,n
   conv:[c("a","Festival de la Ciudad",-3,-3,"Enviada","A",107,118,{eje:true,nota:"Es el estreno: todo lo demás se acomoda alrededor."}),c("b","Festival del Río",15,41,"Por mandar","A",155,160,{costo:"EUR 19",nota:"Hasta 30 minutos. No pide estreno."}),c("c","Cortos del Norte",21,28,"Por mandar","A",127,132,{costo:"Gratis"}),c("d","Festival de las Sierras",35,40,"Por mandar","A",129,132),
     c("e","Muestra del Puerto",46,46,"Por decidir","B",200,209,{ok:false}),c("f","Semana del Documental",131,140,"Por decidir","C",239,244,{ok:false,apx:true}),{id:"g",n:"Fondo de desarrollo",pn:"Rental",proy:"Rental",d:k(5),c:k(5),est:"Por mandar",pri:"A",ok:true},{id:"h",n:"Festival que ya cerró",pn:P,proy:P,est:"Descartada",nota:"Cerró en septiembre."}],
   rec:{titulo:"El recorrido",bajada:"Pensado para que ningún festival te bloquee otro mejor.",sec:[{t:"Regla de oro",filas:[["Hasta el estreno","No mostrarlo en público.","Una función previa lo deja afuera."]]},{t:"Según el estreno",filas:[["Si queda","Estreno, después las Sierras.",""],["Si no queda","Estrenar en las Sierras.",""]]}]}}}
+
+function rutaPrueba(){return {anio:new Date().getFullYear()+1,frase:"Terminar el largo y empezar a mostrarlo.",lineas:[{id:"a",n:"El largo",c:"#b5382a"},{id:"b",n:"El corto",c:"#2f7d4f"},{id:"c",n:"Rental",c:"#2563ab"}],
+  paradas:[{id:"1",l:"a",m:1,h:4,t:"Montaje",e:"firme"},{id:"2",l:"a",m:6,d:15,t:"Corte final",e:"definir"},{id:"3",l:"a",m:13,t:"Estreno",e:"definir"},{id:"4",l:"b",m:2,d:9,t:"Mandarlo al Festival del Río",x:"Cierra el 20/2",e:"firme"},{id:"5",l:"b",m:7,t:"Gira por las provincias",h:9,e:"definir"},{id:"6",l:"c",m:3,t:"Web nueva",e:"firme"},{id:"7",l:"c",m:0,t:"Comprar otra cámara",e:"definir"}]}}
 
 /* ---------- el resumen: panel/hoy.json de la plancha, o lo que su Claude mandó al Worker con su llave (gana el más nuevo) ---------- */
 let resDb=null,resW=null,tPanel=0,fesDb=null,fesW=null;
@@ -837,7 +854,7 @@ async function arrancar(){
   if(!db)return;
   if(PRUEBA){/* en la muestra todo es en memoria */
     try{for(const f of fechasPrueba())await db.collection("agenda").add({...f,hecho:null,creado:Date.now()})}catch(e){console.error(e)}
-    try{await db.doc("panel/hoy").set(resumenPrueba());await db.doc("panel/festivales").set(festPrueba())}catch(e){console.error(e)}}
+    try{await db.doc("panel/hoy").set(resumenPrueba());await db.doc("panel/festivales").set(festPrueba());await db.doc("config/ruta").set(rutaPrueba())}catch(e){console.error(e)}}
   db.collection("agenda").onSnapshot(s=>{fechas=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f&&typeof f.d==="string");confCargada=true;if(abierta){pintarCab();pintarViene()}},()=>{});
   db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},activo:!!(d&&d.activo===true),llave:(d&&typeof d.llave==="string")?d.llave:"",compartir:!!(d&&d.compartir===true),hechos:(d&&d.hechos)||null,cambios:(d&&d.cambios&&typeof d.cambios==="object")?d.cambios:null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();traerPanel(false);contarle();
     if(conf.gcid&&!PRUEBA)cargarGsi().catch(()=>{});if(abierta){pintarViene();pintarPend();pintarHoy();pintarMails();pintarProy();traerEventos(false)}},()=>{});
@@ -846,17 +863,18 @@ async function arrancar(){
   db.doc("config/festivales").onSnapshot(s=>{const d=s.exists?s.data():null;festMio={e:(d&&d.e&&typeof d.e==="object")?d.e:{},mias:Array.isArray(d&&d.mias)?d.mias:[]};festMioListo=true;contarle();if(abierta)pintarFest()},()=>{});
   db.collection("guiones").onSnapshot(s=>{guionesL=s.docs.map(d=>({id:d.id,postit:d.data().postit,editado:d.data().editado}));if(abierta)pintarProy()},()=>{});
   {let tI=null;db.collection("ideas").onSnapshot(()=>{if(!abierta)return;clearTimeout(tI);tI=setTimeout(()=>{pintarProy();pintarHoy();pintarMails();pintarFest()},400)},()=>{})}
+  if(ruta)db.doc("config/ruta").onSnapshot(s=>llegoRuta(s.exists?s.data():null),()=>{});
   db.doc("config/gcal").onSnapshot(s=>{gcalConf=s.exists?s.data():null;if(abierta)pintarCal()},()=>{});
-  db.collection("tareas").onSnapshot(()=>{listasListas=true;contarle();if(abierta)setTimeout(pintarPend,0)},()=>{});
+  db.collection("tareas").onSnapshot(()=>{listasListas=true;contarle();if(abierta)setTimeout(()=>{pintarPend();if(enRuta&&ruta)ruta.pintar()},0)},()=>{});
   if(PRUEBA){setTimeout(()=>{const ls=misListas();if(ls.length&&!(conf.listas||[]).length){conf.listas=ls.slice(0,2).map(l=>l.id);guardarConf()}if(gTok())traerEventos(true)},600)}
   setInterval(()=>{if(abierta&&!document.hidden){pintarCab();traerEventos(false);traerPanel(true);contarle();if(!editando&&!(document.activeElement&&cViene.contains(document.activeElement)))pintarViene()}},5*60e3);
 }
 function montar(){if(tab)return;
   const g=document.querySelector(".barra .grupo[role=tablist]"),mas=document.getElementById("tab-mas");if(!g)return;
-  tab=mk("button","tab");tab.id="tab-agenda";tab.type="button";tab.setAttribute("role","tab");tab.setAttribute("aria-selected","false");tab.textContent="Dashboard";tab.title="Todo de un vistazo: hoy, proyectos, mails, fechas, festivales, pendientes y calendario";tab.onclick=entrar;
+  tab=mk("button","tab");tab.id="tab-agenda";tab.type="button";tab.setAttribute("role","tab");tab.setAttribute("aria-selected","false");tab.textContent="Dashboard";tab.title="Todo de un vistazo: hoy, proyectos, mails, fechas, festivales, pendientes y calendario";tab.onclick=()=>irRuta(false);
   if(mas)g.insertBefore(tab,mas);else g.append(tab);
   /* cualquier otra pestaña (o la flechita de «Más») te saca de la agenda */
-  g.addEventListener("click",e=>{const b=e.target.closest(".tab");if(b&&b!==tab&&b.id!=="tab-mas")salir()},true);
+  g.addEventListener("click",e=>{const b=e.target.closest(".tab");if(b&&b!==tab&&b!==tabR&&b.id!=="tab-mas")salir()},true);
   const mm=document.getElementById("mas-menu");if(mm)mm.addEventListener("click",e=>{if(e.target.closest("button"))salir()},true);
   document.body.append(raiz);armarPlancha();
   /* la web repinta sus listas con pintarTareas(id) después de cada cambio: que la agenda también (y deje el cursor donde estaba) */
@@ -864,6 +882,7 @@ function montar(){if(tab)return;
   arrancar();
   window.__agenda.montado=true;try{dispatchEvent(new Event("agenda-lista"))}catch(_){}
   /* en la app del celu el dashboard lo abre la app (con su pestaña), no la web */
+  if(!PRUEBA&&LSg("agenda_ruta"))enRuta=true;
   if(PRUEBA||LSg("pestana")==="agenda")setTimeout(()=>{if(!document.documentElement.classList.contains("celu-on"))entrar()},PRUEBA?900:300)}
 /* espera a que la web se conecte; recién ahí se sabe de quién es la plancha */
 let n=0;const t=setInterval(()=>{n++;if(n>120){clearInterval(t);return}
