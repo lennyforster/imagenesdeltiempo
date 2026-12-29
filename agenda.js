@@ -334,12 +334,15 @@ let lzA=null;
 let tab=null;
 /* la «Hoja de ruta» (ruta.js): otra vista del Dashboard, con su pestaña. Aparece solo si la plancha tiene config/ruta.json */
 let tabR=null,enRuta=false;
-const ruta=window.__ruta?window.__ruta({mk,btn,nid,aviso,MESES,volver:()=>irRuta(false),convs:()=>convs(),prox:x=>proxCierre(x),pendiente:x=>porMandar(x),detalle:(x,t)=>detalleFest(x,t),lista:id=>misListas().find(l=>l.id===id),listas:()=>misListas(),tildar:(L,t)=>tildarTarea(L,t),guardarLista:L=>{guardarLista(L);pintarTareas()},nuevaLista:o=>nuevaLista(o),guardar:d=>{if(db)db.doc("config/ruta").set(d).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}}):null;
+const ruta=window.__ruta?window.__ruta({mk,btn,nid,aviso,MESES,volver:()=>irRuta(false),convs:()=>convs(),prox:x=>proxCierre(x),pendiente:x=>porMandar(x),detalle:(x,t)=>detalleFest(x,t),lista:id=>misListas().find(l=>l.id===id),listas:()=>misListas(),cargado:()=>listasListas,tildar:(L,t)=>tildarTarea(L,t),guardarLista:L=>{guardarLista(L);pintarTareas()},nuevaLista:o=>nuevaLista(o),guardar:d=>{if(db)db.doc("config/ruta").set(d).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))}}):null;
 if(ruta)raiz.append(ruta.el);
 const chipRuta=btn("ag-chip","Hoja de ruta →",()=>irRuta(true));chipRuta.style.marginTop="12px";chipRuta.hidden=true;cab.append(chipRuta);
 function verRuta(){const si=enRuta&&!!ruta;raiz.classList.toggle("ag-en-ruta",si);chipRuta.hidden=!(enCelu&&ruta&&ruta.hay());if(ruta)ruta.ver(si&&abierta,enCelu)}
 function marcarTabs(){if(enCelu)return;document.querySelectorAll(".barra .grupo .tab[role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b===(enRuta&&tabR?tabR:tab))))}
 function irRuta(si){const antes=enRuta;enRuta=!!si;if(!enCelu)LSs("agenda_ruta",enRuta?"1":"");if(!abierta){entrar();return}verRuta();marcarTabs();if(antes&&!enRuta)pintarTodo()}
+/* mientras estás leyendo el Dashboard, la web no se recarga sola por una versión nueva (index.html, «Actualización sola»): espera a que te vayas y vuelvas, o a 10 minutos sin tocar nada */
+let tocado=0;for(const e of ["pointerdown","pointermove","wheel","keydown","touchmove"])addEventListener(e,()=>{tocado=Date.now()},{passive:true,capture:true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)tocado=0});window.__leyendo=()=>abierta&&Date.now()-tocado<600000;
 /* llegaron los datos de la hoja de ruta: recién ahí aparece la pestaña */
 function llegoRuta(d){if(!ruta)return;ruta.datos(d);
   if(d&&!tabR&&tab){tabR=mk("button","tab");tabR.id="tab-ruta";tabR.type="button";tabR.setAttribute("role","tab");tabR.setAttribute("aria-selected","false");tabR.textContent="Hoja de ruta";tabR.title="El año a grandes rasgos";tabR.onclick=()=>irRuta(true);tab.after(tabR);if(abierta)marcarTabs()}

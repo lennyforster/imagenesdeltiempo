@@ -70,6 +70,7 @@ const est=mk("style");est.id="ruta-css";est.textContent=`
 .ru-plan .ru-ok::before{content:"";box-sizing:border-box;width:18px;height:18px;border-radius:5px;border:2px solid var(--c);background:var(--paper);grid-area:1/1}
 .ru-plan.hecho .ru-ok::before{background:var(--c)}.ru-plan.hecho .ru-ok::after{content:"";grid-area:1/1;width:4px;height:8px;margin-top:-2px;border:solid var(--paper);border-width:0 2px 2px 0;transform:rotate(45deg);z-index:1}
 .ru-plan .ru-ptx{padding:6px 0;font:600 14px/1.42 var(--ui);overflow-wrap:break-word;min-width:0}.ru-plan .ru-ptx:hover{text-decoration:underline;text-underline-offset:2px}
+.ru-ptx small{display:block;font:500 12px/1.4 var(--ui);color:var(--soft)}
 .ru-plan.hecho .ru-ptx{text-decoration:line-through;color:var(--soft);font-weight:500}
 .ru-carta h4{margin:10px 14px 2px;font:700 13.5px var(--hand);color:var(--c)}
 .ru-ren{display:grid;grid-template-columns:44px 18px 1fr;gap:0 9px;width:100%;border:0;border-top:1px solid rgba(43,37,32,.07);background:none;text-align:left;color:var(--ink);padding:8px 14px;font:600 14px/1.35 var(--ui);cursor:pointer}
@@ -213,21 +214,22 @@ function mesesDePlan(tx,ms){const x=new Set(mesesEn(tx));for(const g of tx.match
 const txPlan=t=>(t.v||t.tt||"").trim();
 const listasMes=()=>X.listas().map(L=>({L,ms:mesesDeLista(L)})).filter(o=>o.ms.length);
 const enMapa=x=>mesK(fConv(x))>0&&(verConv==="todas"||(verConv==="imp"&&(x.imp||x.est==="Quedó")));
-/* los que ya son una parada o una convocatoria a la vista no salen dos veces */
+/* salen siempre todos: el que además es una parada o una convocatoria del mapa lo dice al pie, no se esconde */
 function planes(){const ya=new Set();for(const p of paradas())for(const i of [...(p.pl||[]),...(p.pm||[])])ya.add(i);const cv=(R.planes&&R.planes.conv)||{},cs=convs(),out=[];
-  for(const {L,ms} of listasMes())for(const t of L.lista||[]){if(!t||!t.id||!txPlan(t)||ya.has(t.id))continue;const x=cv[t.id]&&cs.find(c=>c.id===cv[t.id]);if(x&&(mesVer?mesK(fConv(x))>0:enMapa(x)))continue;out.push({L,t,m:mesesDePlan(txPlan(t),ms)})}
+  for(const {L,ms} of listasMes())for(const t of L.lista||[]){if(!t||!t.id||!txPlan(t))continue;const x=cv[t.id]&&cs.find(c=>c.id===cv[t.id]);out.push({L,t,m:mesesDePlan(txPlan(t),ms),mapa:ya.has(t.id)||!!(x&&(mesVer?mesK(fConv(x))>0:enMapa(x)))})}
   return out.sort((a,b)=>(a.t.hecho?1:0)-(b.t.hecho?1:0))}
 const renglones=p=>{const r=[];if(p.pl&&p.pl.length)for(const L of X.listas())for(const t of L.lista||[])if(t&&p.pl.includes(t.id))r.push({L,t});return r};
 /* una parada que es un renglón de esas listas está hecha cuando está tachado allá */
 const conPlan=p=>{const r=renglones(p);if(!r.length)return p;const h=r.every(x=>x.t.hecho);return h===(p.e==="hecho")?p:{...p,e:h?"hecho":"firme"}};
 const tildarPlanes=(p,si)=>{for(const x of renglones(p))if(!!x.t.hecho!==si)X.tildar(x.L,x.t)};
 const juntar=ms=>{const n=ms.map(m=>MESES[m-1]);return May(n.length>1?n.slice(0,-1).join(", ")+" y "+n[n.length-1]:n[0])};
-function filaPlan({L,t}){const f=mk("div","ru-plan"+(t.hecho?" hecho":"")),tx=txPlan(t),ok=btn("ru-ok",null,()=>{X.tildar(L,t);pintar()},t.hecho?"Destachar":"Tachar: también se tacha en tu lista «"+(L.titulo||"").trim()+"»");ok.setAttribute("aria-label",(t.hecho?"Destachar: ":"Tachar: ")+tx);
-  f.append(ok,btn("ru-ptx",tx,()=>fichaPlan([],L,t)));return f}
+function filaPlan({L,t,mapa}){const f=mk("div","ru-plan"+(t.hecho?" hecho":"")),tx=txPlan(t),ok=btn("ru-ok",null,()=>{X.tildar(L,t);pintar()},t.hecho?"Destachar":"Tachar: también se tacha en tu lista «"+(L.titulo||"").trim()+"»");ok.setAttribute("aria-label",(t.hecho?"Destachar: ":"Tachar: ")+tx);
+  const b=btn("ru-ptx",tx,()=>fichaPlan([],L,t));if(mapa)b.append(mk("small",null,mesVer?"También está en su proyecto":"También está en el mapa"));f.append(ok,b);return f}
 /* en el año: una hoja por mes, y otra para lo que puede ir en cualquiera de los dos */
 function cartasPlanes(){const xs=planes(),g=new Map();for(const {L,ms} of listasMes())g.set(ms.join(),{m:ms,xs:[]});for(const x of xs){const k=x.m.join();if(!g.has(k))g.set(k,{m:x.m,xs:[]});g.get(k).xs.push(x)}
   const s=mk("section","ru-planes"),c=mk("div","ru-cartas");s.append(mk("h2",null,"Planes de cada mes"),c);
   for(const o of [...g.values()].sort((a,b)=>a.m[0]-b.m[0]||a.m.length-b.m.length)){const k=mk("section","ru-carta");k.style.setProperty("--c",COLORES[7]);k.append(mk("h3",null,juntar(o.m)));for(const x of o.xs)k.append(filaPlan(x));k.append(btn("ru-masp","+ Plan",()=>fichaPlan(o.m)));c.append(k)}
+  if(!g.size&&!X.cargado()){c.append(mk("p","ru-vacio","Cargando tus listas…"));return s}
   if(!g.size){const h=mk("div","ru-hoja ru-sin");h.append(mk("p","ru-vacio","Lo que querés hacer en un mes, sin ponerle día. Queda en una lista tuya con el nombre del mes."),btn("ru-masp","+ Plan",()=>fichaPlan([Math.min(12,Math.max(1,mesHoy()))])));s.replaceChild(h,c)}
   return s}
 function cartaPlanMes(m){const xs=planes().filter(x=>x.m.includes(m)),k=mk("section","ru-carta");k.style.setProperty("--c",COLORES[7]);k.append(mk("h3",null,"Planes para "+MESES[m-1]));
