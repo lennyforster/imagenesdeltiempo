@@ -504,12 +504,18 @@ html.plano .mas-fila{border-top:1px solid #333!important}
 #zoom-hoja{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 64px)}
 @media (max-width:560px){#zoom-hoja .todo,#zoom-main .todo{display:none}.herramientas{left:12px;right:12px;transform:none;max-width:none}.tool-lbl{display:none}.vistaseg .seg-lbl{display:none}}
 .comp-btns{display:flex;gap:8px}
-.lat.mic-lat .mic-t{display:none}.lat.mic-lat.grab{background:#c8372d;color:#fff}.lat.mic-lat.grab svg{animation:micLat .8s infinite alternate}.lat.mic-lat.pensando{opacity:.6;pointer-events:none}
-.mic-hoja{display:inline-flex!important;align-items:center;gap:5px}.mic-hoja .mic-t:empty{display:none}.mic-hoja.grab{background:#c8372d!important;color:#fff!important;border-color:#c8372d!important}.mic-hoja.grab svg{animation:micLat .8s infinite alternate}.mic-hoja.pensando{opacity:.6;pointer-events:none}
+.lat.mic-lat .mic-t{display:none}.lat.mic-lat.grab{background:#c8372d;color:#fff}.lat.mic-lat.grab svg{animation:micLat .8s infinite alternate}.lat.mic-lat.pensando{color:#c8372d;pointer-events:none}.lat.mic-lat.pensando .mic-t{display:inline-flex}
+.mic-hoja{display:inline-flex!important;align-items:center;gap:5px}.mic-hoja .mic-t:empty{display:none}.mic-hoja.grab{background:#c8372d!important;color:#fff!important;border-color:#c8372d!important}.mic-hoja.grab svg{animation:micLat .8s infinite alternate}.mic-hoja.pensando{color:#c8372d!important;pointer-events:none}
 .mic-pc{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:38px;padding-left:10px!important;padding-right:10px!important}
 .mic-pc .mic-t:empty{display:none}.mic-pc .mic-t{font-variant-numeric:tabular-nums}
 .mic-pc.grab{background:#c8372d!important;color:#fff!important}.mic-pc.grab svg{animation:micLat .8s infinite alternate}
-.mic-pc.pensando{opacity:.6;pointer-events:none}.mic-pc.pensando svg{animation:micLat .5s infinite alternate}
+.mic-pc.pensando{pointer-events:none}
+.mic-t:has(.pts){display:inline-flex;align-items:center;gap:7px}.pensando>svg{display:none}
+.pts{display:inline-flex;gap:4px;align-items:center}.pts i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pts 1.1s infinite ease-in-out}.pts i:nth-child(2){animation-delay:.16s}.pts i:nth-child(3){animation-delay:.32s}
+@keyframes pts{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+html.plano body .pts i.pt{background:currentColor!important;border-radius:50%!important}
+.toast .pts{margin-right:9px;vertical-align:2px}
+.dia-espera{position:absolute;left:0;font:500 var(--fdia,19px)/var(--rl) var(--hand);color:rgba(43,37,32,.55);pointer-events:none;white-space:nowrap}.dia-espera .pts{margin-left:8px;color:#c8372d}
 @keyframes micLat{to{opacity:.35}}
 .mic-ico{display:inline-flex;vertical-align:-2px;margin-right:6px}
 .panel.dictar{z-index:30;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
@@ -2629,7 +2635,10 @@ const giro=id=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))|0;r
 const colorDe=(k,i)=>k==="ideas"?(i.colorPropio||cat(i.tipo).color):"#ffffff";
 const bid=()=>Math.random().toString(36).slice(2,9);
 const escribiendo=()=>{const a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.isContentEditable)};
-let toastT;function toast(t){const x=$("toast");x.textContent=t;x.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>x.hidden=true,4200)}
+let toastT;/* cartel que se queda mientras algo tarda: lo reemplaza el próximo toast */
+const puntitos=()=>{const s=el("span","pts");s.setAttribute("aria-hidden","true");s.append(el("i","pt"),el("i","pt"),el("i","pt"));return s};
+function toastEspera(t){clearTimeout(toastT);const x=$("toast");x.replaceChildren(puntitos(),t);x.hidden=false}
+function toast(t){const x=$("toast");x.textContent=t;x.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>x.hidden=true,4200)}
 
 /* ---------- Lienzo: zoom con rueda o pellizco, paneo arrastrando el fondo ---------- */
 class Lienzo{
@@ -3140,11 +3149,21 @@ function ordenar(k,modo){
   else lista.forEach((i,n)=>mover(i,(n%5)*240,Math.floor(n/5)*250));
   pintarMain();lzMain.encuadrar(lzMain.limites());
 }
-function botonVoz(b,hacer){const tt=b.querySelector(".mic-t"),tit=b.title,normal=()=>{b.classList.remove("grab","pensando");tt.textContent="";b.title=tit};
-  const o={onTick:s=>{b.classList.add("grab");b.title="Terminar de dictar";tt.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")},onPensando:()=>{normal();b.classList.add("pensando")},onError:m=>toast(m),onFin:normal,
-    onTexto:async t=>{if(!cols.ideas){toast("Todavía estoy cargando tu plancha.");return}try{const r=await hacer(t);toast(r?(/^no /.test(r)?"Ojo: "+r:"Listo: "+r+". (Ctrl+Z lo deshace)"):"No entendí qué anotar: «"+t+"»")}catch(e){console.error(e);toast("No se pudo guardar lo que dictaste: «"+t+"»")}}};
+/* enPagina (opcional): muestra el aviso en el lugar donde va a aparecer el texto y devuelve la función que lo saca */
+function botonVoz(b,hacer,enPagina){let sacar=null;const fin=()=>{if(sacar)sacar();sacar=null};const tt=b.querySelector(".mic-t"),tit=b.title,normal=()=>{b.classList.remove("grab","pensando");tt.textContent="";b.title=tit};
+  const o={onTick:s=>{b.classList.add("grab");b.title="Terminar de dictar";tt.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")},onPensando:()=>{normal();b.classList.add("pensando");b.title="Escribiendo lo que dictaste…";tt.replaceChildren(puntitos());if(!b.classList.contains("mic-lat"))tt.append("Escribiendo");toastEspera("Escribiendo lo que dictaste…");if(enPagina)try{sacar=enPagina()}catch(e){console.error(e)}},
+    onDemora:()=>toastEspera("Está tardando un poco más, pero sigue en camino…"),onError:m=>toast(m),onFin:()=>{normal();fin()},
+    onTexto:async t=>{fin();if(!cols.ideas){toast("Todavía estoy cargando tu plancha.");return}try{const r=await hacer(t);toast(r?(/^no /.test(r)?"Ojo: "+r:"Listo: "+r+". (Ctrl+Z lo deshace)"):"No entendí qué anotar: «"+t+"»")}catch(e){console.error(e);toast("No se pudo guardar lo que dictaste: «"+t+"»")}}};
   b.onclick=()=>{if(!window.Dictado){toast("El dictado no cargó. Recargá la página.");return}if(Dictado.de(o))Dictado.parar();else Dictado.empezar(o)}}
-botonVoz($("mic-pc"),anotarPorVoz);botonVoz($("mic-hoja"),anotarEnHoja);botonVoz($("mic-diario"),anotarEnDiarioVoz);
+botonVoz($("mic-pc"),anotarPorVoz);botonVoz($("mic-hoja"),anotarEnHoja);botonVoz($("mic-diario"),anotarEnDiarioVoz,esperaEnDiario);
+/* mientras se pasa a texto lo que dictaste, la página de hoy muestra un renglón provisorio donde va a quedar escrito (no se guarda) */
+function esperaEnDiario(){const n=el("div","dia-espera","Escribiendo lo que dictaste");n.append(puntitos());let ed0=null,ph="",pag=null;
+  const suelto=()=>{if(ed0&&ed0.placeholder==="")ed0.placeholder=ph;ed0=null;if(pag){const p=pag;pag=null;ajustarPagina(p)}};
+  const poner=()=>{const p=feed.pags.get(hoyDia());if(!p||!p.tr.length)return;const rl=RL(),vacia=p.tr.length===1&&!(p.e.tramos[0].texto||"").trim();
+    if(vacia){if(ed0!==p.tr[0].ed){suelto();ed0=p.tr[0].ed;ph=ed0.placeholder;ed0.placeholder=""}}else if(ed0)suelto();
+    const top=vacia?0:Math.max(...p.tr.map(x=>(parseFloat(x.w.style.top)||0)+x.ed.offsetHeight))+rl;
+    pag=p;n.style.top=top+"px";if((parseFloat(p.cuerpo.style.minHeight)||0)<top+rl)p.cuerpo.style.minHeight=top+rl+"px";if(n.parentNode!==p.cuerpo)p.cuerpo.append(n)};
+  poner();const t=setInterval(poner,250);return ()=>{clearInterval(t);n.remove();suelto()}}
 /* en el diario: lo que dictás queda en la página de hoy con la hora; si arrancás con «idea…», «frase…», «lista…» o «agregale a la…», va a su lugar */
 async function anotarEnDiarioVoz(t){const d=leerDictado(t);if(d.tipo==="diario"||(d.tipo==="idea"&&(d.cat||"otro")==="otro"&&(d.texto||"")===t)){const v=mayus((d.tipo==="diario"?d.texto:t)||"");if(!v)return null;if(!anotarEnDiario(v))return "no: el diario todavía no cargó";return "anotado en el diario"}return anotarPorVoz(t)}
 $("abrir-composer").onclick=()=>{$("nueva").hidden=false;document.querySelector(".comp-btns").hidden=true;$("texto").focus()};
@@ -4490,7 +4509,7 @@ const AYUDA=[
   [null,"Arriba a la izquierda: Ideas y Diario. La flechita de al lado abre las Frases, todos tus guiones y la línea de tiempo."],
   [{h:'<span class="ay-seg"><b>Ideas</b><span>Diario</span><span>⌄</span></span>'},"Cambiás de sección. La flechita del costado abre las Frases, tus guiones y la línea de tiempo."],
   [{chip:"🎙 adentro"},"Adentro de un post-it, el micrófono de la barra izquierda (en el diario, el de arriba escribe en el día de hoy): «nuevo post-it, …», «nueva nota, …», «nuevo texto, …», «nuevo link …», «nuevo vínculo a la 12», «nueva lista compras: leche, pan», «nueva pila …», «nueva frase de …: …», «nuevo guion». Si no, queda como nota adentro."],
-  [{chip:"🎙"},"El micrófono, al lado de «+ Nueva idea»: lo tocás, hablás y lo tocás de nuevo. Se guarda solo según cómo arranques: «Diario, …», «Frase de …: …», «Idea para un corto: …», «Lista de compras: leche, pan», «Agregale a la 12 que …». Si no, queda como idea."],
+  [{chip:"🎙"},"El micrófono, al lado de «+ Nueva idea»: lo tocás, hablás y lo tocás de nuevo. Mientras lo pasa a texto ves «Escribiendo lo que dictaste…», y se guarda solo según cómo arranques: «Diario, …», «Frase de …: …», «Idea para un corto: …», «Lista de compras: leche, pan», «Agregale a la 12 que …». Si no, queda como idea."],
   [{chip:"+ Nueva idea",c:"amarillo"},"Escribís una idea nueva y elegís su categoría. Con "+CMD+"+Enter la pegás."],
   ["Doble clic en el fondo","Escribís un post-it ahí mismo. Enter lo pega, Esc lo cancela. En el celu es doble toque."],
   [{h:'<span class="ay-post"></span>'},"Tocá un post-it para abrirlo: adentro tenés una hoja entera para desarrollar la idea. Arrastralo para moverlo."],
@@ -4667,7 +4686,7 @@ const AYUDA=[
   [{chip:"Anotar"},"Escribís y elegís a dónde va: Idea (con su categoría y, si querés, una foto), Diario (con la hora), Frase o Lista."],
   [{chip:"Ideas"},"Buscás, filtrás por categoría y abrís cada idea para cambiarle el texto, la categoría o el estado, o sumarle algo adentro."],
   [{chip:"Listas"},"Las que armás en el celu aparecen también en la plancha de la compu, arriba a la izquierda. Agregás renglones, los tachás con el círculo (se quedan en su lugar) y deslizás a la izquierda para sacarlos. Con «$ Precios» le ponés precio a cada cosa y ves el total."],
-  [{chip:"🎙"},"Tocás el micrófono, hablás y lo tocás de nuevo: el texto aparece escrito para que lo revises. Anda mejor que el dictado del celu."],
+  [{chip:"🎙"},"Tocás el micrófono, hablás y lo tocás de nuevo: unos puntitos te avisan que se está escribiendo y el texto aparece para que lo revises. Anda mejor que el dictado del celu."],
   [null,"Tocando el círculo de arriba a la derecha: Novedades, Ver la web completa y Salir."]]},
  {t:"Contacto",it:[
   [null,"¿Algo que cambiarías, que no anda o que te gustaría que tenga? Escribile a Lenny."],
@@ -4698,6 +4717,8 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:182,f:"29 de diciembre",it:[
+  ["*Cuando terminás de dictar, ahora ves que se está escribiendo.* Antes cortabas el micrófono y quedaba un momento muerto en el que parecía que se había perdido todo. A mí me pasaba y era bastante incómodo. Ahora te aparece «Escribiendo lo que dictaste…» hasta que sale el texto, y si tarda más de lo normal también te avisa. En el diario de la compu lo ves en el mismo renglón donde va a quedar.",null,2]]},
  {n:181,f:"29 de diciembre",mio:true,it:[
   ["En la *Hoja de ruta*, los planes de cada mes ahora quedan siempre todos a la vista. Antes se escondían los que ya estaban dibujados en el mapa, y parecía que se borraban.",null,2],
   ["Mientras estás usando el Dashboard, la página ya no se recarga sola: espera a que te vayas y vuelvas.",null,2]]},
@@ -8232,9 +8253,9 @@ if(window.__demo){(function(){
 </script>
 
 <script>
-/* ===== Actualización sola: cuando se sube una versión nueva, la web se recarga al volver a abrirla (sirve sobre todo para el ícono del celu, que no tiene botón de recargar). No recarga si estás escribiendo o grabando. ===== */
+/* ===== Actualización sola: cuando se sube una versión nueva, la web se recarga al volver a abrirla (sirve sobre todo para el ícono del celu, que no tiene botón de recargar). No recarga si estás escribiendo, grabando o si lo que dictaste todavía se está pasando a texto. ===== */
 (function(){if(typeof NOVEDADES==="undefined")return;const VER=NOVEDADES[0].n;let rev=false,hayNueva=false;
-  const ocupado=()=>{const a=document.activeElement;if(a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.isContentEditable||a.id==="celu-host"))return true;if(window.Dictado&&Dictado.grabando())return true;if(window.__leyendo&&window.__leyendo())return true;if(document.querySelector("#novedades,.guia:not([hidden])"))return true;return false};
+  const ocupado=()=>{const a=document.activeElement;if(a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.isContentEditable||a.id==="celu-host"))return true;if(window.Dictado&&(Dictado.grabando()||Dictado.escribiendo&&Dictado.escribiendo()))return true;if(window.__leyendo&&window.__leyendo())return true;if(document.querySelector("#novedades,.guia:not([hidden])"))return true;return false};
   /* se recarga con la versión en la dirección (?_v=) para que el navegador no use la copia vieja guardada; después se limpia la dirección */
   try{const u=new URL(location.href);if(u.searchParams.has("_v")){u.searchParams.delete("_v");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(_){}
   let nueva=0;const recargar=()=>{if(ocupado())return;let ya=null;try{ya=sessionStorage.getItem("actualizando")}catch(_){}if(ya===String(nueva))return;/* ya se intentó con esta versión: no insistir en loop */
@@ -8336,8 +8357,8 @@ if(window.__demo){(function(){
   {let n=0;const t=setInterval(()=>{n++;if(hayDb()){clearInterval(t);leer();quienSoy()}else if(n>60)clearInterval(t)},500)}
 })();
 </script>
-<script src="dictado.js?v=1"></script>
-<script src="celu.js?v=22"></script>
+<script src="dictado.js?v=2"></script>
+<script src="celu.js?v=23"></script>
 <script src="ruta.js?v=4"></script>
 <script src="agenda.js?v=23"></script>
 </body>
