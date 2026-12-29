@@ -111,7 +111,9 @@ input,textarea{font:inherit;color:inherit}
 .mic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(43,37,32,.06);flex:none;transition:background .15s,color .15s,width .2s}
 .mic.grab{width:auto;padding:0 14px;display:flex;gap:8px;background:var(--red);color:#fff;font:700 14px var(--ui);font-variant-numeric:tabular-nums}
 .mic.grab::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;animation:lat .8s infinite alternate}
-.mic.pensando{opacity:.6;pointer-events:none}.mic.pensando svg{animation:lat .6s infinite alternate}
+.mic.pensando{pointer-events:none;color:var(--red);background:rgba(200,55,45,.12)}.mic.mic.chico.pensando{color:var(--red)}
+.pts{display:inline-flex;gap:4px;align-items:center}.pts i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pts 1.1s infinite ease-in-out}.pts i:nth-child(2){animation-delay:.16s}.pts i:nth-child(3){animation-delay:.32s}
+@keyframes pts{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .mic.chico{width:36px;height:36px;border-radius:10px;background:transparent;color:var(--soft)}.mic.chico.grab{width:auto;height:36px;color:#fff;background:var(--red)}
 .guardar{flex:1;height:44px;border-radius:12px;background:var(--mat);color:#fff;font:700 16px var(--ui);display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s,transform .1s}
 .guardar:disabled{opacity:.35}.guardar:active:not(:disabled){transform:scale(.98)}
@@ -275,8 +277,12 @@ function medirHueco(){const inst=matchMedia("(display-mode: standalone)").matche
 addEventListener("resize",medirHueco);setTimeout(medirHueco,0);setTimeout(medirHueco,800);
 
 /* ---------- toast propio (con «Deshacer») ---------- */
-const tst=h("div",{class:"tst",role:"status"});app.append(tst);let tT=null;
-function aviso(t,accion,fn){tst.replaceChildren(h("span",null,t));if(accion){tst.append(h("button",{type:"button",onclick:()=>{tst.classList.remove("in");fn()}},accion))}tst.classList.add("in");clearTimeout(tT);tT=setTimeout(()=>tst.classList.remove("in"),accion?5200:2600)}
+const tst=h("div",{class:"tst",role:"status"});app.append(tst);let tT=null,tstEspera=false;
+const puntitos=()=>h("span",{class:"pts","aria-hidden":"true"},h("i"),h("i"),h("i"));
+/* cartel que se queda mientras algo tarda (no se va solo): lo reemplaza el próximo aviso o lo saca finEspera */
+function avisoEspera(t){clearTimeout(tT);tstEspera=true;const p=puntitos();p.style.flex="none";tst.replaceChildren(p,h("span",null,t));tst.classList.add("in")}
+function finEspera(){if(tstEspera){tstEspera=false;tst.classList.remove("in")}}
+function aviso(t,accion,fn){tstEspera=false;tst.replaceChildren(h("span",null,t));if(accion){tst.append(h("button",{type:"button",onclick:()=>{tst.classList.remove("in");fn()}},accion))}tst.classList.add("in");clearTimeout(tT);tT=setTimeout(()=>tst.classList.remove("in"),accion?5200:2600)}
 const deshacerBtn=()=>{if(window.deshacer&&window.deshacer())aviso("Listo, lo volví atrás.")};
 
 /* ---------- pestañas ---------- */
@@ -337,8 +343,13 @@ const colorCat=i=>i.colorPropio||cat(i.tipo).color;
 /* ================= DICTADO (dictado.js: Whisper vía el Worker; no usa el del iPhone) ================= */
 function botonMic(destino,chico,alTexto){const b=h("button",{type:"button",class:"mic"+(chico?" chico":""),"aria-label":"Dictar con la voz"},ico(I.mic,chico?20:22));
   const normal=()=>{b.classList.remove("grab","pensando");b.setAttribute("aria-label","Dictar con la voz");b.replaceChildren(ico(I.mic,chico?20:22))};
+  /* mientras se pasa a texto: puntitos en el botón, cartel abajo y, si el renglón está vacío, el aviso ahí mismo donde va a aparecer */
+  let tEsp=null,taEsp=null,phAntes="";const PHE="Escribiendo lo que dictaste…";
+  const enRenglon=()=>{const ta=destino();if(!ta||ta.placeholder===PHE)return;taEsp=ta;phAntes=ta.placeholder;ta.placeholder=PHE};
+  const finRenglon=()=>{clearInterval(tEsp);if(taEsp&&taEsp.placeholder===PHE)taEsp.placeholder=phAntes;taEsp=null};
   const o={onTick:s=>{b.classList.add("grab");b.setAttribute("aria-label","Terminar de dictar");b.replaceChildren(ico(I.stop,16),Math.floor(s/60)+":"+String(s%60).padStart(2,"0"))},
-    onPensando:()=>{normal();b.classList.add("pensando");vibrar()},onError:m=>aviso(m),onFin:normal,
+    onPensando:()=>{normal();b.classList.add("pensando");b.setAttribute("aria-label",PHE);b.replaceChildren(puntitos());avisoEspera(PHE);enRenglon();tEsp=setInterval(enRenglon,300);vibrar()},
+    onDemora:()=>avisoEspera("Está tardando un poco más, pero sigue en camino…"),onError:m=>aviso(m),onFin:()=>{normal();finRenglon();if(!Dictado.escribiendo())finEspera()},
     onTexto:t=>{if(alTexto&&alTexto(t))return;const ta=destino();if(!ta){aviso("Dictado: "+t);return}
       const a=ta.value,foc=root.activeElement===ta,i0=foc&&ta.selectionStart!=null?ta.selectionStart:a.length,i1=foc&&ta.selectionEnd!=null?ta.selectionEnd:a.length;
       const antes=a.slice(0,i0),sep=antes&&!/\s$/.test(antes)?" ":"";ta.value=antes+sep+t+a.slice(i1);ta.dispatchEvent(new Event("input"));vibrar()}};
