@@ -1969,6 +1969,13 @@ async function mezclarListas(lote,rem){for(const k of [...lote.keys()]){if(!esLi
     /* si mientras tanto la seguiste cambiando acá, eso también se conserva */
     if(!pend.has(k))docs.set(k,v);else if(pend.get(k)!==null){const p=mezclar(mia,pend.get(k),v);pend.set(k,p);docs.set(k,p)}
     avisar([k]);difundir([k])}}
+/* la hoja de ruta (config/ruta) también se mezcla, parada por parada: la tocan Lenny desde la web y Claude desde afuera */
+let baseR=null;const KR="config/ruta";
+const mezclarR=(b,m,o)=>{const p=x=>{const {lista,paradas,lineas,borradas,...y}=x||{};return {...y,_l:lista,lista:paradas||[]}},{_l,lista,...r}=mezclar(p(b),p(m),p(o)),L=x=>({lista:(x&&x.lineas)||[]}),fuera=new Map([...(o.borradas||[]),...(m.borradas||[])].map(z=>[z.id,z]));
+  r.lista=_l;r.lineas=mezclar(L(b),L(m),L(o)).lista;r.paradas=lista.filter(z=>!fuera.has(z.id));if(fuera.size)r.borradas=[...fuera.values()];return JSON.parse(JSON.stringify(r))};
+async function mezclarRuta(lote,treeSha){const mia=lote.get(KR);if(!mia)return;const g=(await api(`${RB}/git/trees/${treeSha}`)).tree.find(e=>e.path==="config"&&e.type==="tree"),f=g&&(await api(`${RB}/git/trees/${g.sha}`)).tree.find(e=>e.path==="ruta.json");if(!f||(baseR&&baseR.sha===f.sha))return;
+  const txt=dec((await api(`${RB}/git/blobs/${f.sha}`)).content),v=mezclarR(baseR&&JSON.parse(baseR.d),mia,JSON.parse(txt));lote.set(KR,v);baseR={d:txt,sha:f.sha};
+  if(!pend.has(KR))docs.set(KR,v);else if(pend.get(KR)!==null){const p=mezclarR(mia,pend.get(KR),v);pend.set(KR,p);docs.set(KR,p)}avisar([KR])}
 function snapCol(col,orden){
   let arr=[...docs].filter(([k])=>colDe(k)===col).map(([k,v])=>({id:k.slice(col.length+1),_d:v,_p:ocupado(k)}));
   if(orden){const {f,dir}=orden,s=dir==="desc"?-1:1;arr.sort((a,b)=>{const x=a._d[f],y=b._d[f];if(x===y)return 0;if(x===undefined)return 1;if(y===undefined)return -1;return x<y?-s:s})}
@@ -2001,6 +2008,7 @@ async function traer(){if(INVITADO)return;if(NUBE)return traerNube();
   let i=0;await Promise.all(Array.from({length:6},async()=>{while(i<pedir.length){const [k,s]=pedir[i++];try{const b=await api(`${RB}/git/blobs/${s}`);if(ocupado(k))continue;docs.set(k,JSON.parse(dec(b.content)));shas.set(k,s);cambiados.add(k)}catch(e){console.error("blob",k,e)}}}));
   for(const k of [...docs.keys()])if(!vistos.has(k)&&!ocupado(k)){docs.delete(k);shas.delete(k);cambiados.add(k)}
   for(const k of docs.keys())if(esLista(k)&&!ocupado(k)&&shas.has(k)){const b=basesL.get(k);if(!b||b.sha!==shas.get(k))basesL.set(k,{d:JSON.stringify(docs.get(k)),sha:shas.get(k)})}
+  if(docs.has(KR)&&!ocupado(KR)&&shas.has(KR)&&(!baseR||baseR.sha!==shas.get(KR)))baseR={d:JSON.stringify(docs.get(KR)),sha:shas.get(KR)};
   ultimoCommit=sha;if(cambiados.size){avisar(cambiados);guardarCache()}
   if(entradas.length){const out=[];for(const e of entradas){try{const b=await api(`${RB}/git/blobs/${e.sha}`);out.push({path:e.path,texto:dec(b.content)})}catch(_){}}entradasLeidas=out;window.revisarEntradas()}
 }
@@ -2035,6 +2043,7 @@ async function subir(){
       {const gk=[...lote.keys()].filter(k=>k.startsWith("guiones/")&&lote.get(k)!==null&&shas.has(k));
         if(gk.length){const rem=await shasGuiones(bc.tree.sha);for(const k of gk){const r=rem.get(k);if(r&&r!==shas.get(k)){lote.delete(k);window.dispatchEvent(new CustomEvent("gh-conflicto",{detail:{k}}));setTimeout(()=>{ultimoCommit=null;traer().catch(()=>{})},50)}}}}
       let rem=null;if([...lote.keys()].some(esLista)){rem=base===ultMio&&remL?new Map(remL):await shasListas(bc.tree.sha);await mezclarListas(lote,rem)}
+      await mezclarRuta(lote,bc.tree.sha);
       const contenidos=new Map();
       for(const [k,v] of lote){const path=k+".json";if(v===null){if(remotos.has(path))tree.push({path,mode:"100644",type:"blob",sha:null})}else{const c=JSON.stringify(v,null,1)+"\n";contenidos.set(k,c);tree.push({path,mode:"100644",type:"blob",content:c})}}
       for(const [path,s] of loteBin){if(s===null){if(remotos.has(path))tree.push({path,mode:"100644",type:"blob",sha:null})}else tree.push({path,mode:"100644",type:"blob",sha:s})}
@@ -2045,6 +2054,7 @@ async function subir(){
         for(const [k,v] of lote){if(v===null){remotos.delete(k+".json");shas.delete(k)}else{remotos.add(k+".json");if(k.startsWith("guiones/")&&contenidos.has(k)){try{shas.set(k,await blobSha(contenidos.get(k)))}catch(_){shas.delete(k)}}else shas.delete(k)}}
         for(const [p,s] of loteBin){if(s===null)remotos.delete(p);else remotos.add(p)}
         for(const [k,v] of lote)if(esLista(k)){if(v===null){basesL.delete(k);rem.delete(k)}else{const c=contenidos.get(k),h=await blobSha(c);basesL.set(k,{d:c,sha:h});rem.set(k,h)}}
+        if(contenidos.has(KR))baseR={d:contenidos.get(KR),sha:await blobSha(contenidos.get(KR))};
         /* si en este viaje no hubo listas pero el anterior commit también era mío, lo que sé de tareas/ sigue valiendo */
         remL=rem||(base===ultMio?remL:null);ultMio=nc.sha;
         break}
@@ -4688,6 +4698,9 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:181,f:"29 de diciembre",mio:true,it:[
+  ["En la *Hoja de ruta*, los planes de cada mes ahora quedan siempre todos a la vista. Antes se escondían los que ya estaban dibujados en el mapa, y parecía que se borraban.",null,2],
+  ["Mientras estás usando el Dashboard, la página ya no se recarga sola: espera a que te vayas y vuelvas.",null,2]]},
  {n:180,f:"29 de diciembre",mio:true,it:[
   ["La *Hoja de ruta* suma los planes de cada mes: todo lo que decís «en enero debería hacer esto». Son los de tu lista «Enero y febrero», así que lo que tachás en un lado se tacha en el otro.",null,1],
   ["Con «+ Plan» anotás algo para cualquier mes, sin ponerle día. Si ese mes no tiene lista, se arma sola.",null,2]]},
@@ -8221,7 +8234,7 @@ if(window.__demo){(function(){
 <script>
 /* ===== Actualización sola: cuando se sube una versión nueva, la web se recarga al volver a abrirla (sirve sobre todo para el ícono del celu, que no tiene botón de recargar). No recarga si estás escribiendo o grabando. ===== */
 (function(){if(typeof NOVEDADES==="undefined")return;const VER=NOVEDADES[0].n;let rev=false,hayNueva=false;
-  const ocupado=()=>{const a=document.activeElement;if(a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.isContentEditable||a.id==="celu-host"))return true;if(window.Dictado&&Dictado.grabando())return true;if(document.querySelector("#novedades,.guia:not([hidden])"))return true;return false};
+  const ocupado=()=>{const a=document.activeElement;if(a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT"||a.isContentEditable||a.id==="celu-host"))return true;if(window.Dictado&&Dictado.grabando())return true;if(window.__leyendo&&window.__leyendo())return true;if(document.querySelector("#novedades,.guia:not([hidden])"))return true;return false};
   /* se recarga con la versión en la dirección (?_v=) para que el navegador no use la copia vieja guardada; después se limpia la dirección */
   try{const u=new URL(location.href);if(u.searchParams.has("_v")){u.searchParams.delete("_v");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(_){}
   let nueva=0;const recargar=()=>{if(ocupado())return;let ya=null;try{ya=sessionStorage.getItem("actualizando")}catch(_){}if(ya===String(nueva))return;/* ya se intentó con esta versión: no insistir en loop */
@@ -8325,7 +8338,7 @@ if(window.__demo){(function(){
 </script>
 <script src="dictado.js?v=1"></script>
 <script src="celu.js?v=22"></script>
-<script src="ruta.js?v=3"></script>
-<script src="agenda.js?v=22"></script>
+<script src="ruta.js?v=4"></script>
+<script src="agenda.js?v=23"></script>
 </body>
 </html>
