@@ -41,7 +41,7 @@ const nombreUsuario=()=>{try{const r=typeof NOMBRES_REPO!=="undefined"&&NOMBRES_
 document.documentElement.classList.add("celu-app");
 const est=document.createElement("style");est.textContent=`
 html.celu-app.celu-on{overflow:hidden!important}html.celu-app.celu-on body{overflow:hidden!important;background:transparent!important}
-html.celu-app.celu-on body>:not(#celu-host):not(#conectar):not(#novedades):not(#ayuda):not(#cargando):not(#nombre-vivo):not(#toast):not(.guia):not(#agenda.ag-celu){visibility:hidden!important}
+html.celu-app.celu-on body>:not(#celu-host):not(#conectar):not(#novedades):not(#ayuda):not(#cargando):not(#nombre-vivo):not(#toast):not(.guia):not(.ru-velo):not(#agenda.ag-celu){visibility:hidden!important}
 html.celu-app.celu-on #toast{z-index:70;bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 html.celu-app.celu-on .rc-tira,html.celu-app.celu-on .rc-bur,html.celu-app.celu-on .rc-velo{display:none!important}
 #celu-host{position:fixed;inset:0;z-index:50}
