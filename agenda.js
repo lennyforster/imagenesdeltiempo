@@ -13,7 +13,7 @@
      config/festivales.json lo que cambiaste vos en ese módulo: {e:{id:{e:estado, ts, imp:true|false si la marcaste o desmarcaste como importante}}, mias:[{id,n,pn,d,creado}]}. Tu estado le gana al de la planilla.
      gastos/AAAA-MM.json    los gastos de un mes, los carga Claude cuando se los cuentan (la web solo los lee): {items:[{id, d:"AAAA-MM-DD", t, m:monto, usd:true si es en dólares, c:categoría, creado}]}
      peso/AAAA-MM-DD.json   el peso de un día: {k:kilos, creado}. Un archivo por día: se carga desde la web o lo carga Claude, sin pisarse.
-                        Los módulos Gastos y Peso salen solo en la plancha de Lenny (esLenny), no en las otras que tienen Dashboard. Pesos y dólares nunca se suman.
+                        Gastos y Peso no son módulos del Dashboard: son dos secciones propias que se abren desde la flechita (en el celu, en Ideas, al lado de Frases). Solo en la plancha de Lenny (esLenny), no en las otras que tienen Dashboard. Pesos y dólares nunca se suman.
    Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
    Los pendientes son listas comunes (tareas/): se tachan, quedan en el diario, se ven en el celu.
    Lo que tachás se va: queda un segundo tachado y se esconde («Ver lo que tachaste» / «Ver las tachadas» lo muestra para destacharlo).
@@ -307,7 +307,20 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .fs-paso{display:grid;grid-template-columns:150px 1fr;gap:2px 14px;padding:7px 0;border-top:1px solid rgba(43,37,32,.07);font:500 14px/1.4 var(--ui)}
 .fs-paso b{font:700 13px/1.45 var(--ui)}.fs-paso small{display:block;font:500 12.5px/1.45 var(--ui);color:var(--soft)}
 @container (max-width:520px){.fs-fila{grid-template-columns:1fr}.fs-fila .fs-nom{padding:6px 0 0}.fs-cab>:first-child{display:none}.fs-pista{min-height:24px}.fs-meses{font-size:9.5px}.fs-paso{grid-template-columns:1fr}}
-/* Gastos y Peso */
+/* Gastos y Peso: cada uno ocupa toda la pantalla, como Guiones */
+#ag-sec{position:fixed;inset:0;z-index:9;overflow:auto;color:var(--ink);padding:92px 24px 48px;box-sizing:border-box}
+#ag-sec[hidden]{display:none}
+#ag-sec>section{max-width:1000px;margin:0 auto}#ag-sec>.ag-c-peso{max-width:760px}
+#ag-sec .ag-tit{cursor:auto;touch-action:auto;margin-bottom:14px}#ag-sec .ag-tit h2{font-size:34px}
+#ag-sec .ag-hoja{padding:12px 24px 18px}
+#ag-sec .gs-tot b{font-size:38px}
+.gs-dos{display:grid;grid-template-columns:1fr 1fr;gap:0 44px;align-items:start}.gs-dos>div{min-width:0}
+#ag-sec .ag-nueva{border:1px solid rgba(43,37,32,.2);border-radius:8px;background:#fff;margin:12px 0 2px;padding:11px 12px;font-size:16px}#ag-sec .ag-nueva:focus{outline:0;border-color:var(--ink)}
+.gs-volver{display:none}
+@media (max-width:760px){.gs-dos{grid-template-columns:1fr}#ag-sec{padding-left:14px;padding-right:14px}#ag-sec .ag-hoja{padding:8px 16px 14px}#ag-sec .gs-tot b{font-size:30px}}
+#ag-sec.ag-celu{z-index:51;bottom:var(--celu-tabs,72px);background:#f5efe3;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 28px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#ag-sec.ag-celu .ag-tit{color:var(--ink);flex-wrap:wrap}#ag-sec.ag-celu .ag-tit h2{font-size:30px}
+#ag-sec.ag-celu .gs-volver{display:block;flex:0 0 100%;text-align:left;border:0;background:none;padding:6px 0;font:600 16px var(--ui);color:var(--ink);cursor:pointer}
 .gs-mes{display:flex;align-items:center;gap:2px}.gs-mes span{color:var(--ink);font:600 12.5px var(--ui);padding:0 4px;white-space:nowrap}
 .gs-mes .ag-chip:disabled{opacity:.35;cursor:default}
 .gs-tot{display:flex;flex-wrap:wrap;gap:6px 30px;padding:10px 0 6px}
@@ -319,7 +332,6 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .gs-it{display:grid;grid-template-columns:46px 1fr auto;gap:0 8px;align-items:baseline;padding:6px 0;border-top:1px solid rgba(43,37,32,.07);font:500 14px/1.35 var(--ui)}
 .gs-it>span:first-child{font:600 11.5px var(--mono);color:var(--soft)}.gs-it>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
 .gs-it small{display:block;font:500 11.5px var(--ui);color:var(--soft)}
-.gs-lista{max-height:420px;overflow:auto}
 .ps-graf{position:relative;margin:6px 0 2px;touch-action:pan-y}.ps-graf svg{display:block;width:100%;height:170px;overflow:visible}
 .ps-graf text{font:500 11px var(--ui);fill:var(--soft)}
 .ps-dato{position:absolute;top:-4px;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:6px;padding:4px 8px;font:600 12px var(--ui);white-space:nowrap;pointer-events:none}
@@ -339,11 +351,11 @@ const raiz=mk("section");raiz.id="agenda";raiz.hidden=true;raiz.setAttribute("ar
 const cab=mk("section","ag-cab ag-c-cab"),h1=mk("h1","ag-cab-h"),sub=mk("p");cab.append(h1,sub);
 const cHoy=mk("section","ag-c-hoy"),cViene=mk("section","ag-c-viene"),cMails=mk("section","ag-c-mails"),cProy=mk("section","ag-c-proy"),cPend=mk("section","ag-c-pend"),cCal=mk("section","ag-c-cal"),cFest=mk("section","ag-c-fest"),cGas=mk("section","ag-c-gas"),cPeso=mk("section","ag-c-peso");cFest.hidden=true;
 /* solo Lenny (y la muestra con datos de mentira) */
-const MIOS=PRUEBA||esLenny();cGas.hidden=cPeso.hidden=!MIOS;
+const MIOS=PRUEBA||esLenny();
 cPend.addEventListener("click",tachoEnPend,true);
 /* el dashboard es una plancha más: se mueve para todos lados (arrastrando el fondo, rueda = zoom, pellizco) y cada módulo se agarra del título */
 const vpA=mk("div","vista"),capaA=mk("div","capa");vpA.id="ag-vp";vpA.append(capaA);
-const MODS={cab,hoy:cHoy,mails:cMails,viene:cViene,proy:cProy,fest:cFest,pend:cPend,cal:cCal,gastos:cGas,peso:cPeso};
+const MODS={cab,hoy:cHoy,mails:cMails,viene:cViene,proy:cProy,fest:cFest,pend:cPend,cal:cCal};
 const ANCHOS={};
 for(const [k,m] of Object.entries(MODS)){m.classList.add("ag-mod");m.dataset.k=k;capaA.append(m);if(k==="cab")continue;const a=mk("div","ag-ancho");a.title="Arrastrá para hacerlo más ancho o más angosto";a.dataset.k=k;capaA.append(a);ANCHOS[k]=a}
 const zoomA=mk("div","zoom grupo");zoomA.id="ag-zoom";
@@ -364,7 +376,7 @@ function marcarTabs(){if(enCelu)return;document.querySelectorAll(".barra .grupo 
 function irRuta(si){const antes=enRuta;enRuta=!!si;if(!enCelu)LSs("agenda_ruta",enRuta?"1":"");if(!abierta){entrar();return}verRuta();marcarTabs();if(antes&&!enRuta)pintarTodo()}
 /* mientras estás leyendo el Dashboard, la web no se recarga sola por una versión nueva (index.html, «Actualización sola»): espera a que te vayas y vuelvas, o a 10 minutos sin tocar nada */
 let tocado=0;for(const e of ["pointerdown","pointermove","wheel","keydown","touchmove"])addEventListener(e,()=>{tocado=Date.now()},{passive:true,capture:true});
-document.addEventListener("visibilitychange",()=>{if(document.hidden)tocado=0});window.__leyendo=()=>abierta&&Date.now()-tocado<600000;
+document.addEventListener("visibilitychange",()=>{if(document.hidden)tocado=0});window.__leyendo=()=>(abierta||!!seccion)&&Date.now()-tocado<600000;
 /* llegaron los datos de la hoja de ruta: recién ahí aparece la pestaña */
 function llegoRuta(d){if(!ruta)return;ruta.datos(d);
   if(d&&!tabR&&tab){tabR=mk("button","tab");tabR.id="tab-ruta";tabR.type="button";tabR.setAttribute("role","tab");tabR.setAttribute("aria-selected","false");tabR.textContent="Hoja de ruta";tabR.title="El año a grandes rasgos";tabR.onclick=()=>irRuta(true);tab.after(tabR);if(abierta)marcarTabs()}
@@ -605,18 +617,18 @@ const plata=(n,usd)=>(usd?"US$ ":"$ ")+Number(n).toLocaleString("es-AR",Number.i
 const suma=l=>Math.round(l.reduce((a,x)=>a+x.m,0)*100)/100;
 const mesMas=(m,n)=>{const [y,w]=m.split("-").map(Number);return claveDe(new Date(y,w-1+n,1)).slice(0,7)};
 function pintarGastos(){if(!MIOS)return;const act=hoyK().slice(0,7),mes=gasMes||act,ms=[...gastos.keys(),act].sort();
-  const t=mk("div","ag-tit"),nav=mk("div","ag-seg gs-mes");t.append(mk("h2",null,"Gastos"));
+  const t=mk("div","ag-tit"),nav=mk("div","ag-seg gs-mes");t.append(volverSec(),mk("h2",null,"Gastos"));
   const ir=(n,x,ti)=>{const b=btn("ag-chip",x,()=>{const m=mesMas(mes,n);gasMes=m===act?"":m;gasTodos=false;pintarGastos()},ti);b.disabled=n<0?mes<=ms[0]:mes>=ms[ms.length-1];return b};
   nav.append(ir(-1,"‹","Mes anterior"),mk("span",null,MESES[+mes.slice(5)-1]+" "+mes.slice(0,4)),ir(1,"›","Mes siguiente"));t.append(nav);
   const h=mk("div","ag-hoja"),its=(gastos.get(mes)||[]).slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.creado||0)-(a.creado||0));
   const P=its.filter(x=>!x.usd),U=its.filter(x=>x.usd),hoy=its.filter(x=>x.d===hoyK());
   if(!its.length)h.append(mk("p","ag-vacio","No hay gastos cargados en "+MESES[+mes.slice(5)-1]+". Contáselos al chat y aparecen acá."));
-  else{const w=mk("div","gs-tot");for(const [l,usd,n] of [[P,false,"en pesos"],[U,true,"en dólares"]])if(l.length){const c=mk("div"),ho=suma(hoy.filter(x=>!!x.usd===usd));c.append(mk("b",null,plata(suma(l),usd)),mk("span",null,n+(ho?" · hoy "+plata(ho,usd):"")));w.append(c)}h.append(w);
-    for(const [l,usd,n] of [[P,false,"En qué se fueron los pesos"],[U,true,"En qué se fueron los dólares"]]){if(!l.length)continue;h.append(mk("p","gs-sub",n));
+  else{const w=mk("div","gs-tot");for(const [l,usd,n] of [[P,false,"en pesos"],[U,true,"en dólares"]])if(l.length){const c=mk("div"),ho=suma(hoy.filter(x=>!!x.usd===usd));c.append(mk("b",null,plata(suma(l),usd)),mk("span",null,n+(ho?" · hoy "+plata(ho,usd):"")));w.append(c)}const dos=mk("div","gs-dos"),iz=mk("div"),der=mk("div");dos.append(iz,der);h.append(w,dos);
+    for(const [l,usd,n] of [[P,false,"En qué se fueron los pesos"],[U,true,"En qué se fueron los dólares"]]){if(!l.length)continue;iz.append(mk("p","gs-sub",n));
       const m=new Map();for(const x of l)m.set(x.c||"Otros",[...(m.get(x.c||"Otros")||[]),x]);const o=[...m].map(([c,v])=>[c,suma(v)]).sort((a,b)=>b[1]-a[1]),max=o[0][1];
-      for(const [c,v] of o){const f=mk("div","gs-cat"+(usd?" usd":"")),ca=mk("div"),i=mk("i");i.style.width=Math.max(0,v/max*100)+"%";ca.append(i);f.append(mk("span",null,c),ca,mk("b",null,plata(v,usd)));h.append(f)}}
-    h.append(mk("p","gs-sub","Uno por uno"));const L=mk("div","gs-lista");for(const x of gasTodos?its:its.slice(0,8)){const f=mk("div","gs-it"),tx=mk("span",null,x.t||"Gasto");tx.append(mk("small",null,x.c||"Otros"));f.append(mk("span",null,+x.d.slice(8)+"/"+ +x.d.slice(5,7)),tx,mk("b",null,plata(x.m,x.usd)));L.append(f)}h.append(L);
-    if(its.length>8){const p=mk("div","ag-pie");p.append(btn("ag-link",gasTodos?"Ver menos":"Ver los "+its.length,()=>{gasTodos=!gasTodos;pintarGastos()}));h.append(p)}}
+      for(const [c,v] of o){const f=mk("div","gs-cat"+(usd?" usd":"")),ca=mk("div"),i=mk("i");i.style.width=Math.max(0,v/max*100)+"%";ca.append(i);f.append(mk("span",null,c),ca,mk("b",null,plata(v,usd)));iz.append(f)}}
+    der.append(mk("p","gs-sub","Uno por uno"));const L=mk("div","gs-lista");for(const x of gasTodos?its:its.slice(0,15)){const f=mk("div","gs-it"),tx=mk("span",null,x.t||"Gasto");tx.append(mk("small",null,x.c||"Otros"));f.append(mk("span",null,+x.d.slice(8)+"/"+ +x.d.slice(5,7)),tx,mk("b",null,plata(x.m,x.usd)));L.append(f)}der.append(L);
+    if(its.length>15){const p=mk("div","ag-pie");p.append(btn("ag-link",gasTodos?"Ver menos":"Ver los "+its.length,()=>{gasTodos=!gasTodos;pintarGastos()}));der.append(p)}}
   cGas.replaceChildren(t,h)}
 
 /* ---------- Peso: un número por día (peso/AAAA-MM-DD.json) ---------- */
@@ -627,7 +639,7 @@ function leerPeso(s){s=String(s||"").trim().toLowerCase();let d=hoyK();const a=/
   else if(f){let y=f[3]?+f[3]:+d.slice(0,4);if(y<100)y+=2000;const arm=y=>{const x=new Date(y,+f[2]-1,+f[1]);return x.getMonth()===+f[2]-1&&x.getDate()===+f[1]?claveDe(x):null};let k=arm(y);if(k&&k>d&&!f[3])k=arm(y-1);if(!k||k>d)return {mal:"Esa fecha no existe o todavía no llegó."};d=k;s=s.replace(f[0]," ")}
   const m=/^\s*(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:kg|kgs|kilos?)?\s*$/.exec(s),k=m?Math.round(parseFloat(m[1].replace(",","."))*10)/10:0;
   if(!(k>=30&&k<=300))return {mal:"Escribí el peso en kilos, por ejemplo 72,5."};return {d,k}}
-function grafPeso(l){const c=mk("div","ps-graf"),W=Math.max(220,(cPeso.clientWidth||440)-32),H=170,NS="http://www.w3.org/2000/svg",iz=34,de=10,ar=24,ab=22;
+function grafPeso(l){const c=mk("div","ps-graf"),W=Math.max(220,(cPeso.clientWidth||440)-2*(innerWidth<=760?16:24)),H=170,NS="http://www.w3.org/2000/svg",iz=34,de=10,ar=24,ab=22;
   const s=(t,o,x)=>{const e=document.createElementNS(NS,t);for(const k in o)e.setAttribute(k,o[k]);if(x!=null)e.textContent=x;return e},g=s("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Peso a lo largo del tiempo, de "+kilos(l[0].k)+" a "+kilos(l[l.length-1].k)+" kg"});
   const ks=l.map(x=>x.k);let a=Math.floor(Math.min(...ks)-.5),b=Math.ceil(Math.max(...ks)+.5);const paso=Math.max(1,Math.ceil((b-a)/3));b=a+paso*Math.ceil((b-a)/paso);
   const T=Math.max(1,entre(l[0].d,l[l.length-1].d)),X=x=>iz+entre(l[0].d,x.d)/T*(W-iz-de),Y=k=>H-ab-(k-a)/(b-a)*(H-ar-ab);
@@ -641,7 +653,7 @@ function grafPeso(l){const c=mk("div","ps-graf"),W=Math.max(220,(cPeso.clientWid
     guia.setAttribute("x1",x);guia.setAttribute("x2",x);pto.setAttribute("cx",x);pto.setAttribute("cy",Y(m.k));for(const q of [guia,pto])q.setAttribute("visibility","visible");glo.textContent=kilos(m.k)+" kg · "+corta(m.d);glo.hidden=false;glo.style.left=Math.min(88,Math.max(14,x/W*100))+"%"};
   c.onpointermove=ver;c.onpointerdown=ver;c.onpointerleave=()=>{glo.hidden=true;for(const q of [guia,pto])q.setAttribute("visibility","hidden")};return c}
 function pintarPeso(){if(!MIOS)return;const foco=document.activeElement,viejo=cPeso.querySelector(".ag-nueva"),previo=viejo?{v:viejo.value,f:foco===viejo,a:viejo.selectionStart,b:viejo.selectionEnd}:null;
-  const t=mk("div","ag-tit");t.append(mk("h2",null,"Peso"));const h=mk("div","ag-hoja"),l=pesos,u=l[l.length-1];
+  const t=mk("div","ag-tit");t.append(volverSec(),mk("h2",null,"Peso"));const h=mk("div","ag-hoja"),l=pesos,u=l[l.length-1];
   if(!u)h.append(mk("p","ag-vacio","Todavía no hay nada anotado. Escribí acá cuánto pesás hoy, o decíselo al chat."));
   else{const w=mk("div","gs-tot"),dif=(x,n)=>{const v=Math.round((u.k-x.k)*10)/10,c=mk("div");c.append(mk("b",null,(v>0?"+":v<0?"−":"")+kilos(Math.abs(v))+" kg"),mk("span",null,n));return c},c=mk("div");
     c.append(mk("b",null,kilos(u.k)+" kg"),mk("span",null,u.d===hoyK()?"hoy":corta(u.d)));w.append(c);if(l.length>1)w.append(dif(l[0],"desde el "+corta(l[0].d).replace(/^\S+ /,"")));h.append(w);if(l.length>1)h.append(grafPeso(l))}
@@ -651,6 +663,21 @@ function pintarPeso(){if(!MIOS)return;const foco=document.activeElement,viejo=cP
   if(l.length){if(pesoTodos)for(const x of l.slice().reverse()){const f=mk("div","gs-it ps-it"),ac=mk("div","ag-acc");ac.append(btn(null,"×",()=>{if(db)db.collection("peso").doc(x.d).delete().then(()=>aviso("Borré el del "+corta(x.d)+".")).catch(()=>aviso("No se pudo borrar."))},"Borrar el del "+corta(x.d)));f.append(mk("span",null,corta(x.d)),mk("b",null,kilos(x.k)+" kg"),ac);h.append(f)}
     const p=mk("div","ag-pie");p.append(btn("ag-link",pesoTodos?"Ocultar la lista":"Ver día por día",()=>{pesoTodos=!pesoTodos;pintarPeso()}));h.append(p)}
   cPeso.replaceChildren(t,h);if(previo){i.value=previo.v;if(previo.f){i.focus({preventScroll:true});try{i.setSelectionRange(previo.a,previo.b)}catch(_){}}}}
+
+/* abrir y cerrar: van en la flechita, con Frases y Guiones. Mientras está abierta tiene su pestaña arriba, igual que Frases */
+const SECS={gastos:["Gastos",cGas,()=>pintarGastos(),'<rect x="1.8" y="4" width="12.4" height="8.5" rx="1.4"/><circle cx="8" cy="8.2" r="1.9"/><path d="M4 6.2v0M12 10.3v0"/>'],peso:["Peso",cPeso,()=>pintarPeso(),'<rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2"/><path d="M5 6.6a4.2 4.2 0 0 1 6 0M8 7.6l1.2-2"/>']};
+let seccion=null,tabS=null;const cSec=mk("section");cSec.id="ag-sec";cSec.hidden=true;cSec.append(cGas,cPeso);
+function abrirSec(k,celu){if(!MIOS||!SECS[k])return;if(seccion)cerrarSec();salir();despejar();const [nom,el,pintar]=SECS[k];seccion=k;
+  cGas.hidden=k!=="gastos";cPeso.hidden=k!=="peso";cSec.classList.toggle("ag-celu",!!celu);cSec.setAttribute("aria-label",nom);cSec.hidden=false;cSec.scrollTop=0;
+  if(!celu){document.body.classList.add("en-agenda");document.querySelectorAll(".barra .grupo .tab[role=tab]").forEach(b=>b.setAttribute("aria-selected","false"));
+    tabS=mk("button","tab",nom);tabS.type="button";tabS.setAttribute("role","tab");tabS.setAttribute("aria-selected","true");const mas=document.getElementById("tab-mas");if(mas)mas.before(tabS);LSs("pestana",k)}
+  pintar()}
+function cerrarSec(){if(!seccion)return;const k=seccion;seccion=null;cSec.hidden=true;try{if(cSec.contains(document.activeElement))document.activeElement.blur()}catch(_){}
+  if(tabS){tabS.remove();tabS=null;document.body.classList.remove("en-agenda")}if(LSg("pestana")===k)LSs("pestana","")}
+const volverSec=()=>btn("gs-volver","‹ Ideas",()=>cerrarSec());
+function montarSecs(){if(!MIOS)return;document.body.append(cSec);const mm=document.getElementById("mas-menu"),antes=mm&&mm.querySelector('[data-mas="tiempo"]');if(!mm)return;
+  for(const k in SECS){const b=mk("button");b.type="button";b.dataset.mas=k;b.setAttribute("role","menuitem");b.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true">'+SECS[k][3]+"</svg>";b.append(SECS[k][0]);b.onclick=()=>abrirSec(k);mm.insertBefore(b,antes)}}
+{let tR=0;addEventListener("resize",()=>{if(seccion!=="peso")return;clearTimeout(tR);tR=setTimeout(()=>{if(seccion==="peso")pintarPeso()},150)})}
 
 /* ---------- datos: fechas ---------- */
 /* después de sumar o cambiar una fecha: te dice dónde quedó (y la marca un ratito), así no se pierde si cae lejos o ya pasó */
@@ -795,17 +822,15 @@ const GAP=28,MINW=260,MAXW=2400;
 const claveLay=()=>innerWidth<=720?"m":"c";
 const margen=()=>innerWidth<=720?14:Math.round(Math.max(14,Math.min(44,innerWidth*.03)));
 function porDefecto(){const vw=innerWidth;
-  if(claveLay()==="m"){const W=Math.max(MINW,vw-28),o={cab:{x:0,y:0,w:W}};["hoy","viene","fest","mails","gastos","peso","proy","pend","cal"].forEach((n,i)=>o[n]={x:0,y:i+1,w:W});return o}
+  if(claveLay()==="m"){const W=Math.max(MINW,vw-28),o={cab:{x:0,y:0,w:W}};["hoy","viene","fest","mails","proy","pend","cal"].forEach((n,i)=>o[n]={x:0,y:i+1,w:W});return o}
   const W=Math.min(1500,Math.max(700,vw-2*margen()));
-  if(vw>1180){const cw=(W-2*GAP)/3,c1=cw+GAP,c2=2*(cw+GAP);return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},mails:{x:c1,y:1,w:cw},viene:{x:c2,y:1,w:cw},proy:{x:0,y:2,w:2*cw+GAP},fest:{x:0,y:3,w:2*cw+GAP},pend:{x:0,y:4,w:cw},cal:{x:c1,y:4,w:2*cw+GAP},gastos:{x:c2,y:2,w:cw},peso:{x:c2,y:3,w:cw}}}
-  const cw=(W-GAP)/2;return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},viene:{x:cw+GAP,y:1,w:cw},mails:{x:0,y:2,w:cw},proy:{x:0,y:3,w:W},fest:{x:0,y:4,w:W},pend:{x:0,y:5,w:cw},cal:{x:cw+GAP,y:5,w:cw},gastos:{x:0,y:6,w:cw},peso:{x:cw+GAP,y:6,w:cw}}}
+  if(vw>1180){const cw=(W-2*GAP)/3,c1=cw+GAP,c2=2*(cw+GAP);return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},mails:{x:c1,y:1,w:cw},viene:{x:c2,y:1,w:cw},proy:{x:0,y:2,w:2*cw+GAP},fest:{x:0,y:3,w:2*cw+GAP},pend:{x:0,y:4,w:cw},cal:{x:c1,y:4,w:2*cw+GAP}}}
+  const cw=(W-GAP)/2;return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},viene:{x:cw+GAP,y:1,w:cw},mails:{x:0,y:2,w:cw},proy:{x:0,y:3,w:W},fest:{x:0,y:4,w:W},pend:{x:0,y:5,w:cw},cal:{x:cw+GAP,y:5,w:cw}}}
 const okPos=v=>v&&isFinite(v.x)&&isFinite(v.y)&&isFinite(v.w);
 function posActual(){const d=porDefecto(),g=conf.pos&&conf.pos[claveLay()];if(!g)return d;const o={};
   for(const k in MODS)o[k]=okPos(g[k])?{x:+g[k].x,y:+g[k].y,w:Math.min(MAXW,Math.max(k==="cab"?MINW:MINW,+g[k].w))}:d[k];
   /* un módulo nuevo en una plancha que ya acomodaste: va a la derecha de todo (en el celu, abajo), así no te corre nada */
-  if(!okPos(g.fest)){const v=Object.keys(MODS).filter(k=>k!=="fest"&&k!=="gastos"&&k!=="peso").map(k=>o[k]);o.fest=claveLay()==="m"?{...o.fest,y:Math.max(...v.map(e=>e.y))+1}:{x:Math.max(...v.map(e=>e.x+e.w))+GAP,y:o.hoy.y,w:720}}
-  /* Gastos y Peso, la primera vez: uno abajo del otro, a la izquierda de todo (en el celu, abajo) */
-  if(MIOS){const falta=["gastos","peso"].filter(k=>!okPos(g[k]));if(falta.length){const v=Object.keys(MODS).filter(k=>!falta.includes(k)&&!MODS[k].hidden).map(k=>o[k]),m=claveLay()==="m",x=Math.min(...v.map(e=>e.x))-GAP-440,y=Math.max(...v.map(e=>e.y));falta.forEach((k,i)=>{o[k]=m?{...o[k],y:y+1+i}:{x,y:o.hoy.y+i,w:440}})}}
+  if(!okPos(g.fest)){const v=Object.keys(MODS).filter(k=>k!=="fest").map(k=>o[k]);o.fest=claveLay()==="m"?{...o.fest,y:Math.max(...v.map(e=>e.y))+1}:{x:Math.max(...v.map(e=>e.x+e.w))+GAP,y:o.hoy.y,w:720}}
   return o}
 let efect={},arr=null,rafA=0,enCelu=false;
 function ponerAncho(k){const a=ANCHOS[k],e=efect[k];if(!a||!e)return;a.style.left=(e.x+e.w)+"px";a.style.top=(e.y+44)+"px";a.style.height=Math.max(0,e.h-44)+"px"}
@@ -862,21 +887,24 @@ function armarPlancha(){if(lzA||typeof Lienzo!=="function")return;
     lzA.pan={x:e.clientX,y:e.clientY,tx:lzA.tx,ty:lzA.ty,mov:false}})}
 
 /* ---------- entrar y salir ---------- */
-function pintarTodo(){if(!abierta)return;pintarCab();pintarHoy();pintarViene();pintarFest();pintarMails();pintarProy();pintarPend();pintarCal();pintarGastos();pintarPeso();acomodar()}
-function entrar(op){const celu=!!(op&&op.celu===true);if(celu!==enCelu){enCelu=celu;raiz.classList.toggle("ag-celu",celu);raiz.classList.remove("ag-tapado");if(abierta){pintarProy(true);acomodar()}}
-  if(abierta)return;
+function pintarTodo(){if(!abierta)return;pintarCab();pintarHoy();pintarViene();pintarFest();pintarMails();pintarProy();pintarPend();pintarCal();acomodar()}
+/* cierra lo que haya abierto (guion, post-it, diario, línea de tiempo, menús) */
+function despejar(){
   try{if(document.body.classList.contains("en-guion")&&window.ocultarGuion)window.ocultarGuion()}catch(_){}
   try{if(typeof abierto!=="undefined"&&abierto)cerrar()}catch(_){}
   try{if(typeof enDiario!=="undefined"&&enDiario)salirDiario()}catch(_){}
   try{const ti=document.getElementById("tiempo");if(ti&&!ti.hidden)ti.hidden=true}catch(_){}
-  for(const id of ["panel-menu","mas-menu","panel-cal","panel-mezcla","panel-cats"]){const n=document.getElementById(id);if(n)n.hidden=true}
+  for(const id of ["panel-menu","mas-menu","panel-cal","panel-mezcla","panel-cats"]){const n=document.getElementById(id);if(n)n.hidden=true}}
+function entrar(op){const celu=!!(op&&op.celu===true);if(celu!==enCelu){enCelu=celu;raiz.classList.toggle("ag-celu",celu);raiz.classList.remove("ag-tapado");if(abierta){pintarProy(true);acomodar()}}
+  if(abierta)return;
+  cerrarSec();despejar();
   abierta=true;document.body.classList.add("en-agenda");raiz.hidden=false;
   if(enCelu)enRuta=false;else{marcarTabs();LSs("pestana","agenda")}
   verRuta();pintarTodo();traerPanel(false);
   /* el toque en la pestaña sirve para renovar el permiso de Google sin otro clic */
   if(GOOGLE_EN_VIENE){if(conf.gcid&&!gTok()&&LSg("agenda_gok"))conectarGoogle(true);else traerEventos(false)}}
 function salir(){if(!abierta)return;abierta=false;if(ruta)ruta.ver(false,enCelu);document.body.classList.remove("en-agenda");raiz.hidden=true;raiz.classList.remove("ag-tapado");if(enCelu){enCelu=false;raiz.classList.remove("ag-celu");return}if(tab)tab.setAttribute("aria-selected","false");if(tabR)tabR.setAttribute("aria-selected","false");if(LSg("pestana")==="agenda")LSs("pestana","")}
-window.__agenda={entrar,salir,leerFecha,montado:false,abierta:()=>abierta,celu:()=>enCelu};
+window.__agenda={entrar,salir,leerFecha,montado:false,abierta:()=>abierta,celu:()=>enCelu,secciones:()=>MIOS?Object.keys(SECS).map(k=>[k,SECS[k][0]]):[],abrirSec,cerrarSec,enSec:()=>!!seccion};
 
 /* ---------- datos de mentira para ?agenda#muestra ---------- */
 function eventosPrueba(){const k=n=>sumar(hoyK(),n);return [
@@ -944,8 +972,8 @@ async function arrancar(){
   db.doc("panel/hoy").onSnapshot(s=>{resDb=s.exists?s.data():null;elegirRes();hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
   db.doc("panel/festivales").onSnapshot(s=>{fesDb=s.exists?s.data():null;elegirFest()},()=>{});
   db.doc("config/festivales").onSnapshot(s=>{const d=s.exists?s.data():null;festMio={e:(d&&d.e&&typeof d.e==="object")?d.e:{},mias:Array.isArray(d&&d.mias)?d.mias:[]};festMioListo=true;contarle();if(abierta)pintarFest()},()=>{});
-  if(MIOS){db.collection("gastos").onSnapshot(s=>{gastos=new Map(s.docs.filter(d=>/^\d{4}-\d\d$/.test(d.id)).map(d=>[d.id,((d.data()||{}).items||[]).filter(x=>x&&isFinite(x.m)&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({...x,m:+x.m}))]));if(abierta)pintarGastos()},()=>{});
-    db.collection("peso").onSnapshot(s=>{pesos=s.docs.map(d=>({d:d.id,k:+(d.data()||{}).k})).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&x.k>0).sort((a,b)=>a.d<b.d?-1:1);if(abierta)pintarPeso()},()=>{})}
+  if(MIOS){db.collection("gastos").onSnapshot(s=>{gastos=new Map(s.docs.filter(d=>/^\d{4}-\d\d$/.test(d.id)).map(d=>[d.id,((d.data()||{}).items||[]).filter(x=>x&&isFinite(x.m)&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({...x,m:+x.m}))]));if(seccion==="gastos")pintarGastos()},()=>{});
+    db.collection("peso").onSnapshot(s=>{pesos=s.docs.map(d=>({d:d.id,k:+(d.data()||{}).k})).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&x.k>0).sort((a,b)=>a.d<b.d?-1:1);if(seccion==="peso")pintarPeso()},()=>{})}
   db.collection("guiones").onSnapshot(s=>{guionesL=s.docs.map(d=>({id:d.id,postit:d.data().postit,editado:d.data().editado}));if(abierta)pintarProy()},()=>{});
   {let tI=null;db.collection("ideas").onSnapshot(()=>{if(!abierta)return;clearTimeout(tI);tI=setTimeout(()=>{pintarProy();pintarHoy();pintarMails();pintarFest()},400)},()=>{})}
   if(ruta)db.doc("config/ruta").onSnapshot(s=>llegoRuta(s.exists?s.data():null),()=>{});
@@ -959,15 +987,16 @@ function montar(){if(tab)return;
   tab=mk("button","tab");tab.id="tab-agenda";tab.type="button";tab.setAttribute("role","tab");tab.setAttribute("aria-selected","false");tab.textContent="Dashboard";tab.title="Todo de un vistazo: hoy, proyectos, mails, fechas, festivales, pendientes y calendario";tab.onclick=()=>irRuta(false);
   if(mas)g.insertBefore(tab,mas);else g.append(tab);
   /* cualquier otra pestaña (o la flechita de «Más») te saca de la agenda */
-  g.addEventListener("click",e=>{const b=e.target.closest(".tab");if(b&&b!==tab&&b!==tabR&&b.id!=="tab-mas")salir()},true);
-  const mm=document.getElementById("mas-menu");if(mm)mm.addEventListener("click",e=>{if(e.target.closest("button"))salir()},true);
-  document.body.append(raiz);armarPlancha();
+  g.addEventListener("click",e=>{const b=e.target.closest(".tab");if(b&&b!==tab&&b!==tabR&&b!==tabS&&b.id!=="tab-mas"){salir();cerrarSec()}},true);
+  const mm=document.getElementById("mas-menu");if(mm)mm.addEventListener("click",e=>{if(e.target.closest("button")){salir();cerrarSec()}},true);
+  document.body.append(raiz);armarPlancha();montarSecs();
   /* la web repinta sus listas con pintarTareas(id) después de cada cambio: que la agenda también (y deje el cursor donde estaba) */
   try{const orig=window.pintarTareas;if(typeof orig==="function"&&!orig.__agenda){const w=function(foco){const r=orig.apply(this,arguments);try{if(abierta)pintarPend(foco)}catch(e){console.error(e)}return r};w.__agenda=true;window.pintarTareas=w}}catch(e){console.error(e)}
   arrancar();
   window.__agenda.montado=true;try{dispatchEvent(new Event("agenda-lista"))}catch(_){}
   /* en la app del celu el dashboard lo abre la app (con su pestaña), no la web */
   if(!PRUEBA&&LSg("agenda_ruta"))enRuta=true;
+  if(MIOS&&!PRUEBA&&SECS[LSg("pestana")]){const k=LSg("pestana");setTimeout(()=>{if(!document.documentElement.classList.contains("celu-on"))abrirSec(k)},300)}
   if(PRUEBA||LSg("pestana")==="agenda")setTimeout(()=>{if(!document.documentElement.classList.contains("celu-on"))entrar()},PRUEBA?900:300)}
 /* espera a que la web se conecte; recién ahí se sabe de quién es la plancha */
 let n=0;const t=setInterval(()=>{n++;if(n>120){clearInterval(t);return}

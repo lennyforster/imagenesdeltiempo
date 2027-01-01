@@ -41,7 +41,7 @@ const nombreUsuario=()=>{try{const r=typeof NOMBRES_REPO!=="undefined"&&NOMBRES_
 document.documentElement.classList.add("celu-app");
 const est=document.createElement("style");est.textContent=`
 html.celu-app.celu-on{overflow:hidden!important}html.celu-app.celu-on body{overflow:hidden!important;background:transparent!important}
-html.celu-app.celu-on body>:not(#celu-host):not(#conectar):not(#novedades):not(#ayuda):not(#cargando):not(#nombre-vivo):not(#toast):not(.guia):not(.ru-velo):not(#agenda.ag-celu){visibility:hidden!important}
+html.celu-app.celu-on body>:not(#celu-host):not(#conectar):not(#novedades):not(#ayuda):not(#cargando):not(#nombre-vivo):not(#toast):not(.guia):not(.ru-velo):not(#agenda.ag-celu):not(#ag-sec.ag-celu){visibility:hidden!important}
 html.celu-app.celu-on #toast{z-index:70;bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 html.celu-app.celu-on .rc-tira,html.celu-app.celu-on .rc-bur,html.celu-app.celu-on .rc-velo{display:none!important}
 #celu-host{position:fixed;inset:0;z-index:50}
@@ -289,14 +289,17 @@ const deshacerBtn=()=>{if(window.deshacer&&window.deshacer())aviso("Listo, lo vo
 const P={};const tabsEl=h("nav",{class:"tabs"});let tab=LSg("celu_tab")||"inicio";const tabGuardada=tab;
 const TABS=[["inicio","Anotar",I.anotar],["ideas","Ideas",I.ideas],["diario","Diario",I.diario],["listas","Listas",I.listas]];
 function sumarTab(id,nom,ic){P[id]=h("section",{class:"pant",id:"p-"+id,hidden:true});if(tabsEl.isConnected)app.insertBefore(P[id],tabsEl);else app.append(P[id]);
-  const b=h("button",{type:"button","data-t":id,onclick:()=>{if(tab===id){if(id==="dash"){const v=document.getElementById("ag-vp");if(v)v.scrollTo({top:0,behavior:"smooth"})}else P[id].scrollTo({top:0,behavior:"smooth"});return}irTab(id)}},ico(ic,25),nom);tabsEl.append(b)}
+  const b=h("button",{type:"button","data-t":id,onclick:()=>{const a=window.__agenda;if(a&&a.enSec&&a.enSec()){a.cerrarSec();if(tab===id)return}if(tab===id){if(id==="dash"){const v=document.getElementById("ag-vp");if(v)v.scrollTo({top:0,behavior:"smooth"})}else P[id].scrollTo({top:0,behavior:"smooth"});return}irTab(id)}},ico(ic,25),nom);tabsEl.append(b)}
 for(const [id,nom,ic] of TABS)sumarTab(id,nom,ic);
 app.append(tabsEl);
 /* el Dashboard (agenda.js) es solo de Lenny: la pestaña aparece cuando la web lo arma */
 function sumarDash(){if(P.dash||!window.__agenda||!window.__agenda.montado)return;TABS.push(["dash","Dashboard",I.dash]);sumarTab("dash","Dashboard",I.dash);tabsEl.style.gridTemplateColumns="repeat(5,1fr)";
-  if(tabGuardada==="dash"&&tab==="inicio"&&!capas.length)irTab("dash")}
+  sumarSecs();if(tabGuardada==="dash"&&tab==="inicio"&&!capas.length)irTab("dash")}
 addEventListener("agenda-lista",sumarDash);setTimeout(sumarDash,0);
 function dashAbrir(){const a=window.__agenda;if(!a||host.hidden)return;document.documentElement.style.setProperty("--celu-tabs",Math.round(tabsEl.getBoundingClientRect().height)+"px");a.entrar({celu:true})}
+/* Gastos y Peso (agenda.js, solo de Lenny): en Ideas, al lado de Frases */
+function sumarSecs(){const a=window.__agenda,s=ideasUI.seg;if(!s||!a||!a.secciones||s.querySelector("[data-sec]"))return;const l=a.secciones();if(!l.length)return;
+  for(const [k,nom] of l)s.append(h("button",{type:"button","data-sec":k,onclick:()=>{document.documentElement.style.setProperty("--celu-tabs",Math.round(tabsEl.getBoundingClientRect().height)+"px");a.abrirSec(k,true)}},nom));s.style.gridTemplateColumns=`repeat(${s.children.length},1fr)`}
 function dashCerrar(){const a=window.__agenda;if(a&&a.celu&&a.celu())a.salir()}
 /* un post-it que se abre desde el Dashboard: se ve como cualquier idea de la app y al volver aparece el Dashboard otra vez */
 window.__celu={abrirIdea(id){if(!todasIdeas().some(i=>i.id===id)){aviso("No encontré ese post-it.");return}const ag=document.getElementById("agenda");if(ag)ag.classList.add("ag-tapado");
@@ -442,7 +445,7 @@ function armarIdeas(){const p=P.ideas;p.replaceChildren();
   const bs=h("div",{class:"busca"},ico(I.buscar,18),inp,h("button",{type:"button","aria-label":"Borrar búsqueda",onclick:()=>{inp.value="";qIdeas="";bs.classList.remove("con");pintarListaIdeas()}},ico(I.x,16)));
   ideasUI.seg=h("div",{class:"seg"},h("button",{type:"button","data-s":"ideas",onclick:()=>{segIdeas="ideas";limIdeas=60;pintarListaIdeas()}},"Ideas"),h("button",{type:"button","data-s":"frases",onclick:()=>{segIdeas="frases";limIdeas=60;pintarListaIdeas()}},"Frases"));
   ideasUI.fil=h("div",{class:"filtros"});ideasUI.lista=h("div",{class:"sec",style:"padding-top:10px"});
-  p.append(bs,ideasUI.seg,ideasUI.fil,ideasUI.lista);pintarListaIdeas()}
+  p.append(bs,ideasUI.seg,ideasUI.fil,ideasUI.lista);if(P.dash)sumarSecs();pintarListaIdeas()}
 function pintarListaIdeas(){if(!ideasUI.lista)return;for(const b of ideasUI.seg.children)b.classList.toggle("on",b.dataset.s===segIdeas);
   const esF=segIdeas==="frases";let arr=esF?frases():ideas();
   ideasUI.fil.hidden=esF;
