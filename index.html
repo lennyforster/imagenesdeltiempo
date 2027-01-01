@@ -47,7 +47,7 @@
 </head>
 <body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@500;600&family=IBM+Plex+Mono:wght@500&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=IBM+Plex+Mono:wght@500&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 /* Plancha de corte infinita (verde o azul): se hace zoom con la rueda o pellizcando, se arrastra el fondo para moverse, y los post-its e imágenes se acomodan a mano. Cada post-it abre su propia plancha. Look único elegido a propósito. */
 :root{--rl:32px;
@@ -515,7 +515,7 @@ html.plano .mas-fila{border-top:1px solid #333!important}
 @keyframes pts{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 html.plano body .pts i.pt{background:currentColor!important;border-radius:50%!important}
 .toast .pts{margin-right:9px;vertical-align:2px}
-.dia-espera{position:absolute;left:0;font:500 var(--fdia,19px)/var(--rl) var(--hand);color:rgba(43,37,32,.55);pointer-events:none;white-space:nowrap}.dia-espera .pts{margin-left:8px;color:#c8372d}
+.dia-espera{position:absolute;left:0;font:400 var(--fdia,19px)/var(--rl) var(--ui);color:rgba(43,37,32,.55);pointer-events:none;white-space:nowrap}.dia-espera .pts{margin-left:8px;color:#c8372d}
 @keyframes micLat{to{opacity:.35}}
 .mic-ico{display:inline-flex;vertical-align:-2px;margin-right:6px}
 .panel.dictar{z-index:30;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
@@ -709,18 +709,20 @@ body.es-celu>.lateral [data-m="lapiz"]{display:none}
 .fuera{display:none!important}
 /* Diario */
 body.en-diario #vp-main,body.en-diario .composer,body.en-diario>.lateral,body.en-diario>.lapiz-menu,body.en-diario>.barra-sel,body.en-diario>.volver-centro,body.en-diario #zoom-main,body.en-diario #mezclar,body.en-diario #btn-cal,body.en-diario #btn-tiempo,body.en-diario #vistaseg,body.en-diario #buscar{display:none!important}
-.diario{--margen:72px;position:fixed;inset:0;z-index:5;overflow-y:auto;overflow-x:hidden;padding:96px clamp(16px,4vw,56px) 160px calc(var(--margen) + clamp(20px,3vw,40px));-webkit-overflow-scrolling:touch;color:var(--ink);
-  background-color:#f8f3e6;background-image:linear-gradient(90deg,transparent calc(var(--margen) - 1px),rgba(226,59,59,.55) calc(var(--margen) - 1px) var(--margen),transparent var(--margen)),repeating-linear-gradient(transparent 0 calc(var(--rl) - 1px),rgba(70,110,170,.24) calc(var(--rl) - 1px) var(--rl)),url("textura-papel-crema.jpg");
+@property --margen{syntax:"<length>";inherits:true;initial-value:72px}
+/* la hoja queda centrada en pantallas grandes y el renglón no pasa de ANCHO_LECTURA px: más largo no se lee */
+.diario{--margen:max(72px,calc((100vw - 1190px) / 2));position:fixed;inset:0;z-index:5;overflow-y:auto;overflow-x:hidden;padding:96px clamp(16px,4vw,56px) 160px calc(var(--margen) + clamp(20px,3vw,40px));-webkit-overflow-scrolling:touch;color:var(--ink);
+  background-color:#f8f3e6;background-image:linear-gradient(90deg,transparent calc(var(--margen) - 1px),rgba(226,59,59,.55) calc(var(--margen) - 1px) var(--margen),transparent var(--margen)),repeating-linear-gradient(transparent 0 calc(var(--rl) - 1px),rgba(70,110,170,.13) calc(var(--rl) - 1px) var(--rl)),url("textura-papel-crema.jpg");
   background-size:auto,auto,100% auto;background-repeat:no-repeat,repeat,repeat-y;background-attachment:local}
-.dia-feed{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--rl)}
+.dia-feed{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--rl)}
 .dpag-cab{height:calc(var(--rl) * 2);display:flex;align-items:flex-end;gap:10px;padding-bottom:8px}
 .dpag-fecha{font:700 22px/1 var(--hand);color:var(--ink)}
 .dpag-hoy{font:600 10px var(--mono);text-transform:uppercase;letter-spacing:.12em;background:#c2462a;color:#fff;border-radius:999px;padding:4px 8px}
 .dpag-cuerpo{position:relative}
-.dpag-txt{display:block;width:100%;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;caret-color:var(--ink);overflow:hidden;border:0;background:transparent;color:var(--ink);font:500 var(--fdia,19px)/var(--rl) var(--hand);padding:0;min-height:var(--rl);user-select:text;-webkit-user-select:text}
+.dpag-txt{display:block;width:100%;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;caret-color:var(--ink);overflow:hidden;border:0;background:transparent;color:var(--ink);font:400 var(--fdia,19px)/var(--rl) var(--ui);padding:0;min-height:var(--rl);user-select:text;-webkit-user-select:text}
 .dpag-txt:focus{outline:none}
 .dpag-txt:empty::before{content:attr(data-ph);color:rgba(43,37,32,.38);pointer-events:none}
-.dpag-txt b{font-weight:800}
+.dpag-txt b{font-weight:700}
 .barrita-dia{position:fixed;z-index:30;display:flex;align-items:center;gap:2px;padding:4px;border-radius:10px;background:var(--ink);box-shadow:0 8px 20px -6px rgba(0,0,0,.5)}
 .barrita-dia[hidden]{display:none}
 .barrita-dia button{border:0;background:none;color:var(--paper);min-width:32px;height:32px;border-radius:7px;cursor:pointer;font:600 15px var(--ui);padding:0 6px}
@@ -739,7 +741,7 @@ body.en-diario #vp-main,body.en-diario .composer,body.en-diario>.lateral,body.en
 .dblq-post{background:var(--c);min-height:190px;display:flex;flex-direction:column;background-image:linear-gradient(170deg,rgba(255,255,255,.35),transparent 40%);box-shadow:0 1px 1px rgba(0,0,0,.12),0 10px 14px -8px rgba(20,10,0,.45)}
 .dblq-post textarea,.dblq-txt textarea{flex:1}
 .dblq-txt{background:#fffdf6;display:flex;flex-direction:column;box-shadow:0 1px 1px rgba(0,0,0,.1),0 10px 16px -8px rgba(0,0,0,.4)}
-.dblq-tx textarea{font:600 22px/1.3 var(--hand);padding:0 4px}
+.dblq-tx textarea{font:600 22px/1.3 var(--hand);padding:0 8px 8px}
 .dblq-img{background:#fff;padding:0 8px 8px;box-shadow:0 1px 3px rgba(0,0,0,.25),0 12px 18px -10px rgba(0,0,0,.4)}
 .dblq-img img{display:block;width:100%}
 .dblq-link{background:#fffdf6;padding:0 14px 12px;display:grid;gap:2px;box-shadow:0 1px 1px rgba(0,0,0,.1),0 10px 16px -8px rgba(0,0,0,.4)}
@@ -752,12 +754,33 @@ body.en-diario #vp-main,body.en-diario .composer,body.en-diario>.lateral,body.en
 .tramo{position:absolute;left:0;top:0}
 .tramo .dpag-txt{width:100%}
 .tramo .dpag-hora{position:absolute;top:0;right:auto;transform:translateX(-100%)}
-.tramo:hover .dtxt-mover,.tramo:hover .dtxt-ancho,.tramo.caja-on .dtxt-mover,.tramo.caja-on .dtxt-ancho{opacity:1}
-.dtxt-mover{left:0;top:0;width:22px;height:22px;margin:3px 0 0 -30px;border-radius:6px;cursor:grab;background:rgba(43,37,32,.06) radial-gradient(circle,rgba(43,37,32,.5) 1.2px,transparent 1.6px) 3px 3px/6px 6px}
-.tramo .dpag-hora~.dtxt-mover{margin-left:-30px}
-.dtxt-ancho{left:100%;top:0;bottom:0;width:14px;margin-left:2px;cursor:ew-resize}
-.tramo.caja-on .dpag-txt{outline:1.5px dashed rgba(43,37,32,.3);outline-offset:6px}
-.dpag-cuerpo.angosto .dtxt-mover,.dpag-cuerpo.angosto .dtxt-ancho{display:none}
+.tramo::after{content:"";position:absolute;inset:-5px -12px;border:1px solid transparent;border-radius:8px;pointer-events:none;transition:border-color .15s}
+.tramo:hover::after{border-color:rgba(43,37,32,.14)}
+.tramo.caja-on::after{border-color:rgba(43,37,32,.45)}
+.tramo:hover .dtxt-mover,.tramo:hover .dtxt-ancho,.tramo.caja-on .dtxt-mover,.tramo.caja-on .dtxt-ancho,.dtxt-mover:focus-visible{opacity:1}
+/* mientras escribís no molesta: vuelve cuando movés el mouse */
+.diario.escribiendo .tramo:not(.caja-on)::after{border-color:transparent}
+.diario.escribiendo .tramo:not(.caja-on) .dtxt-mover,.diario.escribiendo .tramo:not(.caja-on) .dtxt-ancho{opacity:0}
+.dtxt-riel{position:absolute;left:0;top:0;bottom:0;width:22px;margin-left:-36px;pointer-events:none;z-index:4}
+.dtxt-mover{position:sticky;top:4px;display:block;width:22px;height:26px;margin:3px 0 0;padding:0;border:0;border-radius:6px;cursor:grab;pointer-events:auto;background:#fffdf6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='18' fill='%232b2520' opacity='.7'%3E%3Ccircle cx='3' cy='3' r='1.5'/%3E%3Ccircle cx='3' cy='9' r='1.5'/%3E%3Ccircle cx='3' cy='15' r='1.5'/%3E%3Ccircle cx='9' cy='3' r='1.5'/%3E%3Ccircle cx='9' cy='9' r='1.5'/%3E%3Ccircle cx='9' cy='15' r='1.5'/%3E%3C/svg%3E") center no-repeat;box-shadow:0 0 0 1px rgba(43,37,32,.14),0 1px 3px rgba(43,37,32,.14)}
+.dtxt-mover:hover{box-shadow:0 0 0 1px rgba(43,37,32,.45),0 1px 3px rgba(43,37,32,.14)}
+.dtxt-mover:active{cursor:grabbing}
+.dtxt-ancho{left:100%;top:-5px;bottom:-5px;width:20px;margin-left:2px;cursor:ew-resize}
+.dtxt-ancho i{position:sticky;top:4px;display:block;width:6px;height:min(40px,100%);margin-left:7px;border-radius:6px;background:rgba(43,37,32,.5)}
+.dtxt-ancho:hover i{background:#c2462a}
+.dpag-cuerpo.angosto .dtxt-riel,.dpag-cuerpo.angosto .dtxt-ancho,.dpag-cuerpo.angosto .dblq-tam,.dpag-cuerpo.angosto .tramo::after{display:none}
+.menu-caja{position:fixed;z-index:30;width:212px;padding:6px;border-radius:12px;background:#fffdf6;box-shadow:0 0 0 1px rgba(43,37,32,.1),0 14px 30px -10px rgba(20,10,0,.45)}
+.menu-caja[hidden]{display:none}
+.menu-caja button{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;border:0;border-radius:7px;background:none;padding:0 10px;font:500 14px var(--ui);color:var(--ink);cursor:pointer;text-align:left}
+.menu-caja button:hover,.menu-caja button:focus-visible{background:rgba(43,37,32,.07);outline:none}
+.menu-caja button[aria-checked="true"]{font-weight:700}
+.menu-caja button[aria-checked="true"]::after{content:"✓";margin-left:auto}
+.menu-caja button.mc-borrar{color:var(--danger)}
+.menu-caja .mc-a{flex:none;width:22px}.menu-caja .mc-a::before{content:"";display:block;width:var(--a);height:10px;border-block:2px solid currentColor;box-sizing:border-box;opacity:.7}
+.menu-caja hr{border:0;border-top:1px solid rgba(43,37,32,.12);margin:5px 8px}
+.dblq-tam{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;opacity:0;transition:opacity .15s;background:linear-gradient(135deg,transparent 52%,rgba(43,37,32,.55) 52% 60%,transparent 60% 70%,rgba(43,37,32,.55) 70% 78%,transparent 78%) no-repeat 2px 2px/16px 16px}
+.dblq:hover .dblq-tam,.dblq:focus-within .dblq-tam,.dblq-tam.on{opacity:1}
+.dblq-tx{border-radius:8px;transition:box-shadow .15s}.dblq-tx:hover,.dblq-tx:focus-within{box-shadow:0 0 0 1px rgba(43,37,32,.2)}
 .dpag-cuerpo.angosto .dblq{transform:none}
 .dpag-cuerpo.angosto .dblq-grip{visibility:hidden;height:12px}
 .dblq-link span{font:500 11px var(--mono);color:var(--muted)}
@@ -838,7 +861,7 @@ body.en-diario .dia-herr{display:flex}
 .vista.papel .origen-f{outline-color:var(--ink)}
 @media (max-width:1100px){.dia-meses{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (pointer:coarse){#dia-herr{display:none!important}}
-@media (max-width:760px){:root{--rl:26px;--fdia:15px}.diario{--margen:46px;padding-right:16px;padding-left:58px}#dia-herr{display:none!important}.dpag-fecha{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dia-feed{gap:var(--rl)}.dia-meses{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px}.dmm-grilla{gap:2px}.dg-stats{gap:16px}.dg-stats span{width:112px;min-height:100px}.dg-stats b{font-size:2rem}.dia-muro{columns:2 130px;column-gap:16px}.dia-entrada{padding:14px 10px 10px;margin-bottom:24px}.dia-hoy-txt{font-size:17px}}
+@media (max-width:760px){:root{--rl:26px;--fdia:16px}.diario{--margen:46px;padding-right:16px;padding-left:58px}#dia-herr{display:none!important}.dpag-fecha{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dia-feed{gap:var(--rl)}.dia-meses{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px}.dmm-grilla{gap:2px}.dg-stats{gap:16px}.dg-stats span{width:112px;min-height:100px}.dg-stats b{font-size:2rem}.dia-muro{columns:2 130px;column-gap:16px}.dia-entrada{padding:14px 10px 10px;margin-bottom:24px}.dia-hoy-txt{font-size:17px}}
 /* Pila de Keep */
 .pila{position:absolute;width:230px;height:230px;z-index:2;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .pila-hoja{position:absolute;inset:0;background:var(--c);box-shadow:0 1px 1px rgba(0,0,0,.12),0 10px 14px -8px rgba(20,10,0,.55)}
@@ -985,6 +1008,12 @@ html.plano .cchip{border:0!important;padding:2px 4px!important}
 html.plano .cchip[aria-pressed="true"]{text-decoration:underline!important;text-underline-offset:3px}
 .lp-dot{display:inline-block;width:.55em;height:.55em;border-radius:50%;margin-right:.7ch;vertical-align:.06em}
 html.plano .lp-dot{background-color:var(--c)!important;border-radius:50%!important}
+html.plano .tramo:not(:hover):not(.caja-on)::after,html.plano .diario.escribiendo .tramo:not(.caja-on)::after{border-color:transparent!important}
+html.plano .menu-caja{background-color:#e6e6e6!important;border:1px solid #333!important}
+html.plano .menu-caja button:hover,html.plano .menu-caja button:focus-visible{text-decoration:underline!important}
+html.plano .dtxt-mover{background:#e6e6e6 radial-gradient(circle,#333 1.3px,transparent 1.7px) center/7px 7px!important}
+html.plano .dtxt-ancho i{background-color:#333!important}
+html.plano .dblq-tam{border-right:3px solid #333!important;border-bottom:3px solid #333!important;width:14px;height:14px}
 /* el diario conserva su margen rojo */
 html.plano .diario{background-image:linear-gradient(90deg,transparent calc(var(--margen) - 1px),rgba(200,40,30,.75) calc(var(--margen) - 1px) var(--margen),transparent var(--margen))!important}
 /* botones de versión: una A de máquina para pasar a texto, un post-it para volver */
@@ -4590,7 +4619,9 @@ const AYUDA=[
   [{h:'<span class="ay-cal"><span>2</span><b>3</b><b class="hoy">4</b><span>5</span></span>'},"Calendario: en negro con un puntito los días que escribiste, en gris los vacíos, en rojo hoy. Tocá un día para ir."],
   [{h:'<span class="ay-margen"><em>14:50</em><i></i><span>volví del rental…</span></span>'},"Cada bloque horario es un cuadro aparte. Pasá el mouse pegado a la línea roja y hacé clic: arranca un bloque nuevo con la hora. Clic sobre la hora para sacarla."],
   [{h:'<span class="ay-margen"><em>01:00</em><i></i><span>escribo de nuevo…</span></span>'},"Si volvés a escribir después de 15 minutos sin tocar el diario, lo nuevo arranca solo en un bloque nuevo con la hora."],
-  [{h:'<span class="ay-grip"></span>'},"En la compu, pasá el mouse por un bloque: con la manija de la izquierda lo movés y arrastrando su borde derecho lo hacés más ancho o más angosto."],
+  [{h:'<span class="ay-grip"></span>'},"En la compu, pasá el mouse por una caja de texto: de los puntitos de la izquierda la arrastrás, y de la barrita de la derecha la hacés más ancha o más angosta."],
+  [{chip:"Clic en los puntitos"},"Abre las opciones de la caja: angosta, normal, ancha, volver a su lugar o borrarla."],
+  [{chip:"◢ La esquina"},"Los post-its, notas, textos, fotos y links que pegás en el día se agrandan y se achican desde la esquina de abajo a la derecha."],
   [{chip:"Fotos y texto"},"En la compu, el texto rodea solo lo que pegás en el día (fotos, post-its, notas, links): si ponés una foto sobre el texto, el texto se corre y la bordea. Arrastrás la foto y el texto se reacomoda."],
   [["Borrar"],"Al principio de un bloque, lo une con el de arriba."],
   [{h:'<span class="ay-barrita"><b>B</b><i>I</i><u>U</u><s></s><em style="--c:#2b2520"></em><em style="--c:#c2462a"></em><em style="--c:#2a4fb8"></em><em style="--c:#2f7d4f"></em><em style="--c:#8a4fbf"></em></span>'},"Marcá un pedazo de texto y aparece esta barrita: negrita, itálica, subrayado y color. También "+CMD+"+B, "+CMD+"+I y "+CMD+"+U."],
@@ -4717,6 +4748,10 @@ function pintarAyuda(){const idx=$("ay-idx");idx.replaceChildren();
    Si el cambio solo lo ve Lenny (pruebas), la entrada lleva mio:true y el cartel le sale solo a él.
    Cada ítem: [título, explicación, importancia 1/2/3]. */
 const NOVEDADES=[
+ {n:184,f:"1 de enero",it:[
+  ["*El diario ahora se lee bien.* En la compu los renglones cruzaban toda la pantalla y te perdías al pasar de uno al otro. Ahora son más cortos, la hoja queda centrada, la letra es más simple y las rayas del papel molestan menos.",null,1],
+  ["*Las cajas de texto del diario se entienden solas.* Pasás el mouse y ves la caja: de los _puntitos_ de la izquierda la movés, de la _barrita_ de la derecha la hacés más ancha o más angosta. Y si hacés clic en los puntitos, elegís el ancho, la volvés a su lugar o la borrás.",null,1],
+  ["Lo que pegás en el diario (post-its, notas, textos, fotos, links) ahora cambia de tamaño desde la esquina.",null,2]]},
  {n:183,f:"29 de diciembre",it:[
   ["*La web ya no se recarga sola mientras la estás usando.* Cada vez que subo un cambio la página se actualiza, y a veces te agarraba en el medio de algo. Ahora espera a que te vayas y vuelvas, y si dejaste algo escrito sin guardar no se recarga.",null,2]]},
  {n:182,f:"29 de diciembre",it:[
@@ -5343,6 +5378,8 @@ $("diario").addEventListener("scroll",()=>{if(!barraDia.hidden)ubicarBarraDia()}
 /* hora automática: si volvés a escribir después de un rato, la hora aparece sola en el margen */
 const PAUSA_DIA=15*60e3;
 /* ---------- Diario en scroll infinito: un día abajo del otro ---------- */
+/* ancho cómodo para leer: unas 75 letras por renglón. Un bloque pasa de ahí solo si lo ensanchaste a mano (am) */
+const ANCHO_LECTURA=680;
 const feed={pags:new Map(),extra:new Set(),pend:new Map()},ANCHO_REF=900,TIPOS_FEED=["post","txt","tx","img","link"];
 const firmaDia=e=>JSON.stringify([textoDia(e),(e&&e.bloques)||[],(e&&e.tramos)||null]);
 function diasFeed(){const hoy=hoyDia(),s=new Set([hoy,...feed.extra,...feed.pags.keys()]);for(const e of data.diario)if(nivelDia(e))s.add(e.id);return [...s].filter(k=>k<=hoy).sort()}
@@ -5381,17 +5418,18 @@ function pintarTramos(p){p.tr=p.e.tramos.map(t=>nodoTramo(p,t));p.trEl.replaceCh
   const hoy=p.k===hoyDia(),vacia=p.tr.length===1&&!(p.e.tramos[0].texto||"").trim();p.tr.forEach((x,i)=>{x.ed.placeholder=hoy&&vacia&&!i?"¿Qué pasó hoy? Escribí lo que quieras.":"";x.ed.readOnly=!diarioCargado})}
 function nodoTramo(p,t){const w=el("div","tramo"),ed=crearEditor(),hb=el("button","dpag-hora");hb.type="button";hb.title="Sacar esta hora";
   pintarEditor(ed,t.texto||"",t.rico||"");ed.setAttribute("aria-label","Diario del "+fechaLarga(p.k));
-  const mover=el("div","dtxt-mover"),ancho=el("div","dtxt-ancho");mover.title="Arrastrá para mover este bloque";ancho.title="Arrastrá para hacerlo más ancho o más angosto";w.append(hb,ed,mover,ancho);
-  const x={t,w,ed,hb,mover,ancho};
+  const riel=el("div","dtxt-riel"),mover=el("button","dtxt-mover"),ancho=el("div","dtxt-ancho");mover.type="button";mover.title="Arrastrá para mover. Clic: opciones de la caja";mover.setAttribute("aria-label","Opciones de esta caja de texto");ancho.title="Arrastrá para hacerla más ancha o más angosta";riel.append(mover);ancho.append(el("i"));w.append(hb,ed,riel,ancho);
+  const x={t,w,ed,hb,mover,ancho,riel};
   hb.onpointerdown=e=>e.preventDefault();hb.onclick=()=>{t.h=null;ajustarPagina(p);guardarDiaFeed(p)};
-  for(const h of [mover,ancho]){h.addEventListener("mouseenter",()=>w.classList.add("caja-on"));h.addEventListener("mouseleave",()=>{if(!h._drag)w.classList.remove("caja-on")})}
+  for(const h of [mover,ancho]){h.addEventListener("mouseenter",()=>w.classList.add("caja-on"));h.addEventListener("mouseleave",()=>{if(!h._drag&&menuCaja.x!==x)w.classList.remove("caja-on")})}
+  mover.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();abrirMenuCaja(p,x)}});
   const arrastre=(h,fn)=>h.addEventListener("pointerdown",ev=>{if(ev.button!==0)return;ev.preventDefault();h._drag=true;try{h.setPointerCapture(ev.pointerId)}catch(_){}w.classList.add("caja-on");
-    const W=p.cuerpo.clientWidth||ANCHO_REF,c0={fx:+t.fx||0,fw:+t.fw||1,y:parseFloat(w.style.top)||0},x0=ev.clientX,y0=ev.clientY;
-    const mv=e2=>{Object.assign(t,fn(c0,(e2.clientX-x0)/W,e2.clientY-y0,W));ajustarPagina(p)};
-    const up=()=>{h._drag=false;h.removeEventListener("pointermove",mv);h.removeEventListener("pointerup",up);h.removeEventListener("pointercancel",up);w.classList.remove("caja-on");cacheFilas=null;ajustarPagina(p);guardarDiaFeed(p)};
+    const W=p.cuerpo.clientWidth||ANCHO_REF,c0={fx:+t.fx||0,fw:w.offsetWidth/W,y:parseFloat(w.style.top)||0},x0=ev.clientX,y0=ev.clientY;let movio=false;cerrarMenuCaja();w.classList.add("caja-on");
+    const mv=e2=>{if(!movio&&Math.hypot(e2.clientX-x0,e2.clientY-y0)<4)return;movio=true;Object.assign(t,fn(c0,(e2.clientX-x0)/W,e2.clientY-y0,W));ajustarPagina(p)};
+    const up=()=>{h._drag=false;h.removeEventListener("pointermove",mv);h.removeEventListener("pointerup",up);h.removeEventListener("pointercancel",up);w.classList.remove("caja-on");if(!movio){if(h===mover)abrirMenuCaja(p,x);return}cacheFilas=null;ajustarPagina(p);guardarDiaFeed(p)};
     h.addEventListener("pointermove",mv);h.addEventListener("pointerup",up);h.addEventListener("pointercancel",up)});
   arrastre(mover,(c,dx,dy)=>{const rl=RL();return {fx:Math.max(0,Math.min(1-c.fw,c.fx+dx)),y:Math.max(0,Math.round((c.y+dy)/rl)*rl)}});
-  arrastre(ancho,(c,dx,dy,W)=>({fw:Math.max(Math.min(1,240/W),Math.min(1-c.fx,c.fw+dx))}));
+  arrastre(ancho,(c,dx,dy,W)=>({am:1,fw:Math.max(Math.min(1,240/W),Math.min(1-c.fx,c.fw+dx))}));
   ed.onLink=u=>{const s=getSelection();let y=null;if(s.rangeCount){const rc=s.getRangeAt(0).getBoundingClientRect();if(rc&&(rc.top||rc.height))y=rc.top-p.cuerpo.getBoundingClientRect().top-20}linkEnDia(p,u,y)};
   ed.addEventListener("input",()=>entradaTramo(p,x));
   ed.addEventListener("keydown",e=>{
@@ -5406,13 +5444,33 @@ function entradaTramo(p,x){const ed=x.ed;normalizarEditor(ed);const t=x.t,viejo=
     if(!viejo.trim()){if(!t.h)t.h=horaAhora()}
     else if(esUlt){/* volviste a escribir después de un rato: lo nuevo va en un bloque nuevo, con la hora */
       const base=recortarSalto({texto:viejo,rico:viejoRico});t.texto=base.texto;t.rico=base.rico;
-      const nt={id:bid(),h:horaAhora(),texto:agregado.replace(/^\n+/,""),rico:"",fx:t.fx,fw:t.fw};p.e.tramos.splice(p.e.tramos.indexOf(t)+1,0,nt);p.e.ult=ahora;
+      const nt={id:bid(),h:horaAhora(),texto:agregado.replace(/^\n+/,""),rico:"",fx:t.fx,fw:t.fw,am:t.am};p.e.tramos.splice(p.e.tramos.indexOf(t)+1,0,nt);p.e.ult=ahora;
       pintarTramos(p);p.e.texto=textoTramos(p);cacheFilas=null;ajustarPagina(p);const nx=p.tr.find(z=>z.t===nt);if(nx){nx.ed.focus({preventScroll:true});nx.ed.setSelectionRange(nt.texto.length,nt.texto.length)}guardarDiaFeed(p);return}}
   t.texto=r.texto;t.rico=r.rico;if(escribio)p.e.ult=ahora;p.e.texto=textoTramos(p);cacheFilas=null;ajustarPagina(p);guardarDiaFeed(p)}
 function unirTramos(p,i){const a=p.tr[i-1],b=p.tr[i],ta=a.t,tb=b.t,esc=v=>(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   const pos=(ta.texto||"").length+((ta.texto||"")&&(tb.texto||"")?1:0),sep=(ta.texto||"")&&(tb.texto||"")?"\n":"";
   const rico=(ta.rico||tb.rico)?(ta.rico||esc(ta.texto))+sep+(tb.rico||esc(tb.texto)):"";ta.texto=(ta.texto||"")+sep+(tb.texto||"");ta.rico=rico;if(!ta.h)ta.h=tb.h;
   p.e.tramos=p.e.tramos.filter(z=>z!==tb);pintarTramos(p);p.e.texto=textoTramos(p);cacheFilas=null;ajustarPagina(p);const ax=p.tr[i-1];if(ax){ax.ed.focus({preventScroll:true});ax.ed.setSelectionRange(pos,pos)}guardarDiaFeed(p)}
+/* menú de la caja: se abre con un clic en los puntitos del costado */
+const menuCaja=el("div","menu-caja");menuCaja.hidden=true;menuCaja.setAttribute("role","menu");menuCaja.setAttribute("aria-label","Opciones de la caja");document.body.append(menuCaja);
+function cerrarMenuCaja(){if(menuCaja.hidden)return;menuCaja.hidden=true;const x=menuCaja.x;menuCaja.x=null;if(x)x.w.classList.remove("caja-on")}
+function abrirMenuCaja(p,x){if(menuCaja.x===x){cerrarMenuCaja();return}cerrarMenuCaja();const t=x.t,W=p.cuerpo.clientWidth||ANCHO_REF,act=x.w.offsetWidth,fx=+t.fx||0,lleno=Math.round((1-fx)*W);menuCaja.replaceChildren();
+  const listo=()=>{cerrarMenuCaja();cacheFilas=null;ajustarPagina(p);guardarDiaFeed(p)};
+  const it=(txt,fn,a,on)=>{const b=el("button");b.type="button";if(a){const i=el("span","mc-a");i.style.setProperty("--a",a+"px");b.append(i);b.setAttribute("role","menuitemradio");b.setAttribute("aria-checked",String(!!on))}else b.setAttribute("role","menuitem");b.append(el("span",null,txt));b.onclick=fn;menuCaja.append(b);return b};
+  const cerca=v=>Math.abs(act-Math.min(v,lleno))<3,poner=v=>{t.fw=Math.min(1-fx,v/W);t.am=1;listo()};
+  it("Angosta",()=>poner(420),9,cerca(420)&&lleno>423);it("Normal",()=>{delete t.fw;delete t.am;listo()},15,cerca(ANCHO_LECTURA));if(lleno>ANCHO_LECTURA+40)it("Ancha",()=>poner(lleno),22,cerca(lleno));
+  menuCaja.append(el("hr"));if(fx||typeof t.y==="number")it("Volver a su lugar",()=>{delete t.fx;delete t.y;listo()});
+  it("Borrar esta caja",()=>{cerrarMenuCaja();borrarCaja(p,x)}).classList.add("mc-borrar");
+  menuCaja.x=x;x.w.classList.add("caja-on");menuCaja.hidden=false;const r=x.mover.getBoundingClientRect();
+  menuCaja.style.left=Math.min(innerWidth-menuCaja.offsetWidth-8,r.left)+"px";menuCaja.style.top=Math.max(8,r.bottom+6+menuCaja.offsetHeight>innerHeight-8?r.top-6-menuCaja.offsetHeight:r.bottom+6)+"px";menuCaja.querySelector("button").focus({preventScroll:true})}
+function borrarCaja(p,x){const t=x.t;guardarDiaYaFeed(p);p.e.tramos=p.e.tramos.filter(z=>z!==t);if(!p.e.tramos.length)p.e.tramos=[{id:bid(),h:null,texto:"",rico:""}];
+  p.e.texto=textoTramos(p);cacheFilas=null;pintarTramos(p);ajustarPagina(p);feed.pend.set(p.k,0);guardarDiaYaFeed(p);toast("Caja borrada. Con "+CMD+"+Z vuelve.")}
+document.addEventListener("pointerdown",e=>{if(!menuCaja.hidden&&!menuCaja.contains(e.target)&&!e.target.closest(".dtxt-mover"))cerrarMenuCaja()},true);
+document.addEventListener("keydown",e=>{if(menuCaja.hidden)return;if(e.key==="Escape"){e.preventDefault();e.stopPropagation();const x=menuCaja.x;cerrarMenuCaja();x&&x.ed.focus({preventScroll:true});return}
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const bs=[...menuCaja.querySelectorAll("button")],i=bs.indexOf(document.activeElement);bs[(i+(e.key==="ArrowDown"?1:bs.length-1)+bs.length)%bs.length].focus()}},true);
+$("diario").addEventListener("scroll",cerrarMenuCaja,{passive:true});window.addEventListener("resize",cerrarMenuCaja);
+$("diario").addEventListener("input",()=>$("diario").classList.add("escribiendo"));
+$("diario").addEventListener("pointermove",()=>$("diario").classList.remove("escribiendo"),{passive:true});
 function refrescarPagina(p,forzar){if(!forzar&&(feed.pend.has(p.k)||p.el.contains(document.activeElement)))return;
   const srv=entradaDia(p.k);const sig=srv?firmaDia(srv):firmaDia({texto:"",bloques:[]});if(sig===p.sig)return;
   p.e=entradaLocal(p.k);p.sig=sig;cacheFilas=null;pintarTramos(p);pintarBloquesPag(p);ajustarPagina(p)}
@@ -5436,16 +5494,16 @@ function ajustarPagina(p){const rl=RL(),W=p.cuerpo.clientWidth||ANCHO_REF,angost
   const excl=[];if(!angosto){for(const n of p.capa.children){const b=n._b;if(!b)continue;
     if(!n.classList.contains("arrastrando")){const fx=typeof b.fx==="number"?b.fx:(b.x||0)/ANCHO_REF;if(n._w0)n.style.width=n._w0;n.style.left=Math.max(0,Math.min(W-n.offsetWidth,fx*W))+"px";n.style.top=(b.y||0)+"px"}
     const l=parseFloat(n.style.left)||0,tp=parseFloat(n.style.top)||0,w=n.offsetWidth,h=n.offsetHeight;if(w>20&&h>24)excl.push({l:l-16,r:l+w+16,t:tp-4,b:tp+h+10})}}
-  for(const x of p.tr){const t=x.t,fx=libre?Math.max(0,Math.min(.9,+t.fx||0)):0,fw=libre?Math.max(.15,Math.min(1-fx,+t.fw||1)):1,L=Math.round(fx*W),Wd=Math.round(fw*W);
+  for(const x of p.tr){const t=x.t,fx=libre?Math.max(0,Math.min(.9,+t.fx||0)):0,fw=libre?Math.max(.15,Math.min(1-fx,+t.fw||1)):1,L=Math.round(fx*W),Wd=Math.round(t.am&&libre?fw*W:Math.min(ANCHO_LECTURA,fw*W));
     x.w.style.left=L+"px";x.w.style.width=Wd+"px";
     let top=libre&&typeof t.y==="number"?t.y:(puestos.length?0:0);const solapa=puestos.filter(q=>L<q.r&&L+Wd>q.l);
     if(!(libre&&typeof t.y==="number")&&puestos.length)top=Math.max(0,...puestos.map(q=>q.b+rl));
     for(const q of solapa)top=Math.max(top,q.b+rl);top=Math.ceil(top/rl)*rl;x.w.style.top=top+"px";
     rodearTexto(x,L,Wd,top,excl);x.ed.style.height="auto";const h=Math.max(rl,Math.ceil(x.ed.scrollHeight/rl)*rl);x.ed.style.height=h+"px";puestos.push({l:L,r:L+Wd,b:top+h});fondo=Math.max(fondo,top+h);
-    x.hb.hidden=!t.h;x.hb.textContent=t.h||"";x.hb.style.left=(L<40?margenRel-L-sep:-10)+"px";x.mover.hidden=x.ancho.hidden=!libre;
-    if(libre&&t.h&&L>=40)x.mover.style.marginLeft=(-30-(x.hb.offsetWidth||40)-6)+"px";else x.mover.style.marginLeft=""}
+    x.hb.hidden=!t.h;x.hb.textContent=t.h||"";x.hb.style.left=(L<40?margenRel-L-sep:-10)+"px";x.riel.hidden=x.ancho.hidden=!libre;
+    if(libre&&t.h&&L>=40)x.riel.style.marginLeft=(-36-(x.hb.offsetWidth||40)-6)+"px";else x.riel.style.marginLeft=""}
   let h=fondo;
-  if(p.k===hoyDia()){const cs=getComputedStyle(c);h=Math.max(h,c.clientHeight-(parseFloat(cs.paddingTop)||96)-(parseFloat(cs.paddingBottom)||160)-2*rl-8)}
+  if(p.k===hoyDia()){const cs=getComputedStyle(c);h=Math.max(h,c.clientHeight-(parseFloat(cs.paddingTop)||96)-(parseFloat(cs.paddingBottom)||160)-2*rl-8,fondo+rl*4)}
   let piso=fondo+rl;
   const ns=[...p.capa.children].sort((a,b)=>(a._b.y||0)-(b._b.y||0));
   for(const n of ns){if(!n.classList.contains("arrastrando")){const b=n._b,fx=typeof b.fx==="number"?b.fx:(b.x||0)/ANCHO_REF;
@@ -5456,7 +5514,7 @@ function ajustarPagina(p){const rl=RL(),W=p.cuerpo.clientWidth||ANCHO_REF,angost
   p.cuerpo.style.minHeight=Math.ceil(h/rl)*rl+"px"}
 function guardarDiaFeed(p){clearTimeout(feed.pend.get(p.k));feed.pend.set(p.k,setTimeout(()=>guardarDiaYaFeed(p),700))}
 function guardarDiaYaFeed(p){const k=p.k;if(!feed.pend.has(k))return;clearTimeout(feed.pend.get(k));feed.pend.delete(k);if(!colDiario||!diarioCargado)return;
-  p.e.texto=textoTramos(p);const doc={texto:p.e.texto||"",tramos:p.e.tramos.map(t=>{const o={id:t.id,h:t.h||null,texto:t.texto||"",rico:t.rico||""};if(t.fx)o.fx=Math.round(t.fx*1000)/1000;if(t.fw&&t.fw!==1)o.fw=Math.round(t.fw*1000)/1000;if(typeof t.y==="number")o.y=t.y;return o}),bloques:p.e.bloques||[],ult:p.e.ult||0,horas:[],rico:"",caja:null};p.sig=firmaDia(doc);const srv=entradaDia(k);
+  p.e.texto=textoTramos(p);const doc={texto:p.e.texto||"",tramos:p.e.tramos.map(t=>{const o={id:t.id,h:t.h||null,texto:t.texto||"",rico:t.rico||""};if(t.fx)o.fx=Math.round(t.fx*1000)/1000;if(t.fw&&t.fw!==1)o.fw=Math.round(t.fw*1000)/1000;if(t.am)o.am=1;if(typeof t.y==="number")o.y=t.y;return o}),bloques:p.e.bloques||[],ult:p.e.ult||0,horas:[],rico:"",caja:null};p.sig=firmaDia(doc);const srv=entradaDia(k);
   if(srv){const patch={...doc};if(srv.imagen||srv.sonido||srv.escena){patch.imagen="";patch.sonido="";patch.escena=""}escribir(colDiario,k,patch)}
   else if(doc.texto.trim()||doc.bloques.length)cola[k]=(cola[k]||Promise.resolve()).then(()=>entradaDia(k)?colDiario.doc(k).update(doc):colDiario.doc(k).set({fecha:k,creado:Date.now(),...doc})).catch(()=>toast("No se guardó el diario. Revisá la conexión."))}
 function guardarTodoFeed(){for(const k of [...feed.pend.keys()]){const p=feed.pags.get(k);if(p)guardarDiaYaFeed(p)}}
@@ -5467,7 +5525,7 @@ function obsImg(im){if(!("IntersectionObserver" in window)){cargarImg(im,im.data
 function pintarBloquesPag(p){p.capa.replaceChildren(...p.e.bloques.filter(b=>TIPOS_FEED.includes(b.t)).map(b=>nodoBloqueDia(p,b)))}
 function nodoBloqueDia(p,b){
   const n=el("div","dblq dblq-"+b.t);n._b=b;const w=b.t==="post"?190:b.t==="img"?Math.min(b.w||300,380):b.t==="link"?240:Math.min(b.w||(b.t==="tx"?320:240),460);
-  n.style.width=w+"px";n._w0=w+"px";n.style.top=(b.y||0)+"px";n.style.setProperty("--r",giro(b.id)*(b.t==="post"?1:.5)+"deg");if(b.t==="txt")n.style.minHeight=(b.h||w)+"px";
+  {const w1=b.dw||w;n.style.width=w1+"px";n._w0=w1+"px"}n.style.top=(b.y||0)+"px";n.style.setProperty("--r",giro(b.id)*(b.t==="post"?1:.5)+"deg");if(b.t==="txt")n.style.minHeight=(b.dh||b.h||w)+"px";else if(b.t==="post"&&b.dh)n.style.minHeight=b.dh+"px";
   const g=el("div","dblq-grip");g.title="Arrastrá para mover";n.append(g);
   if(b.t==="post"||b.t==="txt"||b.t==="tx"){if(b.t==="post")n.style.setProperty("--c",b.c||PALETA[1]);const t=el("textarea");t.spellcheck=false;t.rows=b.t==="post"?4:2;t.value=b.v||"";t.placeholder=b.t==="tx"?"Escribí…":"";
     t.oninput=()=>{b.v=t.value;autosize(t);ajustarPagina(p);guardarDiaFeed(p)};t.onblur=()=>guardarDiaYaFeed(p);n.append(t);requestAnimationFrame(()=>{estiloTexto(t,b);autosize(t)})}
@@ -5490,12 +5548,20 @@ function nodoBloqueDia(p,b){
     const up=()=>{g.removeEventListener("pointermove",mv);g.removeEventListener("pointerup",up);g.removeEventListener("pointercancel",up);n.classList.remove("arrastrando");
       const W=p.cuerpo.clientWidth||ANCHO_REF;b.fx=Math.round(Math.max(0,parseFloat(n.style.left)||0)/W*1000)/1000;b.x=Math.round(b.fx*ANCHO_REF);b.y=Math.round(parseFloat(n.style.top)||0);ajustarPagina(p);guardarDiaFeed(p)};
     g.addEventListener("pointermove",mv);g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up)});
+  /* la esquina cambia el tamaño (dw y dh son propios del diario) */
+  const z=el("div","dblq-tam");z.title="Arrastrá para cambiar el tamaño";n.append(z);
+  z.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();e.stopPropagation();try{z.setPointerCapture(e.pointerId)}catch(_){}
+    const x0=e.clientX,y0=e.clientY,w0=n.offsetWidth,h0=n.offsetHeight,alto=b.t==="post"||b.t==="txt";let movio=false;z.classList.add("on");
+    const mv=ev=>{if(!movio&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<3)return;movio=true;const W=p.cuerpo.clientWidth||ANCHO_REF,l=parseFloat(n.style.left)||0;b.dw=Math.round(Math.max(120,Math.min(W-l,w0+ev.clientX-x0)));n._w0=b.dw+"px";n.style.width=n._w0;
+      if(alto){b.dh=Math.round(Math.max(90,h0+ev.clientY-y0));n.style.minHeight=b.dh+"px"}const t=n.querySelector("textarea");if(t)autosize(t);ajustarPagina(p)};
+    const up=()=>{z.removeEventListener("pointermove",mv);z.removeEventListener("pointerup",up);z.removeEventListener("pointercancel",up);z.classList.remove("on");if(movio){ajustarPagina(p);guardarDiaFeed(p)}};
+    z.addEventListener("pointermove",mv);z.addEventListener("pointerup",up);z.addEventListener("pointercancel",up)});
   return n}
 function pagActual(){const a=document.activeElement;for(const p of feed.pags.values())if(p.el.contains(a))return p;return pagVisible()}
 function pagVisible(){const ref=$("diario").getBoundingClientRect().top+innerHeight*.3;let best=null,bd=1e12;
   for(const p of feed.pags.values()){const r=p.el.getBoundingClientRect();const d=r.top<=ref&&r.bottom>=ref?0:Math.min(Math.abs(r.top-ref),Math.abs(r.bottom-ref));if(d<bd){bd=d;best=p}}return best}
 function agregarEnDia(b,p){p=p||pagActual();if(!p||!diarioCargado)return null;const r=p.cuerpo.getBoundingClientRect();b.id=bid();
-  b.y=Math.max(0,Math.round(innerHeight*.3-r.top));if(typeof b.fx!=="number")b.fx=innerWidth<600?.08:.68;b.x=Math.round(b.fx*ANCHO_REF);
+  b.y=Math.max(0,Math.round(innerHeight*.3-r.top));if(typeof b.fx!=="number")b.fx=innerWidth<600?.08:Math.round(Math.min(.8,Math.max(.68,(ANCHO_LECTURA+28)/(r.width||ANCHO_REF)))*1000)/1000;b.x=Math.round(b.fx*ANCHO_REF);
   p.e.bloques.push(b);const n=nodoBloqueDia(p,b);p.capa.append(n);ajustarPagina(p);guardarDiaFeed(p);return n}
 function linkEnDia(p,u,yRel){if(!p)return;let titulo="";try{const q=new URL(u);titulo=""}catch(_){toast("Ese link no parece válido.");return}
   const n=agregarEnDia({t:"link",url:u,titulo},p);if(n&&typeof yRel==="number"){n._b.y=Math.max(0,Math.round(yRel));ajustarPagina(p)}
@@ -5543,7 +5609,7 @@ marcaHora.addEventListener("pointerdown",e=>e.preventDefault());
 marcaHora.onclick=()=>{const d=marcaDest;if(!d)return;const p=d.p,h=horaAhora();let foco=null,pos=0;
   if(d.tipo==="poner"){d.x.t.h=h;foco=d.x.t;pos=(d.x.t.texto||"").split("\n")[0].length}
   else if(d.tipo==="partir"){const t=d.x.t,ls=(t.texto||"").split("\n"),a=ls.slice(0,d.l).join("\n").length,[p1,p2]=partirRico(t.texto||"",t.rico||"",[[0,a],[a+1,(t.texto||"").length]]).map(recortarSalto);
-    t.texto=p1.texto;t.rico=p1.rico;const nt={id:bid(),h,texto:p2.texto,rico:p2.rico,fx:t.fx,fw:t.fw};p.e.tramos.splice(p.e.tramos.indexOf(t)+1,0,nt);foco=nt;pos=0}
+    t.texto=p1.texto;t.rico=p1.rico;const nt={id:bid(),h,texto:p2.texto,rico:p2.rico,fx:t.fx,fw:t.fw,am:t.am};p.e.tramos.splice(p.e.tramos.indexOf(t)+1,0,nt);foco=nt;pos=0}
   else{const nt={id:bid(),h,texto:"",rico:""};const yy=d.y,ult=p.tr[p.tr.length-1];if(ult){const fin=(parseFloat(ult.w.style.top)||0)+ult.ed.offsetHeight;if(yy>fin+RL())nt.y=yy}p.e.tramos.push(nt);foco=nt}
   p.e.ult=Date.now();pintarTramos(p);p.e.texto=textoTramos(p);cacheFilas=null;ajustarPagina(p);const fx=p.tr.find(z=>z.t===foco);if(fx){fx.ed.focus({preventScroll:true});fx.ed.setSelectionRange(pos,pos)}guardarDiaFeed(p);ocultarMarca()};
 
