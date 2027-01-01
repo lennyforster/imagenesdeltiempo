@@ -11,6 +11,9 @@
                         rec:{titulo,bajada,sec:[{t,filas:[[qué, texto, por qué]]}]}}. Si no está, el módulo no aparece. En la plancha de otra persona, su Claude lo manda al Worker con su llave (POST /panel?que=festivales) y gana el más nuevo (act y, si empatan, hecho: milisegundos).
      config/ruta.json       la hoja de ruta del año (formato en ruta.js). Si no está, no hay pestaña.
      config/festivales.json lo que cambiaste vos en ese módulo: {e:{id:{e:estado, ts, imp:true|false si la marcaste o desmarcaste como importante}}, mias:[{id,n,pn,d,creado}]}. Tu estado le gana al de la planilla.
+     gastos/AAAA-MM.json    los gastos de un mes, los carga Claude cuando se los cuentan (la web solo los lee): {items:[{id, d:"AAAA-MM-DD", t, m:monto, usd:true si es en dólares, c:categoría, creado}]}
+     peso/AAAA-MM-DD.json   el peso de un día: {k:kilos, creado}. Un archivo por día: se carga desde la web o lo carga Claude, sin pisarse.
+                        Los módulos Gastos y Peso salen solo en la plancha de Lenny (esLenny), no en las otras que tienen Dashboard. Pesos y dólares nunca se suman.
    Todo se conecta con los post-its: un proyecto se vincula con su post-it (solo, por el nombre, o a mano), y en una fecha «#9» la une al post-it #9.
    Los pendientes son listas comunes (tareas/): se tachan, quedan en el diario, se ven en el celu.
    Lo que tachás se va: queda un segundo tachado y se esconde («Ver lo que tachaste» / «Ver las tachadas» lo muestra para destacharlo).
@@ -304,6 +307,23 @@ body.en-agenda #vp-main,body.en-agenda #lista-plana,body.en-agenda #zoom-main,bo
 .fs-paso{display:grid;grid-template-columns:150px 1fr;gap:2px 14px;padding:7px 0;border-top:1px solid rgba(43,37,32,.07);font:500 14px/1.4 var(--ui)}
 .fs-paso b{font:700 13px/1.45 var(--ui)}.fs-paso small{display:block;font:500 12.5px/1.45 var(--ui);color:var(--soft)}
 @container (max-width:520px){.fs-fila{grid-template-columns:1fr}.fs-fila .fs-nom{padding:6px 0 0}.fs-cab>:first-child{display:none}.fs-pista{min-height:24px}.fs-meses{font-size:9.5px}.fs-paso{grid-template-columns:1fr}}
+/* Gastos y Peso */
+.gs-mes{display:flex;align-items:center;gap:2px}.gs-mes span{color:var(--ink);font:600 12.5px var(--ui);padding:0 4px;white-space:nowrap}
+.gs-mes .ag-chip:disabled{opacity:.35;cursor:default}
+.gs-tot{display:flex;flex-wrap:wrap;gap:6px 30px;padding:10px 0 6px}
+.gs-tot b{display:block;font:800 30px/1.1 var(--hand);overflow-wrap:anywhere}.gs-tot span{font:500 12.5px var(--ui);color:var(--soft)}
+.gs-sub{margin:12px 0 4px;font:700 13px var(--ui)}
+.gs-cat{display:grid;grid-template-columns:96px 1fr auto;gap:0 10px;align-items:center;padding:4px 0;font:500 13.5px/1.3 var(--ui)}
+.gs-cat i{display:block;height:12px;min-width:3px;border-radius:0 4px 4px 0;background:#2f7d4f}.gs-cat.usd i{background:#2563ab}
+.gs-cat b,.gs-it b{font:600 12.5px var(--mono);white-space:nowrap}
+.gs-it{display:grid;grid-template-columns:46px 1fr auto;gap:0 8px;align-items:baseline;padding:6px 0;border-top:1px solid rgba(43,37,32,.07);font:500 14px/1.35 var(--ui)}
+.gs-it>span:first-child{font:600 11.5px var(--mono);color:var(--soft)}.gs-it>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.gs-it small{display:block;font:500 11.5px var(--ui);color:var(--soft)}
+.gs-lista{max-height:420px;overflow:auto}
+.ps-graf{position:relative;margin:6px 0 2px;touch-action:pan-y}.ps-graf svg{display:block;width:100%;height:170px;overflow:visible}
+.ps-graf text{font:500 11px var(--ui);fill:var(--soft)}
+.ps-dato{position:absolute;top:-4px;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:6px;padding:4px 8px;font:600 12px var(--ui);white-space:nowrap;pointer-events:none}
+.ps-it{grid-template-columns:86px 1fr auto}.ps-it .ag-acc{opacity:.7}
 /* Calendario */
 .ag-cal{padding:0;overflow:hidden;display:flex;flex-direction:column;height:min(760px,calc(100vh - 250px));min-height:460px}
 /* el pie de Google («Añadir a Google Calendar» y el logo) queda afuera: el iframe es más alto que la caja y la caja lo recorta */
@@ -317,11 +337,13 @@ document.head.append(est);
 /* ---------- la vista ---------- */
 const raiz=mk("section");raiz.id="agenda";raiz.hidden=true;raiz.setAttribute("aria-label","Dashboard");
 const cab=mk("section","ag-cab ag-c-cab"),h1=mk("h1","ag-cab-h"),sub=mk("p");cab.append(h1,sub);
-const cHoy=mk("section","ag-c-hoy"),cViene=mk("section","ag-c-viene"),cMails=mk("section","ag-c-mails"),cProy=mk("section","ag-c-proy"),cPend=mk("section","ag-c-pend"),cCal=mk("section","ag-c-cal"),cFest=mk("section","ag-c-fest");cFest.hidden=true;
+const cHoy=mk("section","ag-c-hoy"),cViene=mk("section","ag-c-viene"),cMails=mk("section","ag-c-mails"),cProy=mk("section","ag-c-proy"),cPend=mk("section","ag-c-pend"),cCal=mk("section","ag-c-cal"),cFest=mk("section","ag-c-fest"),cGas=mk("section","ag-c-gas"),cPeso=mk("section","ag-c-peso");cFest.hidden=true;
+/* solo Lenny (y la muestra con datos de mentira) */
+const MIOS=PRUEBA||esLenny();cGas.hidden=cPeso.hidden=!MIOS;
 cPend.addEventListener("click",tachoEnPend,true);
 /* el dashboard es una plancha más: se mueve para todos lados (arrastrando el fondo, rueda = zoom, pellizco) y cada módulo se agarra del título */
 const vpA=mk("div","vista"),capaA=mk("div","capa");vpA.id="ag-vp";vpA.append(capaA);
-const MODS={cab,hoy:cHoy,mails:cMails,viene:cViene,proy:cProy,fest:cFest,pend:cPend,cal:cCal};
+const MODS={cab,hoy:cHoy,mails:cMails,viene:cViene,proy:cProy,fest:cFest,pend:cPend,cal:cCal,gastos:cGas,peso:cPeso};
 const ANCHOS={};
 for(const [k,m] of Object.entries(MODS)){m.classList.add("ag-mod");m.dataset.k=k;capaA.append(m);if(k==="cab")continue;const a=mk("div","ag-ancho");a.title="Arrastrá para hacerlo más ancho o más angosto";a.dataset.k=k;capaA.append(a);ANCHOS[k]=a}
 const zoomA=mk("div","zoom grupo");zoomA.id="ag-zoom";
@@ -577,6 +599,59 @@ function pintarFest(){if(enRuta&&ruta)ruta.pintar();const hay=!!(festD&&Array.is
   cFest.replaceChildren(t,h);
   if(previo){const nu=h.querySelector(".ag-nueva");if(nu){nu.value=previo.v;nu.focus({preventScroll:true});try{nu.setSelectionRange(previo.a,previo.b)}catch(_){}}}}
 
+/* ---------- Gastos: lo que se le cuenta al chat (gastos/AAAA-MM.json). Pesos y dólares van siempre por separado ---------- */
+let gastos=new Map(),pesos=[],gasMes="",gasTodos=false,pesoTodos=false;
+const plata=(n,usd)=>(usd?"US$ ":"$ ")+Number(n).toLocaleString("es-AR",Number.isInteger(+n)?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:2});
+const suma=l=>Math.round(l.reduce((a,x)=>a+x.m,0)*100)/100;
+const mesMas=(m,n)=>{const [y,w]=m.split("-").map(Number);return claveDe(new Date(y,w-1+n,1)).slice(0,7)};
+function pintarGastos(){if(!MIOS)return;const act=hoyK().slice(0,7),mes=gasMes||act,ms=[...gastos.keys(),act].sort();
+  const t=mk("div","ag-tit"),nav=mk("div","ag-seg gs-mes");t.append(mk("h2",null,"Gastos"));
+  const ir=(n,x,ti)=>{const b=btn("ag-chip",x,()=>{const m=mesMas(mes,n);gasMes=m===act?"":m;gasTodos=false;pintarGastos()},ti);b.disabled=n<0?mes<=ms[0]:mes>=ms[ms.length-1];return b};
+  nav.append(ir(-1,"‹","Mes anterior"),mk("span",null,MESES[+mes.slice(5)-1]+" "+mes.slice(0,4)),ir(1,"›","Mes siguiente"));t.append(nav);
+  const h=mk("div","ag-hoja"),its=(gastos.get(mes)||[]).slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.creado||0)-(a.creado||0));
+  const P=its.filter(x=>!x.usd),U=its.filter(x=>x.usd),hoy=its.filter(x=>x.d===hoyK());
+  if(!its.length)h.append(mk("p","ag-vacio","No hay gastos cargados en "+MESES[+mes.slice(5)-1]+". Contáselos al chat y aparecen acá."));
+  else{const w=mk("div","gs-tot");for(const [l,usd,n] of [[P,false,"en pesos"],[U,true,"en dólares"]])if(l.length){const c=mk("div"),ho=suma(hoy.filter(x=>!!x.usd===usd));c.append(mk("b",null,plata(suma(l),usd)),mk("span",null,n+(ho?" · hoy "+plata(ho,usd):"")));w.append(c)}h.append(w);
+    for(const [l,usd,n] of [[P,false,"En qué se fueron los pesos"],[U,true,"En qué se fueron los dólares"]]){if(!l.length)continue;h.append(mk("p","gs-sub",n));
+      const m=new Map();for(const x of l)m.set(x.c||"Otros",[...(m.get(x.c||"Otros")||[]),x]);const o=[...m].map(([c,v])=>[c,suma(v)]).sort((a,b)=>b[1]-a[1]),max=o[0][1];
+      for(const [c,v] of o){const f=mk("div","gs-cat"+(usd?" usd":"")),ca=mk("div"),i=mk("i");i.style.width=Math.max(0,v/max*100)+"%";ca.append(i);f.append(mk("span",null,c),ca,mk("b",null,plata(v,usd)));h.append(f)}}
+    h.append(mk("p","gs-sub","Uno por uno"));const L=mk("div","gs-lista");for(const x of gasTodos?its:its.slice(0,8)){const f=mk("div","gs-it"),tx=mk("span",null,x.t||"Gasto");tx.append(mk("small",null,x.c||"Otros"));f.append(mk("span",null,+x.d.slice(8)+"/"+ +x.d.slice(5,7)),tx,mk("b",null,plata(x.m,x.usd)));L.append(f)}h.append(L);
+    if(its.length>8){const p=mk("div","ag-pie");p.append(btn("ag-link",gasTodos?"Ver menos":"Ver los "+its.length,()=>{gasTodos=!gasTodos;pintarGastos()}));h.append(p)}}
+  cGas.replaceChildren(t,h)}
+
+/* ---------- Peso: un número por día (peso/AAAA-MM-DD.json) ---------- */
+const kilos=n=>Number(n).toLocaleString("es-AR",{maximumFractionDigits:1});
+/* «78,4», «78.4 kg», «78,4 ayer», «78,4 30/12» → {d,k} (una fecha sin año que todavía no llegó es del año pasado) */
+function leerPeso(s){s=String(s||"").trim().toLowerCase();let d=hoyK();const a=/\b(ayer|hoy)\b/.exec(s),f=/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(s);
+  if(a){if(a[1]==="ayer")d=sumar(d,-1);s=s.replace(a[0]," ")}
+  else if(f){let y=f[3]?+f[3]:+d.slice(0,4);if(y<100)y+=2000;const arm=y=>{const x=new Date(y,+f[2]-1,+f[1]);return x.getMonth()===+f[2]-1&&x.getDate()===+f[1]?claveDe(x):null};let k=arm(y);if(k&&k>d&&!f[3])k=arm(y-1);if(!k||k>d)return {mal:"Esa fecha no existe o todavía no llegó."};d=k;s=s.replace(f[0]," ")}
+  const m=/^\s*(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:kg|kgs|kilos?)?\s*$/.exec(s),k=m?Math.round(parseFloat(m[1].replace(",","."))*10)/10:0;
+  if(!(k>=30&&k<=300))return {mal:"Escribí el peso en kilos, por ejemplo 72,5."};return {d,k}}
+function grafPeso(l){const c=mk("div","ps-graf"),W=Math.max(220,(cPeso.clientWidth||440)-32),H=170,NS="http://www.w3.org/2000/svg",iz=34,de=10,ar=24,ab=22;
+  const s=(t,o,x)=>{const e=document.createElementNS(NS,t);for(const k in o)e.setAttribute(k,o[k]);if(x!=null)e.textContent=x;return e},g=s("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Peso a lo largo del tiempo, de "+kilos(l[0].k)+" a "+kilos(l[l.length-1].k)+" kg"});
+  const ks=l.map(x=>x.k);let a=Math.floor(Math.min(...ks)-.5),b=Math.ceil(Math.max(...ks)+.5);const paso=Math.max(1,Math.ceil((b-a)/3));b=a+paso*Math.ceil((b-a)/paso);
+  const T=Math.max(1,entre(l[0].d,l[l.length-1].d)),X=x=>iz+entre(l[0].d,x.d)/T*(W-iz-de),Y=k=>H-ab-(k-a)/(b-a)*(H-ar-ab);
+  for(let k=a;k<=b;k+=paso)g.append(s("line",{x1:iz,x2:W-de,y1:Y(k),y2:Y(k),stroke:"rgba(43,37,32,.1)"}),s("text",{x:iz-8,y:Y(k)+4,"text-anchor":"end"},k));
+  g.append(s("text",{x:iz,y:H-4},corta(l[0].d).replace(/^\S+ /,"")),s("text",{x:W-de,y:H-4,"text-anchor":"end"},corta(l[l.length-1].d).replace(/^\S+ /,"")));
+  const guia=s("line",{y1:ar-8,y2:H-ab,stroke:"rgba(43,37,32,.35)",visibility:"hidden"});
+  g.append(guia,s("polyline",{points:l.map(x=>X(x)+","+Y(x.k)).join(" "),fill:"none",stroke:"#2563ab","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+  if(l.length<=31)for(const x of l)g.append(s("circle",{cx:X(x),cy:Y(x.k),r:4,fill:"#2563ab",stroke:"#fffdf6","stroke-width":2}));
+  const pto=s("circle",{r:5,fill:"#2563ab",stroke:"#fffdf6","stroke-width":2,visibility:"hidden"}),glo=mk("div","ps-dato");glo.hidden=true;g.append(pto);c.append(g,glo);
+  const ver=e=>{const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;let m=l[0];for(const x of l)if(Math.abs(X(x)-px)<Math.abs(X(m)-px))m=x;const x=X(m);
+    guia.setAttribute("x1",x);guia.setAttribute("x2",x);pto.setAttribute("cx",x);pto.setAttribute("cy",Y(m.k));for(const q of [guia,pto])q.setAttribute("visibility","visible");glo.textContent=kilos(m.k)+" kg · "+corta(m.d);glo.hidden=false;glo.style.left=Math.min(88,Math.max(14,x/W*100))+"%"};
+  c.onpointermove=ver;c.onpointerdown=ver;c.onpointerleave=()=>{glo.hidden=true;for(const q of [guia,pto])q.setAttribute("visibility","hidden")};return c}
+function pintarPeso(){if(!MIOS)return;const foco=document.activeElement,viejo=cPeso.querySelector(".ag-nueva"),previo=viejo?{v:viejo.value,f:foco===viejo,a:viejo.selectionStart,b:viejo.selectionEnd}:null;
+  const t=mk("div","ag-tit");t.append(mk("h2",null,"Peso"));const h=mk("div","ag-hoja"),l=pesos,u=l[l.length-1];
+  if(!u)h.append(mk("p","ag-vacio","Todavía no hay nada anotado. Escribí acá cuánto pesás hoy, o decíselo al chat."));
+  else{const w=mk("div","gs-tot"),dif=(x,n)=>{const v=Math.round((u.k-x.k)*10)/10,c=mk("div");c.append(mk("b",null,(v>0?"+":v<0?"−":"")+kilos(Math.abs(v))+" kg"),mk("span",null,n));return c},c=mk("div");
+    c.append(mk("b",null,kilos(u.k)+" kg"),mk("span",null,u.d===hoyK()?"hoy":corta(u.d)));w.append(c);if(l.length>1)w.append(dif(l[0],"desde el "+corta(l[0].d).replace(/^\S+ /,"")));h.append(w);if(l.length>1)h.append(grafPeso(l))}
+  const i=mk("input","ag-nueva");i.type="text";i.placeholder="Anotar: 72,5 (o 72,5 ayer)";i.setAttribute("aria-label","Anotar el peso en kilos");i.enterKeyHint="done";i.autocomplete="off";
+  i.onkeydown=e=>{e.stopPropagation();if(e.key!=="Enter"||!i.value.trim())return;e.preventDefault();const r=leerPeso(i.value);if(r.mal){aviso(r.mal);return}if(!db)return;const ya=pesos.some(x=>x.d===r.d);i.value="";
+    db.collection("peso").doc(r.d).set({k:r.k,creado:Date.now()}).then(()=>aviso((ya?"Cambié el del ":"Anotado el ")+corta(r.d)+": "+kilos(r.k)+" kg.")).catch(()=>aviso("No se pudo guardar. Revisá la conexión."))};h.append(i);
+  if(l.length){if(pesoTodos)for(const x of l.slice().reverse()){const f=mk("div","gs-it ps-it"),ac=mk("div","ag-acc");ac.append(btn(null,"×",()=>{if(db)db.collection("peso").doc(x.d).delete().then(()=>aviso("Borré el del "+corta(x.d)+".")).catch(()=>aviso("No se pudo borrar."))},"Borrar el del "+corta(x.d)));f.append(mk("span",null,corta(x.d)),mk("b",null,kilos(x.k)+" kg"),ac);h.append(f)}
+    const p=mk("div","ag-pie");p.append(btn("ag-link",pesoTodos?"Ocultar la lista":"Ver día por día",()=>{pesoTodos=!pesoTodos;pintarPeso()}));h.append(p)}
+  cPeso.replaceChildren(t,h);if(previo){i.value=previo.v;if(previo.f){i.focus({preventScroll:true});try{i.setSelectionRange(previo.a,previo.b)}catch(_){}}}}
+
 /* ---------- datos: fechas ---------- */
 /* después de sumar o cambiar una fecha: te dice dónde quedó (y la marca un ratito), así no se pierde si cae lejos o ya pasó */
 let recien=null;
@@ -720,15 +795,17 @@ const GAP=28,MINW=260,MAXW=2400;
 const claveLay=()=>innerWidth<=720?"m":"c";
 const margen=()=>innerWidth<=720?14:Math.round(Math.max(14,Math.min(44,innerWidth*.03)));
 function porDefecto(){const vw=innerWidth;
-  if(claveLay()==="m"){const W=Math.max(MINW,vw-28),o={cab:{x:0,y:0,w:W}};["hoy","viene","fest","mails","proy","pend","cal"].forEach((n,i)=>o[n]={x:0,y:i+1,w:W});return o}
+  if(claveLay()==="m"){const W=Math.max(MINW,vw-28),o={cab:{x:0,y:0,w:W}};["hoy","viene","fest","mails","gastos","peso","proy","pend","cal"].forEach((n,i)=>o[n]={x:0,y:i+1,w:W});return o}
   const W=Math.min(1500,Math.max(700,vw-2*margen()));
-  if(vw>1180){const cw=(W-2*GAP)/3,c1=cw+GAP,c2=2*(cw+GAP);return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},mails:{x:c1,y:1,w:cw},viene:{x:c2,y:1,w:cw},proy:{x:0,y:2,w:2*cw+GAP},fest:{x:0,y:3,w:2*cw+GAP},pend:{x:0,y:4,w:cw},cal:{x:c1,y:4,w:2*cw+GAP}}}
-  const cw=(W-GAP)/2;return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},viene:{x:cw+GAP,y:1,w:cw},mails:{x:0,y:2,w:cw},proy:{x:0,y:3,w:W},fest:{x:0,y:4,w:W},pend:{x:0,y:5,w:cw},cal:{x:cw+GAP,y:5,w:cw}}}
+  if(vw>1180){const cw=(W-2*GAP)/3,c1=cw+GAP,c2=2*(cw+GAP);return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},mails:{x:c1,y:1,w:cw},viene:{x:c2,y:1,w:cw},proy:{x:0,y:2,w:2*cw+GAP},fest:{x:0,y:3,w:2*cw+GAP},pend:{x:0,y:4,w:cw},cal:{x:c1,y:4,w:2*cw+GAP},gastos:{x:c2,y:2,w:cw},peso:{x:c2,y:3,w:cw}}}
+  const cw=(W-GAP)/2;return {cab:{x:0,y:0,w:W},hoy:{x:0,y:1,w:cw},viene:{x:cw+GAP,y:1,w:cw},mails:{x:0,y:2,w:cw},proy:{x:0,y:3,w:W},fest:{x:0,y:4,w:W},pend:{x:0,y:5,w:cw},cal:{x:cw+GAP,y:5,w:cw},gastos:{x:0,y:6,w:cw},peso:{x:cw+GAP,y:6,w:cw}}}
 const okPos=v=>v&&isFinite(v.x)&&isFinite(v.y)&&isFinite(v.w);
 function posActual(){const d=porDefecto(),g=conf.pos&&conf.pos[claveLay()];if(!g)return d;const o={};
   for(const k in MODS)o[k]=okPos(g[k])?{x:+g[k].x,y:+g[k].y,w:Math.min(MAXW,Math.max(k==="cab"?MINW:MINW,+g[k].w))}:d[k];
   /* un módulo nuevo en una plancha que ya acomodaste: va a la derecha de todo (en el celu, abajo), así no te corre nada */
-  if(!okPos(g.fest)){const v=Object.keys(MODS).filter(k=>k!=="fest").map(k=>o[k]);o.fest=claveLay()==="m"?{...o.fest,y:Math.max(...v.map(e=>e.y))+1}:{x:Math.max(...v.map(e=>e.x+e.w))+GAP,y:o.hoy.y,w:720}}
+  if(!okPos(g.fest)){const v=Object.keys(MODS).filter(k=>k!=="fest"&&k!=="gastos"&&k!=="peso").map(k=>o[k]);o.fest=claveLay()==="m"?{...o.fest,y:Math.max(...v.map(e=>e.y))+1}:{x:Math.max(...v.map(e=>e.x+e.w))+GAP,y:o.hoy.y,w:720}}
+  /* Gastos y Peso, la primera vez: uno abajo del otro, a la izquierda de todo (en el celu, abajo) */
+  if(MIOS){const falta=["gastos","peso"].filter(k=>!okPos(g[k]));if(falta.length){const v=Object.keys(MODS).filter(k=>!falta.includes(k)&&!MODS[k].hidden).map(k=>o[k]),m=claveLay()==="m",x=Math.min(...v.map(e=>e.x))-GAP-440,y=Math.max(...v.map(e=>e.y));falta.forEach((k,i)=>{o[k]=m?{...o[k],y:y+1+i}:{x,y:o.hoy.y+i,w:440}})}}
   return o}
 let efect={},arr=null,rafA=0,enCelu=false;
 function ponerAncho(k){const a=ANCHOS[k],e=efect[k];if(!a||!e)return;a.style.left=(e.x+e.w)+"px";a.style.top=(e.y+44)+"px";a.style.height=Math.max(0,e.h-44)+"px"}
@@ -785,7 +862,7 @@ function armarPlancha(){if(lzA||typeof Lienzo!=="function")return;
     lzA.pan={x:e.clientX,y:e.clientY,tx:lzA.tx,ty:lzA.ty,mov:false}})}
 
 /* ---------- entrar y salir ---------- */
-function pintarTodo(){if(!abierta)return;pintarCab();pintarHoy();pintarViene();pintarFest();pintarMails();pintarProy();pintarPend();pintarCal();acomodar()}
+function pintarTodo(){if(!abierta)return;pintarCab();pintarHoy();pintarViene();pintarFest();pintarMails();pintarProy();pintarPend();pintarCal();pintarGastos();pintarPeso();acomodar()}
 function entrar(op){const celu=!!(op&&op.celu===true);if(celu!==enCelu){enCelu=celu;raiz.classList.toggle("ag-celu",celu);raiz.classList.remove("ag-tapado");if(abierta){pintarProy(true);acomodar()}}
   if(abierta)return;
   try{if(document.body.classList.contains("en-guion")&&window.ocultarGuion)window.ocultarGuion()}catch(_){}
@@ -825,6 +902,9 @@ function festPrueba(){const k=n=>sumar(hoyK(),n),P="Adentro de una idea",c=(id,n
 function rutaPrueba(){return {anio:new Date().getFullYear()+1,frase:"Terminar el largo y empezar a mostrarlo.",lineas:[{id:"a",n:"El largo",c:"#b5382a"},{id:"b",n:"El corto",c:"#2f7d4f"},{id:"c",n:"Rental",c:"#2563ab"}],
   paradas:[{id:"1",l:"a",m:1,h:4,t:"Montaje",e:"firme"},{id:"2",l:"a",m:6,d:15,t:"Corte final",e:"definir"},{id:"3",l:"a",m:13,t:"Estreno",e:"definir"},{id:"4",l:"b",m:2,d:9,t:"Mandarlo al Festival del Río",x:"Cierra el 20/2",e:"firme"},{id:"5",l:"b",m:7,t:"Gira por las provincias",h:9,e:"definir"},{id:"6",l:"c",m:3,t:"Web nueva",e:"firme"},{id:"7",l:"c",m:0,t:"Comprar otra cámara",e:"definir"}]}}
 
+function gastosPrueba(){const d=n=>{const k=sumar(hoyK(),-n);return k.slice(0,7)===hoyK().slice(0,7)?k:hoyK()};return {items:[["Supermercado",48200,"Comida",0],["Café",5400,"Salidas",0],["Carga SUBE",12000,"Transporte",1],["Cena",36500,"Salidas",2],["Farmacia",18750.5,"Salud",3],["Ferretería",9800,"Casa",4],["Verdulería",14300,"Comida",5],["Taxi",8900,"Transporte",6],["Cine",11000,"Salidas",6],["Programa de edición",20,"Suscripciones",2,true]].map(([t,m,c,n,usd],i)=>({id:"g"+i,d:d(n),t,m,c,creado:i,...(usd?{usd}:{})}))}}
+const pesosPrueba=()=>[[40,71.2],[33,70.9],[27,71.4],[20,70.6],[13,70.8],[6,70.1],[1,70.3]].map(([n,k])=>[sumar(hoyK(),-n),k]);
+
 /* ---------- el resumen: panel/hoy.json de la plancha, o lo que su Claude mandó al Worker con su llave (gana el más nuevo) ---------- */
 let resDb=null,resW=null,tPanel=0,fesDb=null,fesW=null;
 function elegirFest(){const a=fesDb,b=fesW;festD=!a?b:!b?a:(((b.act||"")>(a.act||""))||((b.act||"")===(a.act||"")&&(+b.hecho||0)>(+a.hecho||0))?b:a);if(abierta)pintarFest()}
@@ -857,13 +937,15 @@ async function arrancar(){
   if(!db)return;
   if(PRUEBA){/* en la muestra todo es en memoria */
     try{for(const f of fechasPrueba())await db.collection("agenda").add({...f,hecho:null,creado:Date.now()})}catch(e){console.error(e)}
-    try{await db.doc("panel/hoy").set(resumenPrueba());await db.doc("panel/festivales").set(festPrueba());await db.doc("config/ruta").set(rutaPrueba())}catch(e){console.error(e)}}
+    try{await db.doc("panel/hoy").set(resumenPrueba());await db.doc("panel/festivales").set(festPrueba());await db.doc("config/ruta").set(rutaPrueba());await db.doc("gastos/"+hoyK().slice(0,7)).set(gastosPrueba());for(const [d,k] of pesosPrueba())await db.doc("peso/"+d).set({k,creado:1})}catch(e){console.error(e)}}
   db.collection("agenda").onSnapshot(s=>{fechas=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f&&typeof f.d==="string");confCargada=true;if(abierta){pintarCab();pintarViene()}},()=>{});
   db.doc("config/agenda").onSnapshot(s=>{const d=s.exists?s.data():null;conf={listas:Array.isArray(d&&d.listas)?d.listas.slice():[],gcid:(d&&d.gcid)||"",proy:(d&&d.proy&&typeof d.proy==="object")?{...d.proy}:{},activo:!!(d&&d.activo===true),llave:(d&&typeof d.llave==="string")?d.llave:"",compartir:!!(d&&d.compartir===true),hechos:(d&&d.hechos)||null,cambios:(d&&d.cambios&&typeof d.cambios==="object")?d.cambios:null,pos:(d&&d.pos&&typeof d.pos==="object")?d.pos:null};confCargada=true;if(abierta&&!arr)pedirAcomodar();traerPanel(false);contarle();
     if(conf.gcid&&!PRUEBA)cargarGsi().catch(()=>{});if(abierta){pintarViene();pintarPend();pintarHoy();pintarMails();pintarProy();traerEventos(false)}},()=>{});
   db.doc("panel/hoy").onSnapshot(s=>{resDb=s.exists?s.data():null;elegirRes();hoyCargado=true;if(abierta){pintarCab();pintarHoy();pintarMails();pintarProy();pintarViene()}},()=>{hoyCargado=true});
   db.doc("panel/festivales").onSnapshot(s=>{fesDb=s.exists?s.data():null;elegirFest()},()=>{});
   db.doc("config/festivales").onSnapshot(s=>{const d=s.exists?s.data():null;festMio={e:(d&&d.e&&typeof d.e==="object")?d.e:{},mias:Array.isArray(d&&d.mias)?d.mias:[]};festMioListo=true;contarle();if(abierta)pintarFest()},()=>{});
+  if(MIOS){db.collection("gastos").onSnapshot(s=>{gastos=new Map(s.docs.filter(d=>/^\d{4}-\d\d$/.test(d.id)).map(d=>[d.id,((d.data()||{}).items||[]).filter(x=>x&&isFinite(x.m)&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({...x,m:+x.m}))]));if(abierta)pintarGastos()},()=>{});
+    db.collection("peso").onSnapshot(s=>{pesos=s.docs.map(d=>({d:d.id,k:+(d.data()||{}).k})).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&x.k>0).sort((a,b)=>a.d<b.d?-1:1);if(abierta)pintarPeso()},()=>{})}
   db.collection("guiones").onSnapshot(s=>{guionesL=s.docs.map(d=>({id:d.id,postit:d.data().postit,editado:d.data().editado}));if(abierta)pintarProy()},()=>{});
   {let tI=null;db.collection("ideas").onSnapshot(()=>{if(!abierta)return;clearTimeout(tI);tI=setTimeout(()=>{pintarProy();pintarHoy();pintarMails();pintarFest()},400)},()=>{})}
   if(ruta)db.doc("config/ruta").onSnapshot(s=>llegoRuta(s.exists?s.data():null),()=>{});
